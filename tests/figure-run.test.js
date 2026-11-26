@@ -168,3 +168,13 @@ test('several key choices combine in one ending', () => {
   assert.match(ending.description, /你即位后先保军粮/)
   assert.match(ending.description, /东突厥来降后，你把降众遣回草原/)
 })
+
+test('ordinary choices become ending footnotes without changing the main title', () => {
+  const figure = historicalFigures.find(item => item.id === 'li-shimin')
+  const books = figureEnding(figure, playFigure(figure, { 'li-shimin-613': 'books' }))
+  const bow = figureEnding(figure, playFigure(figure, { 'li-shimin-613': 'bow' }))
+  assert.equal(books.title, bow.title)
+  assert.notDeepEqual(books.consequences, bow.consequences)
+  assert(bow.consequences.some(text => text.includes('你练到手臂发酸')))
+  assert(books.consequences.some(text => text.includes('你读了几页兵法')))
+})

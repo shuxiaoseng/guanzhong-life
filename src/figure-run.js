@@ -142,9 +142,14 @@ export function figureEnding(figure, run) {
     }
   }
   const turningPoint = fork && nodes[fork.node].options.find(option => option.id === fork.option)?.title
+  const legacyNodes = new Set(legacies.map(legacy => figure.nodes.findIndex(node => node.id === legacy.node)))
+  const finalNode = nodes.length - 1
   const consequences = run.decisions.flatMap(({ node, option }) => {
-    const text = endingConsequences[nodes[node]?.id]?.[option]
-    return text ? [text] : []
+    if (node === finalNode || legacyNodes.has(node)) return []
+    const specific = endingConsequences[nodes[node]?.id]?.[option]
+    if (specific) return [specific]
+    const chosen = nodes[node]?.options.find(item => item.id === option)
+    return chosen ? [chosen.outcome] : []
   })
   return { ...ending, turningPoint, consequences }
 }
