@@ -13,6 +13,7 @@ import { eraAt, eraBoundary } from '../era-at.js'
 import { originCareLabel, originPeople } from '../origins.js'
 import { adultHousingLabel } from '../data/events/adult-housing.js'
 import { adultCareerLabels } from '../data/events/adult-careers.js'
+import { careerRoleLabel } from '../data/events/career-progression.js'
 import { conductStandingLabel, dispositionLabels } from '../disposition.js'
 import { deferredConductDebts } from '../data/events/conduct.js'
 import { isLightDailyResult } from '../daily-life.js'
@@ -43,7 +44,7 @@ export function Household({ family, category, state }) {
       <div className="realm-intro">
         <h3>{family.name}</h3>
         <div className="ornament-line" aria-hidden="true"><span>◇</span></div>
-        <p className="identity-label">{[family.origin?.rank ?? originGroups[family.group] ?? categories[category]?.label, family.tier, state.role].filter(Boolean).join(' · ')}</p>
+        <p className="identity-label">{[family.origin?.rank ?? originGroups[family.group] ?? categories[category]?.label, family.tier, careerRoleLabel(state)].filter(Boolean).join(' · ')}</p>
       </div>
       {state.born && state.origin ? (
         <details className="kin-panel">
@@ -429,7 +430,7 @@ export function Calendar({ campaign, family, period, state, speed, onSpeed, onAd
   return (
     <section className="paper memorial">
       <SceneHeading title={civilDateLabel(state)} seal="岁" />
-      <p className="dilemma">{state.age} 岁 · {state.place} · {state.role ?? family.name}</p>
+      <p className="dilemma">{state.age} 岁 · {state.place} · {careerRoleLabel(state) ?? family.name}</p>
       {eraLabel ? <p className="calendar-era">{eraLabel}</p> : null}
       {state.progress ? <p className="history-tag">{state.progress.title} · 第 {state.progress.elapsed} 天</p> : null}
       {state.daily ? <p className="calendar-intro">{state.daily}</p> : null}

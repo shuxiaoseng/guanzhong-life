@@ -328,6 +328,7 @@ export const lifeChances = {
     'wood-shuttle-owner': 10,
     'old-music-troupe': 10,
     'pension-register': 10,
+    'frontier-fallen-roll': 10,
     'copy-shop-commission': 10,
     'market-interpret': 10,
     'salt-account-book': 10,

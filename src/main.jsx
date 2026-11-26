@@ -4,8 +4,10 @@ import { ChevronDown, CircleHelp } from 'lucide-react'
 import { Banner, Birth, Calendar, Decision, Ending, Household, Records, Timeline, TurnReport } from './components/Life.jsx'
 import { Dialog } from './components/Dialogs.jsx'
 import { Start } from './components/Start.jsx'
+import { FigureList, FigurePlay } from './components/Figures.jsx'
 import { familiesFor } from './data/calendar.js'
 import { gameReducer, getLife, lifeKey, loadGame, saveGame } from './game.js'
+import { advanceFigure, chooseFigureOption, currentRun, exitFigure, loadFigureGame, restartFigure, saveFigureGame, startFigure } from './figure-run.js'
 import { dayInterval } from './life-date.js'
 import './style.css'
 
@@ -19,6 +21,7 @@ const sampleStorage = saveNamespace ? {
 
 function App() {
   const [game, dispatch] = useReducer(gameReducer, null, () => loadGame(sampleStorage))
+  const [figureGame, setFigureGame] = useState(() => loadFigureGame(sampleStorage))
   const [view, setView] = useState(() => game.active ? 'life' : 'start')
   const [entry, setEntry] = useState(null)
   const [selection, setSelection] = useState(null)
@@ -36,8 +39,11 @@ function App() {
   const skippedDays = jumpFrom === null ? 0 : day - jumpFrom
   const canPlay = view === 'life' && !dialog && state?.born && !state.event && !state.finished
   const selected = selection?.event === state?.event?.id ? selection?.option : null
+  const figureRun = currentRun(figureGame)
+  const isFigureView = view === 'figures' || view === 'figure'
 
   useEffect(() => saveGame(game, sampleStorage), [game])
+  useEffect(() => saveFigureGame(figureGame, sampleStorage), [figureGame])
   useEffect(() => {
     if (!speed) return
     if (!canPlay) {
@@ -99,7 +105,7 @@ function App() {
         <button className="brand" type="button" aria-label="重生之我在古代当皇帝，打开投生簿" onClick={openStart}>
           <span className="seal brand-seal" aria-hidden="true">生</span><span>重生之我在古代当皇帝</span>
         </button>
-        {view !== 'start' && state?.born ? (
+        {view !== 'start' && !isFigureView && state?.born ? (
           <nav className="navigation" aria-label="主导航">
             {navigation.map(([id, label]) => (
               <button type="button" key={id} aria-current={view === id ? 'page' : undefined} onClick={() => openView(id)}>{label}</button>
@@ -108,14 +114,42 @@ function App() {
         ) : null}
         <div className="top-actions">
           <button type="button" className="icon-button" aria-label="玩法说明" onClick={() => setDialog('help')}><CircleHelp size={20} /></button>
-          {view === 'start' ? (
+          {view === 'figures' ? (
+        <FigureList game={figureGame} onBack={openStart}
+          onOpen={id => {
+            const saved = figureGame.runs[id]
+            setFigureGame(saved && !saved.finished ? { ...figureGame, active: id } : startFigure(figureGame, id))
+            setView('figure')
+            window.scrollTo(0, 0)
+          }} />
+      ) : view === 'figure' && figureRun ? (
+        <FigurePlay game={figureGame}
+          onChoose={id => setFigureGame(chooseFigureOption(figureGame, id))}
+          onNext={() => setFigureGame(advanceFigure(figureGame))}
+          onRestart={() => setFigureGame(restartFigure(figureGame, figureGame.active))}
+          onExit={() => { setFigureGame(exitFigure(figureGame)); setView('figures'); window.scrollTo(0, 0) }} />
+      ) : view === 'start' ? (
             life ? <button type="button" className="outline dynasty-switch" onClick={() => openView('life', null, false)}>返回人生</button> : null
           ) : (
             <button type="button" className="outline dynasty-switch" onClick={openStart}>投生簿<ChevronDown size={19} aria-hidden="true" /></button>
           )}
         </div>
       </header>
-      {view === 'start' ? (
+      {view === 'figures' ? (
+        <FigureList game={figureGame} onBack={openStart}
+          onOpen={id => {
+            const saved = figureGame.runs[id]
+            setFigureGame(saved && !saved.finished ? { ...figureGame, active: id } : startFigure(figureGame, id))
+            setView('figure')
+            window.scrollTo(0, 0)
+          }} />
+      ) : view === 'figure' && figureRun ? (
+        <FigurePlay game={figureGame}
+          onChoose={id => setFigureGame(chooseFigureOption(figureGame, id))}
+          onNext={() => setFigureGame(advanceFigure(figureGame))}
+          onRestart={() => setFigureGame(restartFigure(figureGame, figureGame.active))}
+          onExit={() => { setFigureGame(exitFigure(figureGame)); setView('figures'); window.scrollTo(0, 0) }} />
+      ) : view === 'start' ? (
         <div ref={center}>
           <Start game={game} dynasty={dynasty} period={period} category={origin}
             onDynasty={id => { setDynasty(id); focusTitle() }}
@@ -128,7 +162,8 @@ function App() {
             }}
             onBack={() => { if (period) setPeriod(null); else setDynasty(null); focusTitle() }}
             onCategory={setOrigin} onEnter={resume => enter(dynasty, origin, period, resume)}
-            onResume={item => enter(item.dynasty, item.category, item.period, true)} />
+            onResume={item => enter(item.dynasty, item.category, item.period, true)}
+            onFigures={() => { setView('figures'); window.scrollTo(0, 0) }} />
         </div>
       ) : life ? (
         <main className="layout" aria-label={life.campaign.chapter}>

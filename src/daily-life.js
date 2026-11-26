@@ -6,6 +6,7 @@ import { randomFor } from './event-chances.js'
 import { matches } from './story-events.js'
 import { calendarDay } from './life-date.js'
 import { drawOpportunity, opportunityPercent, ordinaryOpportunityReady } from './ordinary-opportunities.js'
+import { careerRetirement } from './data/events/career-progression.js'
 
 const byRole = {
   店主: 'shopkeeper',
@@ -46,7 +47,7 @@ const byRole = {
 }
 
 export function dailyLife(seed, age, status) {
-  let pool = byRole[status.role] ?? 'ordinary'
+  let pool = careerRetirement(status) ? 'ordinary' : byRole[status.role] ?? 'ordinary'
   if (age <= 2) pool = 'infant'
   else if (age <= 15) pool = 'child'
   else if (status.military) pool = 'military'

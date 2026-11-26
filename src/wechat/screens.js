@@ -11,6 +11,7 @@ import { civilDateLabel, skipLabel } from '../life-date.js'
 import { originCareLabel, originPeople } from '../origins.js'
 import { adultHousingLabel } from '../data/events/adult-housing.js'
 import { adultCareerLabels } from '../data/events/adult-careers.js'
+import { careerRoleLabel } from '../data/events/career-progression.js'
 import { conductStandingLabel, dispositionLabels } from '../disposition.js'
 import { deferredConductDebts } from '../data/events/conduct.js'
 import { isLightDailyResult } from '../daily-life.js'
@@ -293,7 +294,7 @@ export function drawScreen(ui, { game, life, view, dynasty, period, eraGroup, ca
     } else note(family.intro)
     y += 10
   } else {
-    note(`${family.name} · 家境${family.tier}${state.role ? ` · ${state.role}` : ''}`, 14, color.muted)
+    note([family.name, `家境${family.tier}`, careerRoleLabel(state)].filter(Boolean).join(' · '), 14, color.muted)
     const housing = state.completed && adultHousingLabel(state)
     if (housing) note(housing, 14, color.deep)
     const traits = dispositionLabels(state)

@@ -5,7 +5,7 @@ import { familyBusinessKeeper } from './origin-decisions.js'
 import { presentForLocalWork } from './origin-work.js'
 
 import { sources } from '../sources.js'
-import { careerProgressionAt } from './career-progression.js'
+import { careerExtension, careerProgressionAt, careerRetirement, isOfficialCareer } from './career-progression.js'
 
 const mingSelection = sources.ms70
 const tangSelection = sources.xts45
@@ -16,11 +16,12 @@ const appointment = { role: '低阶文官', completes: ['career-appointment'] }
 
 function mingScholar(family, date, status, when) {
   const { completed, education = {}, stats } = status
+  const working = !careerRetirement(status)
   const policy = educationPolicyAt('ming', date.year, status.rules)
   if (!policy || !education.juren) return []
   const visitors = completed.get('ming-juren-visitors')
   const direction = completed.get('ming-juren-direction')
-  if (!visitors && daysSince(date, completed.get('degree-juren')) >= 16 && !status.episodes?.some(item => item.kind === 'exam')) {
+  if (working && !visitors && daysSince(date, completed.get('degree-juren')) >= 16 && !status.episodes?.some(item => item.kind === 'exam')) {
     const atHome = presentForLocalWork(status, family.place)
     const father = status.origin?.people.father
     const officialKin = atHome && family.id === 'M36' && father?.known && father.status === 'alive'
@@ -37,7 +38,7 @@ function mingScholar(family, date, status, when) {
       : '有人来贺，有人想请你教书。也有人带了一桩家事来，想借你的新名声找个能说话的人。', options, when)]
   }
 
-  if (visitors && !direction && daysSince(date, visitors) >= 30) {
+  if (working && visitors && !direction && daysSince(date, visitors) >= 30) {
     return [scene('ming-juren-direction', '中举之后，家中要作长久打算', '要赴京得准备盘缠，要等职缺也要先懂章程。近来已有几户人家问你愿不愿留乡教书。', [
       choice('conference', '留出盘缠，准备下科赴京会试', '你把日用和盘缠分开，开始打听这一科的会试。', { learning: 5 }),
       choice('school-post', '打听教职和候选的条件，先留乡过日子', '你问清会试不第后怎样入监候选，回家先把眼前的活安排妥。', { learning: 3, ties: 2 }),
@@ -46,7 +47,7 @@ function mingScholar(family, date, status, when) {
   }
 
   const events = []
-  if (education.mingJinshi && daysSince(date, completed.get('degree-ming-jinshi')) >= 180 && !completed.has('ming-jinshi-office')) {
+  if (working && education.mingJinshi && daysSince(date, completed.get('degree-ming-jinshi')) >= 180 && !completed.has('ming-jinshi-office')) {
     events.push(scene('ming-jinshi-office', '进士榜后，有一处缺额可问', '经手处给你捎来选授的消息。若要接任文职，家里原先的营生要先安排妥。', [
       choice('take', '验过文书，接任这处文职', '经手处核清名籍和缺额，你接到任职的凭据。', { ties: 5 }, appointment),
       choice('decline', '向经手处陈明家中难处，暂且留下', '你回了话，把眼下的家事和生计先接下来。', { ties: -2 }),
@@ -66,7 +67,7 @@ function mingScholar(family, date, status, when) {
       ], when))
   }
 
-  if (direction && !education.mingJinshi && !education.huishi && !status.episodes?.some(item => item.kind === 'exam')
+  if (working && direction && !education.mingJinshi && !education.huishi && !status.episodes?.some(item => item.kind === 'exam')
     && date.month === 2 && date.dayOfMonth <= 8 && (date.year - 5) % 3 === 0 && (date.age ?? 0) <= 60
     && !completed.has(`ming-huishi-${date.year}`)) {
     const contact = completed.get('juren-exam-contact')
@@ -82,14 +83,14 @@ function mingScholar(family, date, status, when) {
 
   const failed = completed.get('degree-huishi-failed')
   const schoolWait = direction?.option === 'school-post' ? 365 : 730
-  if (failed && !completed.has('ming-juren-school-post') && !education.mingJinshi
+  if (working && failed && !completed.has('ming-juren-school-post') && !education.mingJinshi
     && !education.huishi && daysSince(date, failed) >= schoolWait && stats.learning >= 58) {
     events.push(scene('ming-juren-school-post', '会试不第，也可以问教职', '这回有教职缺额。愿意走这条路，还要依例入监候选，到经手处验过文书。', [
       choice('take', '验过文书，接任一处地方教职', '你接过学册，先同这里的学生和教官认过了人。', { ties: 5 }, { ...appointment, role: '教谕' }),
       choice('decline', '暂缓赴任，继续照应家中', '你向经手处说明眼下的家事，仍按原先的营生过日子。'),
     ], { ...when, source: mingSelection, history: '明代会试不第的举人，入监获选后有获授教职等职位的途径。' }))
   }
-  if (direction?.option === 'teach' && status.role === '塾师' && presentForLocalWork(status, direction.place)
+  if (working && direction?.option === 'teach' && status.role === '塾师' && presentForLocalWork(status, direction.place)
     && daysSince(date, direction) >= 365 && !completed.has('ming-juren-pupil')) {
     events.push(scene('ming-juren-pupil', '坐馆的旧学生要出门求学', '他这一年跟着你读书，如今想去外地问师。主家也来请你续下一季，家里得靠这份束脩。', [
       choice('recommend', '替学生写封介绍信，再谈来年的课', '他把信收进行囊。后来托人回信时，也替你问到了一处讲书的机会。', { means: -3, ties: 8 }),
@@ -130,12 +131,13 @@ function tangScholar(date, status, when) {
 
 function ledgerCareer(family, date, status, when) {
   const { completed } = status
+  const working = !careerRetirement(status)
   const first = completed.get('adult-ledger-client')
   const moved = first && first.place !== status.place
   const id = moved ? 'adult-ledger-new-town' : 'adult-ledger-client'
   const qualification = status.role === '账房' || (date.age >= 34 && learnedUse(status, 'ledger'))
     || (moved && ['outside', 'family'].includes(first.option))
-  if (qualification && !completed.has(id)) {
+  if (working && qualification && !completed.has(id)) {
     const options = [
       choice('outside', '凭自己的记账本事，接一户新主顾的活',
         '你把收支逐项对清。主顾说以后若有账目要查，会认得这回经手的人。', { means: 7, learning: 3 }, { role: '账房' }),
@@ -147,7 +149,7 @@ function ledgerCareer(family, date, status, when) {
       moved ? '原来的铺和主顾留在旧地方。这里有人缺个肯把进出都问清楚的人。' : '接下以后，眼前能有进项，也得对自己经过手的数字负责。', options, when)
   }
   const job = completed.get(id)
-  if (status.role === '账房' && ['outside', 'family'].includes(job?.option) && !completed.has('adult-ledger-shortage') && daysSince(date, job) >= 210) {
+  if (working && status.role === '账房' && ['outside', 'family'].includes(job?.option) && !completed.has('adult-ledger-shortage') && daysSince(date, job) >= 210) {
     const options = [choice('reconcile', '请经手的人到场，把差额写进交接',
       '这几日别的活耽搁了，但你和主顾各留了一份对过的账。', { means: -3, learning: 5, ties: 4 })]
     if (status.stats.means >= 8) options.push(choice('cover', '先垫出这笔钱，好把账册交掉',
@@ -170,9 +172,8 @@ export const mingServiceHousehold = family => ['M41', 'M42', 'M45', 'M49'].inclu
 export function adultCareerLabels(family, status) {
   const visitors = status.completed?.get('ming-juren-visitors')
   const obligation = visitors && !status.completed.has('ming-juren-obligation') && { sponsor: '尚欠同乡一件托付', 'accept-land': '收下田契，地界待核' }[visitors.option]
-  const officialRoles = new Set(['教谕', '学正', '教授', '低阶文官', '主簿', '县丞', '知县', '县令', '县尉', '掌书记', '判官', '侍御史'])
-  const retired = status.completed?.has('career-retired') ? (officialRoles.has(status.role) ? '已致仕' : '已收手')
-    : status.completed?.has('career-continued') ? '再留一任' : null
+  const retired = careerRetirement(status) ? (isOfficialCareer(status.role) ? '已致仕' : '已收手')
+    : careerExtension(status) ? '再留一任' : null
   return [status.rules?.adultCareers && mingServiceHousehold(family) && (status.military ? '军户 · 本人在营' : '军户 · 本人未在营'), obligation, retired].filter(Boolean)
 }
 
@@ -221,9 +222,10 @@ function longWork(date, status, when) {
 export function adultCareerEventsAt(dynasty, family, date, status) {
   if (date.age < 18 || status.military || !status.rules.adultCareers || !presentForLocalWork(status, status.place)) return []
   const when = { scheduleDay: date.absoluteDay }
-  const scholar = dynasty === 'ming' ? mingScholar(family, date, status, when) : [tangScholar(date, status, when)]
+  const working = !careerRetirement(status)
+  const scholar = dynasty === 'ming' ? mingScholar(family, date, status, when) : [working && tangScholar(date, status, when)]
   const service = dynasty === 'ming' && mingService(family, date, status, when)
-  return [...scholar, service, publicDuty(date, status, when), longWork(date, status, when),
+  return [...scholar, service, working && publicDuty(date, status, when), working && longWork(date, status, when),
     date.age >= 24 && ledgerCareer(family, date, status, when),
     ...careerProgressionAt(dynasty, family, date, status, when)].filter(Boolean)
 }

@@ -34,12 +34,18 @@ export const familyLines = [
     choice('teach', '不去庙会，留在家里教几个学生', '你把旧曲拆开教。学生不多，束脩也薄。', { means: 3, learning: 4 }),
     choice('refuse', '推掉旧班，仍做现在的活', '班主没有勉强。你把乐器收进箱底。', { health: 2 }),
   ], { ages: [18, 50], when: { families: ['T68'] } }),
-  scene('pension-register', '卫所来核阵亡军士的抚恤', '卫所的人拿着旧名册来核父亲的姓名和阵亡年月。母亲说当年只领过一半。', [
+  scene('pension-register', '卫所来核阵亡军士的抚恤', '卫所的人拿着旧名册，来核一位军中亲眷的姓名和阵亡年月。家里还留着当年只领过一半的凭据。', [
     choice('claim', '把旧凭据找出来，请他们补核', '经手处核过名册，答应补发剩下的。你跑了几趟，也认得了卫所的门。', { means: 6, ties: 3, health: -2 }),
-    choice('ask', '请父亲的旧同伍一同作证', '旧同伍来了两个，事情办得顺些。卫所补了一部分。', { ties: 4, means: 4 }),
-    choice('waive', '不再追这笔旧账，先顾眼下', '你没有再递凭据。母亲把旧名册收进箱底。', { health: 3, ties: 1 }),
-  ], { ages: [16, 45], when: { families: ['T70', 'M70', 'M73'] }, source: sources.ms90,
+    choice('ask', '请那位亲眷的旧同伍一同作证', '旧同伍来了两个，事情办得顺些。卫所补了一部分。', { ties: 4, means: 4 }),
+    choice('waive', '不再追这笔旧账，先顾眼下', '你没有再递凭据，把旧凭据收进箱底。', { health: 3, ties: 1 }),
+  ], { ages: [16, 45], when: { dynasties: ['ming'], families: ['M70', 'M73'] }, source: sources.ms90,
     history: '明代卫所军士阵亡后有抚恤、优给等登记，需核名册与凭据；具体补核为游戏推演。' }),
+  scene('frontier-fallen-roll', '父亲的旧同伍带来一页军簿', '一位随驿路商队来的旧同伍带着抄下的一页军簿。他指出父亲的名字，一旁只写了出发的日子，家里一直想知道父亲最后到了哪里。', [
+    choice('check', '拿家里留存的旧信，同军簿逐项核对', '旧信的落款与簿上记的一站对得上。你记下那处地名，也请旧同伍说明他亲见了哪些事。', { learning: 4, ties: 3 }),
+    choice('ask', '托旧同伍向另一位知情人问清经过', '他把名字和日期抄走。过了一阵有人捎来回话，家里总算知道父亲最后在哪一带当差。', { ties: 5 }),
+    choice('keep', '先把抄件留好，照顾家中眼下的营生', '你把这页纸与父亲的旧物收在一处，送旧同伍上路，仍赶得及做完今天的活。', { means: 2, health: 2 }),
+  ], { ages: [16, 45], when: { dynasties: ['tang'], families: ['T70'] }, unlessCompleted: 'pension-register',
+    legacyChanceKey: 'pension-register' }),
   scene('copy-shop-commission', '书铺来请抄一部书', '书铺说有一部书要赶在科前抄出，问你接不接。工钱按页算，错字要扣。', [
     choice('copy', '接下这一部，按页抄完', '你抄了半个月，错字不多。书铺把下一部也留给你。', { means: 5, learning: 4, health: -3 }, { role: '代书' }),
     choice('proof', '只接校样，逐页对旧本', '你校出几处错字，书铺少返了一回工。', { learning: 5, means: 3 }),

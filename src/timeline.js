@@ -87,6 +87,7 @@ export function readTimeline(dynasty, period, family, run) {
     journal.push({ ...entry, growth: growth.change, dispositionChanges })
     seen.add(event.id)
     const fact = { age: event.age, day, option: option.id, place: event.place }
+    if (option.completes?.some(id => id === 'career-retired' || id === 'career-continued')) fact.role = status.role
     if (option.originLesson) fact.lesson = { ...option.originLesson, place: event.place }
     if (option.completedWork) fact.work = option.completedWork
     if (option.originCaregiver) fact.caregiver = option.originCaregiver
@@ -101,6 +102,7 @@ export function readTimeline(dynasty, period, family, run) {
     latestDay = day
     if (entry.stats.health !== status.stats.health) status.healthHistory.push({ day, health: entry.stats.health })
     status.stats = entry.stats
+    if (option.role && (option.role !== status.role || option.completes?.includes('career-appointment'))) status.roleSince = fact
     status.role = option.role ?? status.role
     status.education = { ...status.education, ...option.education }
     status.military = option.military ?? status.military

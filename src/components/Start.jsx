@@ -4,7 +4,7 @@ import { familiesFor, originGroups } from '../data/calendar.js'
 import { eraGroups, eraNamesAt, getPeriod, isSharedYear, periodIdFor } from '../data/eras.js'
 import { familyForRun, routeKey } from '../game.js'
 
-export function Start({ game, dynasty, period, category, onDynasty, onPeriod, onBack, onCategory, onEnter, onResume }) {
+export function Start({ game, dynasty, period, category, onDynasty, onPeriod, onBack, onCategory, onEnter, onResume, onFigures }) {
   const campaign = campaigns.find(item => item.id === dynasty)
   const era = getPeriod(dynasty, period)
   const run = era && game.runs[routeKey(dynasty, category, period)]
@@ -110,6 +110,14 @@ export function Start({ game, dynasty, period, category, onDynasty, onPeriod, on
                 ))}
               </details>
             ) : null}
+            <section className="figure-entry">
+              <div>
+                <p className="start-kicker">史传人生</p>
+                <h2>六个人物，六条单独事件线</h2>
+                <p>李世民、秦琼、魏征、朱元璋、海瑞、戚继光。每条先走四个史载节点，选择写下本局的手记，身后揭晓评价。</p>
+              </div>
+              <button type="button" className="primary" onClick={onFigures}>进入史传<ArrowRight size={18} aria-hidden="true" /></button>
+            </section>
           </>
         )}
       </section>

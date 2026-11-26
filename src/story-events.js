@@ -3,6 +3,7 @@ import { rollsEvent } from './event-chances.js'
 import { learnedLessons, learnedUse } from './apprenticeships.js'
 import { housingWithCurrentFamily } from './data/events/adult-housing.js'
 import { drawOpportunity } from './ordinary-opportunities.js'
+import { careerRetirement } from './data/events/career-progression.js'
 
 function follows(requirement, age, status) {
   const { completed } = status
@@ -27,7 +28,9 @@ export function matches(when, context) {
   if (when.apprenticeship && !learnedUse(status, when.apprenticeship)) return false
   if (when.lessonSkills && !learnedLessons(status).some(lesson => when.lessonSkills.includes(lesson.skill))) return false
   if (when.tags && !when.tags.includes(family.tag)) return false
-  if (when.roles && !when.roles.includes(status.role)) return false
+  // Existing commitments can outlast the work that created them.
+  if (when.roles && (!when.roles.includes(status.role)
+    || (!when.after && !when.localAfter && careerRetirement(status)))) return false
   if (when.housingKind && status.origin && housingWithCurrentFamily(status)?.kind !== when.housingKind) return false
   if (when.regions && !when.regions.includes(status.place)) return false
   if (when.atBirthPlace && status.place !== family.place) return false
@@ -93,7 +96,7 @@ export function roleEventsAt(context, seed, opportunity) {
   const result = []
   const candidates = []
   for (const event of roleEvents) {
-    const configuration = status.rules.roleEvents[event.id]
+    const configuration = status.rules.roleEvents[event.id] ?? status.rules.roleEvents[event.legacyChanceKey]
     if (status.completed.has(event.id)) continue
     if (event.unlessCompleted && status.completed.has(event.unlessCompleted)) continue
     const pooled = opportunity && ordinaryRoleIds.has(event.id)

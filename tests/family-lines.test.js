@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { roleEvents } from '../src/data/events/index.js'
 import { lifeChances } from '../src/data/life-config.js'
+import { roleEventsAt } from '../src/story-events.js'
 
 const cases = {
   'clan-old-house': ['T61', 'M61'],
@@ -10,7 +11,8 @@ const cases = {
   'tea-shed-night': ['T64', 'M63'],
   'wood-shuttle-owner': ['T65', 'M65'],
   'old-music-troupe': ['T68'],
-  'pension-register': ['T70', 'M70', 'M73'],
+  'pension-register': ['M70', 'M73'],
+  'frontier-fallen-roll': ['T70'],
   'copy-shop-commission': ['T72', 'M72'],
   'market-interpret': ['T74', 'T17'],
   'salt-account-book': ['M62'],
@@ -134,6 +136,23 @@ test('additional families have their own first line', () => {
   assert(roleEvents.find(item => item.id === 'refugee-resettle').options.some(option => option.role === '农人'))
   assert(roleEvents.find(item => item.id === 'horse-doctor').options.some(option => option.role === '匠人'))
   assert(roleEvents.find(item => item.id === 'grain-transport').options.some(option => option.role === '船工'))
+})
+
+test('fallen soldiers’ families get the dynasty-specific scene, including with saved event odds', () => {
+  const completed = new Map()
+  const status = { completed, rules: { roleEvents: { 'pension-register': 100 } } }
+  const ids = (dynasty, id) => roleEventsAt({ dynasty, family: { id }, age: 25, year: dynasty === 'tang' ? 760 : 1648, status }, 7)
+    .map(event => event.id)
+
+  // This rules snapshot predates the separate Tang event.
+  assert.deepEqual(ids('tang', 'T70'), ['frontier-fallen-roll'])
+  assert.deepEqual(ids('ming', 'T70'), [])
+  assert.deepEqual(ids('tang', 'M70'), [])
+  assert.deepEqual(ids('ming', 'M70'), ['pension-register'])
+  assert.deepEqual(ids('ming', 'M73'), ['pension-register'])
+
+  completed.set('pension-register', { age: 24, option: 'claim' })
+  assert.deepEqual(ids('tang', 'T70'), [])
 })
 
 const groupCases = {

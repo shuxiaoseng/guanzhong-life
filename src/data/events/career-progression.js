@@ -53,50 +53,68 @@ export const careerLadders = {
   },
 }
 
-const officialRoles = new Set(['教谕', '学正', '教授', '低阶文官', '主簿', '县丞', '知县', '县令', '县尉', '掌书记', '判官', '侍御史'])
+const officialRoles = new Set(Object.values(careerLadders).flatMap(ladder => Object.keys(ladder)))
+export const isOfficialCareer = role => officialRoles.has(role)
 const reviewKey = role => `career-review-${role}`
-const promotedKey = role => `career-promoted-${role}`
+const promotionKey = role => `career-promotion-${role}`
+const reviewDays = 365
+const promotionDays = 180
+const extensionDays = 730
+
+function currentCareerFact(status, key) {
+  const fact = status.completed?.get(key)
+  if (fact?.role !== undefined && fact.role !== status.role) return undefined
+  return fact && fact.day >= (status.roleSince?.day ?? -Infinity) ? fact : undefined
+}
+
+export const careerRetirement = status => currentCareerFact(status, 'career-retired')
+export const careerExtension = status => currentCareerFact(status, 'career-continued')
+export const careerRoleLabel = status => careerRetirement(status) && isOfficialCareer(status.role) ? `曾任${status.role}` : status.role
 
 const historyFor = dynasty => dynasty === 'ming'
   ? '明代府学教授从九品，州学学正、县学教谕未入流；教官可升学正、教授，也有教谕以荐举改知县者（如海瑞由南平教谕升淳安知县）；县丞一考无过可升知县。'
   : '唐代上县尉从九品上、主簿正九品下、县丞从八品上、县令从六品上；幕府掌书记多以判官、侍御史等迁转。'
 
 function entryFact(status, role) {
-  return status.completed.get('career-first-duty')
-    ?? status.completed.get('career-appointment')
+  return status.roleSince
     ?? status.completed.get(`career-promoted-${role}`)
+    ?? status.completed.get('career-appointment')
+    ?? status.completed.get('career-first-duty')
     ?? status.completed.get('tang-career-review')
     ?? status.completed.get('tang-career-selection')
 }
 
 export function careerProgressionAt(dynasty, family, date, status, when = {}) {
-  if (!status.rules?.adultCareers || status.military || !status.role || date.age < 18) return []
-  const ladder = careerLadders[dynasty]?.[status.role]
+  if (!status.rules?.adultCareers || status.military || !status.role || date.age < 18 || careerRetirement(status)) return []
+  const { role, completed } = status
+  const ladder = careerLadders[dynasty]?.[role]
   const events = []
   const source = dynasty === 'ming' ? sources.ms75 : sources.tld30
   const history = historyFor(dynasty)
 
-  const entry = entryFact(status, status.role)
-  if (ladder && entry && daysSince(date, entry) >= 365 && !status.completed.has(reviewKey(status.role))) {
+  const entry = entryFact(status, role)
+  const review = completed.get(reviewKey(role))
+  const reviewedThisTerm = entry && review && review.day >= entry.day
+  if (ladder && entry && daysSince(date, entry) >= reviewDays && !reviewedThisTerm) {
     const options = [
       choice('merit', '把经手的文册逐项核清', '你把旧册、凭据和经手人的名字逐一对着。上官在考语里记了一笔。', { learning: 5, health: -4, ties: 4 }, {
-        completes: [reviewKey(status.role), 'career-merit'],
+        completes: ['career-merit'],
       }),
-      choice('pass', '先按旧例交差', '你照着旧例把册子交上去，省下几天工夫，也没有多说什么。', { means: 3, health: 2 }, {
-        completes: [reviewKey(status.role)],
-      }),
+      choice('pass', '先按旧例交差', '你照着旧例把册子交上去，省下几天工夫，也没有多说什么。', { means: 3, health: 2 }),
     ]
-    if (status.role === '教谕') {
+    if (role === '教谕') {
       options.push(choice('recommend', '请旧识写一封荐举的信', '旧识把信写得实在，也提醒你：改任知县不是只靠一封书信。', { means: -4, ties: 5 }, {
-        completes: [reviewKey(status.role), 'career-merit', 'career-recommended'],
+        completes: ['career-merit', 'career-recommended'],
       }))
     }
-    events.push(scene(`career-review-${status.role}`, '考课与考满', '任上第一次考课到了。旧册里有两处名字对不上，上官问你打算怎么交。', options,
+    events.push(scene(reviewKey(role), '考课与考满', '任上第一次考课到了。旧册里有两处名字对不上，上官问你打算怎么交。', options,
       { ...when, source, history }))
   }
 
-  const review = status.completed.get(reviewKey(status.role))
-  if (ladder && review && review.option !== 'pass' && daysSince(date, review) >= 180 && !status.completed.has(promotedKey(status.role))) {
+  const promotion = completed.get(promotionKey(role))
+  // Older saves can contain a review from the day of promotion. Keep its result and honor the minimum term.
+  if (ladder && reviewedThisTerm && review.option !== 'pass'
+    && date.day >= Math.max(review.day, entry.day + reviewDays) + promotionDays && (!promotion || promotion.day < entry.day)) {
     const nexts = (ladder.next ?? []).filter(next => {
       if (!next.requires) return true
       return Object.entries(next.requires).every(([key, value]) => (status.stats?.[key] ?? 0) >= value)
@@ -104,30 +122,29 @@ export function careerProgressionAt(dynasty, family, date, status, when = {}) {
     if (nexts.length) {
       const options = nexts.map(next => choice(`promote-${next.role}`, next.title, next.text,
         next.role === '知县' || next.role === '县令' ? { means: 10, ties: 4 } : { learning: 3, ties: 3 },
-        { role: next.role, completes: [promotedKey(status.role), `career-promoted-${next.role}`] }))
-      options.push(choice('stay', '留任原职，先把手里的事做完', '你把升迁的文书收好，仍按原来的差事过日子。', { health: 3, ties: 2 }, {
-        completes: [promotedKey(status.role)],
-      }))
-      events.push(scene(`career-promotion-${status.role}`, '考满以后，往哪一处去', '任上的考课已经下来。上面的缺和原来的差事都还等着你回话。', options,
+        { role: next.role }))
+      options.push(choice('stay', '留任原职，先把手里的事做完', '你把升迁的文书收好，仍按原来的差事过日子。', { health: 3, ties: 2 }))
+      events.push(scene(promotionKey(role), '考满以后，往哪一处去', '任上的考课已经下来。上面的缺和原来的差事都还等着你回话。', options,
         { ...when, source, history }))
     }
   }
 
-  if (date.age >= 65 && !status.completed.has('career-retired') && !status.completed.has('career-continued')) {
-    const official = officialRoles.has(status.role)
-    const title = official ? '年近七十，是否乞致仕' : '年近七十，还接不接活'
-    const dilemma = official
-      ? `你在${status.role}任上已经有些年头。按例可以上表乞致仕，也可以再留一任。`
-      : `你做${status.role}已经有些年头。手脚不如从前，家里也劝你少接些重活；也可以再做一两年。`
-    events.push(scene('career-retire', title, dilemma, [
+  const extension = careerExtension(status)
+  if (date.age >= 65 && (!extension || daysSince(date, extension) >= extensionDays)) {
+    const official = isOfficialCareer(role)
+    const title = extension ? '说好的续任期限到了' : official ? '年近七十，是否乞致仕' : '年近七十，还接不接活'
+    const dilemma = extension ? '先前说好的两年到了。手头的事已有了交代，你可以就此交接，也可以再做两年。'
+      : official ? `你在${role}任上已经有些年头。按例可以上表乞致仕，也可以再留一任。`
+        : `你做${role}已经有些年头。手脚不如从前，家里也劝你少接些重活。`
+    events.push(scene(extension ? 'career-retire-follow-up' : 'career-retire', title, dilemma, [
       choice('retire', official ? '上表乞致仕，回乡养老' : '收手养老，把活交给后生',
         official ? '你把官凭和经手的文册交清，回到乡里。此后只在旧友来时谈几句任上的事。'
           : '你把常用的家什收好，往后只接些看得过来的零活。', { health: 6, ties: 4 }, {
           completes: ['career-retired'],
         }),
-      choice('continue', official ? '再留一任，把手头的事做完' : '再做一两年，等手头这摊活收尾',
-        official ? '上官收了你的话，让你再留一任。你也知道精力不如从前。'
-          : '你答应把眼下这一摊做完。往后接活时，家里人会多问一句。', { means: 6, health: -5 }, {
+      choice('continue', official ? '再留一任，把手头的事做完' : '再做两年，等手头这摊活收尾',
+        official ? '上官同意你续任两年，到期再商量交接。你也知道精力不如从前。'
+          : '你答应再做两年，把眼下这一摊做完。', { means: 6, health: -5 }, {
           completes: ['career-continued'],
         }),
     ], { ...when, source, history: `${history} 明、唐官员多以七十致仕为常；普通营生则多以“收手”收束。` }))
