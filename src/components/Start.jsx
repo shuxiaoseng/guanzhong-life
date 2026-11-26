@@ -114,7 +114,7 @@ export function Start({ game, dynasty, period, category, onDynasty, onPeriod, on
               <div>
                 <p className="start-kicker">史传人生</p>
                 <h2>六个人物，六条单独事件线</h2>
-                <p>李世民、秦琼、魏征、朱元璋、海瑞、戚继光。每条先走十个节点，选择写下本局的手记，身后揭晓评价。</p>
+                <p>李世民、秦琼、魏征、朱元璋、海瑞、戚继光。一次抉择可能改写他们的去留和身后留下的事。</p>
               </div>
               <button type="button" className="primary" onClick={onFigures}>进入史传<ArrowRight size={18} aria-hidden="true" /></button>
             </section>

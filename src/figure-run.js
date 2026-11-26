@@ -1,8 +1,18 @@
 import { historicalFigures, figureById } from './data/figures/index.js'
+import { endingConsequences, endingLegacies, figureBranches, historicalEndings } from './data/figures/endings.js'
 
 const saveKey = 'a-life-in-history-figures-v1'
 const initial = () => ({ active: null, runs: {} })
 const validFigure = id => historicalFigures.some(figure => figure.id === id)
+const branchFor = (figure, node, choice) =>
+  figureBranches[figure.id]?.find(branch => branch.exits[figure.nodes[node]?.id]?.includes(choice))
+
+export function figureRoute(figure, run) {
+  const fork = run.decisions.find(decision => decision.node === run.fork)
+  const branch = fork && branchFor(figure, fork.node, fork.option)
+  const nodes = branch ? [...figure.nodes.slice(0, fork.node + 1), ...branch.nodes] : figure.nodes
+  return { nodes, branch, fork }
+}
 
 export function loadFigureGame(storage) {
   try {
@@ -13,11 +23,19 @@ export function loadFigureGame(storage) {
     for (const [id, run] of Object.entries(data.runs ?? {})) {
       if (!validFigure(id) || !run || typeof run !== 'object') continue
       const figure = figureById(id)
-      const node = Number.isInteger(run.node) ? Math.max(0, Math.min(run.node, figure.nodes.length)) : 0
       const decisions = Array.isArray(run.decisions) ? run.decisions.filter(item =>
         item && Number.isInteger(item.node) && typeof item.option === 'string') : []
-      const pending = run.pending && typeof run.pending.option === 'string' ? { option: run.pending.option } : null
-      runs[id] = { figureId: id, node, decisions, pending, finished: run.finished === true || node >= figure.nodes.length }
+      const resumeAt = Number.isInteger(run.node) ? run.node : 0
+      const savedFork = decisions.find(decision => decision.node === run.fork && decision.node < resumeAt)
+      const legacyFork = !run.finished && !run.pending && decisions.find(decision => decision.node === resumeAt - 1)
+      const split = savedFork ?? legacyFork
+      const fork = split && branchFor(figure, split.node, split.option) ? split.node : undefined
+      const { nodes } = figureRoute(figure, { decisions, fork })
+      const node = Math.max(0, Math.min(resumeAt, nodes.length))
+      const pending = nodes[node]?.options.some(option => option.id === run.pending?.option)
+        ? { option: run.pending.option } : null
+      runs[id] = { figureId: id, node, decisions, pending, finished: run.finished === true || node >= nodes.length,
+        ...(fork === undefined ? {} : { fork }) }
     }
     return { active: validFigure(data.active) && runs[data.active] ? data.active : null, runs }
   } catch {
@@ -47,7 +65,7 @@ export function chooseFigureOption(game, optionId) {
   const run = currentRun(game)
   if (!run || run.finished || run.pending) return game
   const figure = figureById(run.figureId)
-  const node = figure.nodes[run.node]
+  const node = figureRoute(figure, run).nodes[run.node]
   if (!node?.options.some(option => option.id === optionId)) return game
   return {
     ...game,
@@ -59,10 +77,12 @@ export function advanceFigure(game) {
   const run = currentRun(game)
   if (!run || run.finished || !run.pending) return game
   const figure = figureById(run.figureId)
-  const node = figure.nodes[run.node]
+  const { nodes, branch } = figureRoute(figure, run)
+  const node = nodes[run.node]
   const option = node?.options.find(item => item.id === run.pending.option)
   if (!option) return game
   const decisions = [...run.decisions, { node: run.node, option: option.id }]
+  const newBranch = !branch && branchFor(figure, run.node, option.id)
   const next = run.node + 1
   return {
     ...game,
@@ -73,7 +93,8 @@ export function advanceFigure(game) {
         node: next,
         decisions,
         pending: null,
-        finished: next >= figure.nodes.length,
+        ...(newBranch ? { fork: run.node } : {}),
+        finished: !newBranch && next >= nodes.length,
       },
     },
   }
@@ -94,7 +115,32 @@ export function currentFigure(game) {
 
 export function pendingOption(game) {
   const run = currentRun(game)
-  return run?.pending ? figureById(run.figureId)?.nodes[run.node]?.options.find(option => option.id === run.pending.option) : null
+  if (!run?.pending) return null
+  const { nodes } = figureRoute(currentFigure(game), run)
+  return nodes[run.node]?.options.find(option => option.id === run.pending.option) ?? null
+}
+
+export function figureEnding(figure, run) {
+  if (!run.finished) return null
+  const { nodes, branch, fork } = figureRoute(figure, run)
+  const final = run.decisions.find(decision => decision.node === nodes.length - 1)
+  if (!branch && run.decisions.some(decision => branchFor(figure, decision.node, decision.option))) {
+    return { title: '旧档手记', description: '此处保留旧版存档中走过的人生。重走时，关键抉择会改变后续。' }
+  }
+  let ending = (branch?.endings ?? historicalEndings[figure.id])?.[final?.option] ?? figure.reveal
+  const legacy = !branch ? endingLegacies[figure.id] : null
+  const legacyNode = legacy && figure.nodes.findIndex(node => node.id === legacy.node)
+  const legacyDecision = legacyNode >= 0 ? run.decisions.find(decision => decision.node === legacyNode) : null
+  const legacyText = legacyDecision ? legacy.options[legacyDecision.option] : null
+  if (legacyText) {
+    ending = { ...ending, title: `${ending.title} · ${legacyText.tag}`, description: `${legacyText.text} ${ending.description}` }
+  }
+  const turningPoint = fork && nodes[fork.node].options.find(option => option.id === fork.option)?.title
+  const consequences = run.decisions.flatMap(({ node, option }) => {
+    const text = endingConsequences[nodes[node]?.id]?.[option]
+    return text ? [text] : []
+  })
+  return { ...ending, turningPoint, consequences }
 }
 
 export function figureDone(game) {

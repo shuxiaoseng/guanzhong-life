@@ -114,21 +114,7 @@ function App() {
         ) : null}
         <div className="top-actions">
           <button type="button" className="icon-button" aria-label="玩法说明" onClick={() => setDialog('help')}><CircleHelp size={20} /></button>
-          {view === 'figures' ? (
-        <FigureList game={figureGame} onBack={openStart}
-          onOpen={id => {
-            const saved = figureGame.runs[id]
-            setFigureGame(saved && !saved.finished ? { ...figureGame, active: id } : startFigure(figureGame, id))
-            setView('figure')
-            window.scrollTo(0, 0)
-          }} />
-      ) : view === 'figure' && figureRun ? (
-        <FigurePlay game={figureGame}
-          onChoose={id => setFigureGame(chooseFigureOption(figureGame, id))}
-          onNext={() => setFigureGame(advanceFigure(figureGame))}
-          onRestart={() => setFigureGame(restartFigure(figureGame, figureGame.active))}
-          onExit={() => { setFigureGame(exitFigure(figureGame)); setView('figures'); window.scrollTo(0, 0) }} />
-      ) : view === 'start' ? (
+          {isFigureView ? null : view === 'start' ? (
             life ? <button type="button" className="outline dynasty-switch" onClick={() => openView('life', null, false)}>返回人生</button> : null
           ) : (
             <button type="button" className="outline dynasty-switch" onClick={openStart}>投生簿<ChevronDown size={19} aria-hidden="true" /></button>
@@ -139,7 +125,7 @@ function App() {
         <FigureList game={figureGame} onBack={openStart}
           onOpen={id => {
             const saved = figureGame.runs[id]
-            setFigureGame(saved && !saved.finished ? { ...figureGame, active: id } : startFigure(figureGame, id))
+            setFigureGame(saved ? { ...figureGame, active: id } : startFigure(figureGame, id))
             setView('figure')
             window.scrollTo(0, 0)
           }} />

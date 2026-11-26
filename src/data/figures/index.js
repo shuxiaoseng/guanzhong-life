@@ -1,6 +1,5 @@
 // 史传人生：六条独立事件线。
-// 这一层只定义“史载节点 + 玩家能做的动作 + 身后揭晓”，暂不接入投生 UI。
-// 接 UI 时按 figureNodesAt 取节点；宏观历史结果由 node.historyImpact 决定是否允许分支。
+// 主线记录史载节点及其抉择。改换人生路线的后续场景与结局由 endings.js 定义。
 
 const source = (title, url) => ({ title, url })
 const option = (id, title, outcome, effects = {}, extra = {}) => ({ id, title, outcome, effects, ...extra })
@@ -45,7 +44,6 @@ export const historicalFigures = [
         [
           option('army', '领兵出征，先定关东', '你领兵出关，军务和粮道都压在身上。', { force: 2, health: -3, ties: 3 }, { flags: ['li-618-army'] }),
           option('court', '留在京中，先理朝政', '你在京中接掌一部分政务。', { learning: 4, ties: 3 }, { flags: ['li-618-court'] }),
-          option('decline', '请一块封地，先退一步', '你请去封地，朝中议论了一阵。', { means: 3, health: 2 }, { flags: ['li-618-decline'], historyImpact: 'if' }),
         ],
         '618 年李渊称帝，建立唐朝，李世民封秦王。具体去留为游戏推演。', tangSources.taizong),
       node('li-shimin-621', 621, 22, '洛阳城下，先清点哪一处', '洛阳 · 城外',
@@ -61,9 +59,9 @@ export const historicalFigures = [
         [
           option('act', '按既定部署先控制宫门', '宫门在天亮前换了守卫。此后发生的事按史载推进。', { force: 2, health: -5, ties: -4 }, { flags: ['li-shimin-xuanwu'], historyImpact: 'historical' }),
           option('withdraw', '交出兵权，退出储位之争', '你交出兵权，迁出长安。本局转入宗室生活线。', { means: 4, ties: 3 }, { flags: ['li-shimin-withdraw'], historyImpact: 'if' }),
-          option('father', '先入宫请父亲当面裁断', '你在宫门前等到天明，父亲没有给出准话。', { learning: 3, ties: -1 }, { flags: ['li-shimin-father'], historyImpact: 'if' }),
+          option('father', '先入宫请父亲当面裁断', '父亲最终收回了你的兵权，让你离京等候发落。', { learning: 3, ties: -1 }, { flags: ['li-shimin-father'], historyImpact: 'if' }),
         ],
-        '626 年玄武门之变，李建成、李元吉被杀，李世民随后即位。Player 退出储位为本局架空。', tangSources.taizong),
+        '626 年玄武门之变，李建成、李元吉被杀，李世民随后即位。退出储位之争为游戏推演。', tangSources.taizong),
       node('li-shimin-627', 627, 28, '新朝第一笔粮', '长安 · 朝堂',
         '关中缺粮，边军也在等粮。朝堂上有人请先顾京师，有人请先顾军需。',
         [
@@ -118,7 +116,7 @@ export const historicalFigures = [
         [
           option('tang', '与程咬金等阵前归唐', '你们在阵前转向唐军。此后按唐军官职接续。', { means: 4, ties: 4, health: -3 }, { flags: ['qin-tang'] }),
           option('stay', '留在王世充营中，先看局势', '你留在原营。王世充败后，你另寻去处。', { means: 3, ties: -2 }, { flags: ['qin-stay'], historyImpact: 'if' }),
-          option('quiet', '不表态，先保住手下的人', '你把能带走的人聚在一处，等局势明朗。', { ties: 5, health: -2 }, { flags: ['qin-quiet'] }),
+          option('quiet', '暂缓表态，先保住手下的人', '你先聚齐人手。等来可信的消息后，众人一道投奔唐军。', { ties: 5, health: -2 }, { flags: ['qin-quiet'] }),
         ],
         '秦琼后来离开王世充归唐，程知节同行。具体阵前细节为游戏推演。', tangSources.qinqiong),
       node('qin-qiong-626', 626, 34, '玄武门那日，你在哪一处', '长安 · 秦王府',
@@ -321,7 +319,7 @@ export const historicalFigures = [
         [
           option('submit', '递上奏疏，直陈时政', '奏疏递上去，你被下狱。', { learning: 5, ties: 4, health: -5 }, { flags: ['hai-memorial'], historyImpact: 'historical' }),
           option('hold', '留在案头，等更合适的时机', '你把奏疏收好，继续任事。', { means: 3, learning: 2 }, { flags: ['hai-held'], historyImpact: 'if' }),
-          option('friends', '先给旧友看，听他们怎么说', '旧友劝你三思，也帮你留了副本。', { ties: 4, learning: 3 }, { flags: ['hai-friends'] }),
+          option('friends', '先给旧友看，听他们怎么说', '旧友劝你暂缓，也帮你留了副本。你把原疏收回案头。', { ties: 4, learning: 3 }, { flags: ['hai-friends'] }),
         ],
         '1566 年海瑞上《治安疏》，被下狱。具体细节为游戏推演。', mingSources.hairui),
       node('hai-1569', 1569, 55, '应天巡抚，先查哪一处', '应天 · 巡抚衙门',
