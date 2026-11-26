@@ -60,6 +60,7 @@ export const historicalFigures = [
           option('act', '按既定部署先控制宫门', '宫门在天亮前换了守卫。此后发生的事按史载推进。', { force: 2, health: -5, ties: -4 }, { flags: ['li-shimin-xuanwu'], historyImpact: 'historical' }),
           option('withdraw', '交出兵权，退出储位之争', '你交出兵权，迁出长安。本局转入宗室生活线。', { means: 4, ties: 3 }, { flags: ['li-shimin-withdraw'], historyImpact: 'if' }),
           option('father', '先入宫请父亲当面裁断', '父亲最终收回了你的兵权，让你离京等候发落。', { learning: 3, ties: -1 }, { flags: ['li-shimin-father'], historyImpact: 'if' }),
+          option('spare', '先留元吉一命，押下去再说', '你命人把元吉押下，没有当场处死。本局转入齐王余部线。', { ties: 2, health: -2 }, { flags: ['li-626-spare'], historyImpact: 'if' }),
         ],
         '626 年玄武门之变，李建成、李元吉被杀，李世民随后即位。退出储位之争为游戏推演。', tangSources.taizong),
       node('li-shimin-627', 627, 28, '新朝第一笔粮', '长安 · 朝堂',
@@ -182,6 +183,7 @@ export const historicalFigures = [
           option('release', '释人并奏报，以差遣担责', '你放了人，另写奏报说明依据。', { learning: 3, ties: 5, health: -2 }, { flags: ['wei-released'] }),
           option('hold', '留人待复核，先请朝廷明示', '人被留下，州县按文书办事。', { learning: 4, ties: 2 }, { flags: ['wei-held'] }),
           option('send', '照旧押送，专做安抚', '你继续赶路，被押的人由原经手处带走。', { ties: 2, health: 2 }, { flags: ['wei-sent'] }),
+          option('protect', '把东宫旧属留在自己身边，不交给原经手处', '你没有放人，也没有把人押回原处，而是留在自己身边。本局转入东宫旧属线。', { ties: 4, health: -2 }, { flags: ['wei-626-protect'], historyImpact: 'if' }),
         ],
         '626 年后魏征奉使安辑河北，在磁州释放被押旧属并奏报。具体处置为游戏推演。', tangSources.tongjian191),
       node('wei-zheng-remonstrate', 630, 50, '一封还可以收回的奏稿', '长安 · 朝堂',
@@ -271,6 +273,7 @@ export const historicalFigures = [
           option('abolish', '废丞相，权分六部', '你废中书省，六部直接对皇帝。', { learning: 4, ties: -3, health: -2 }, { flags: ['zhu-1380-abolish'] }),
           option('purge', '继续追查胡党', '你下令追查，牵连许多人。', { means: 3, ties: -5, health: -3 }, { flags: ['zhu-1380-purge'] }),
           option('limit', '留中书，但削其权', '你留中书，另设官分权。', { learning: 3, ties: 3 }, { flags: ['zhu-1380-limit'], historyImpact: 'if' }),
+          option('spare', '只废相，不追胡党', '你废去中书，却把胡惟庸的余党按下不查。本局转入胡党余波线。', { ties: 3, learning: 2 }, { flags: ['zhu-1380-spare'], historyImpact: 'if' }),
         ],
         '1380 年胡惟庸案后，朱元璋废丞相、权分六部。具体处置为游戏推演。', mingSources.taizu),
       node('zhu-1398', 1398, 70, '最后一道托付', '应天 · 宫中',
@@ -312,6 +315,7 @@ export const historicalFigures = [
           option('equalize', '重新核田亩，均摊赋役', '你重核田亩，富户告到府里。', { learning: 4, ties: 4, health: -3 }, { flags: ['hai-equalize'] }),
           option('press', '先按旧册催税，稳住上官', '税按时交上，贫户卖粮。', { means: 5, ties: -4 }, { flags: ['hai-press'] }),
           option('report', '把不均报给上官，请核', '上官派人来查，减了一部分。', { learning: 3, ties: 2 }, { flags: ['hai-report'] }),
+          option('defy', '拒绝为鄢懋卿的过境供张', '你不肯按上司的意思铺张接待，把差事顶了回去。本局转入鄢氏旧部线。', { ties: 4, means: -2 }, { flags: ['hai-1558-defy'], historyImpact: 'if' }),
         ],
         '海瑞任淳安知县，清丈田亩、均赋役。具体处置为游戏推演。', mingSources.hairui),
       node('hai-1566', 1566, 52, '《治安疏》写不写', '北京 · 户部',
@@ -377,6 +381,7 @@ export const historicalFigures = [
           option('chase', '追到海边，烧掉敌船', '你追到海口，烧了几艘船。', { force: 2, health: -4, ties: 4 }, { flags: ['qi-chase'] }),
           option('fortify', '先修海防，守住已复的地方', '你修了几处烽堠，沿海安定。', { learning: 3, ties: 4 }, { flags: ['qi-fortify'] }),
           option('rest', '先整队，等下一战', '你整队休整，没有追。', { health: 3, ties: 1 }, { flags: ['qi-rest'] }),
+          option('save', '上疏为俞大猷说话', '你在战功奏报之外另上一疏，替旧将俞大猷说话。本局转入俞家旧部线。', { ties: 4, health: -2 }, { flags: ['qi-1561-save'], historyImpact: 'if' }),
         ],
         '1561 年台州大捷，戚继光率戚家军多次击败倭寇。具体追击为游戏推演。', mingSources.qijiguang),
       node('qi-1567', 1567, 39, '隆庆调令，去蓟镇还是留浙', '浙江 · 军营',
@@ -583,3 +588,17 @@ const lifeNodes = {
 for (const figure of historicalFigures) {
   figure.nodes = [...figure.nodes, ...(lifeNodes[figure.id] ?? [])].sort((a, b) => a.year - b.year)
 }
+
+
+// 秦琼：621 年单雄信被擒；是否求情为本局架空推演。
+const qinFigure = historicalFigures.find(figure => figure.id === 'qin-qiong')
+qinFigure.nodes.push(node('qin-qiong-621', 621, 29, '洛阳旧友，单雄信被擒', '洛阳 · 唐营',
+  '单雄信被唐军所擒。旧友来问你，能不能替他说一句话。',
+  [
+    option('silent', '不插手，按军中处置', '你没有开口。旧友被押走，营中仍在议论。', { means: 2, ties: -2 }, { flags: ['qin-621-silent'] }),
+    option('warn', '先劝旧友自保，别再出头', '你托人带话，让他先保住自己。', { learning: 3, ties: 2 }, { flags: ['qin-621-warn'] }),
+    option('plead', '向秦王求情，留他一命', '你开口求情，旧友被暂押下。本局转入单雄信旧部线。', { ties: 5, health: -2 }, { flags: ['qin-621-plead'], historyImpact: 'if' }),
+  ],
+  '621 年单雄信被唐军所擒，李勣曾为他求情；秦琼是否求情为游戏推演。', tangSources.qinqiong))
+qinFigure.nodes.sort((a, b) => a.year - b.year)
+
