@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { historicalFigures } from '../src/data/figures/index.js'
-import { advanceFigure, chooseFigureOption, currentFigure, currentRun, exitFigure, loadFigureGame, restartFigure, saveFigureGame, startFigure } from '../src/figure-run.js'
+import { advanceFigure, chooseFigureOption, currentFigure, currentRun, exitFigure, figureEnding, figureRoute, loadFigureGame, pendingOption, restartFigure, saveFigureGame, startFigure } from '../src/figure-run.js'
+import { endingLegacies, figureBranches } from '../src/data/figures/endings.js'
 
 const storage = () => {
   const data = new Map()
@@ -40,4 +41,130 @@ test('invalid figure choices do not advance', () => {
   assert.deepEqual(currentRun(game), before)
   game = advanceFigure(game)
   assert.equal(currentRun(game).node, 0)
+})
+
+function playFigure(figure, choices, store = storage()) {
+  let game = startFigure(loadFigureGame(store), figure.id)
+  while (!currentRun(game).finished) {
+    const run = currentRun(game)
+    const node = figureRoute(figure, run).nodes[run.node]
+    const option = choices[node.id] ?? node.options[0].id
+    game = chooseFigureOption(game, option)
+    saveFigureGame(game, store)
+    game = loadFigureGame(store)
+    assert.equal(pendingOption(game)?.id, option)
+    const advanced = advanceFigure(game)
+    assert.notEqual(advanced, game)
+    saveFigureGame(advanced, store)
+    game = loadFigureGame(store)
+  }
+  return currentRun(game)
+}
+
+test('every route-changing choice replaces the remaining scenes and reaches a distinct ending after reload', () => {
+  for (const figure of historicalFigures) {
+    const main = playFigure(figure, {})
+    const mainEnding = figureEnding(figure, main)
+    assert.deepEqual(figureRoute(figure, main).nodes, figure.nodes)
+    const mainLast = figure.nodes.at(-1)
+    const mainTitles = mainLast.options.map(option => figureEnding(figure, playFigure(figure, { [mainLast.id]: option.id })).title)
+    assert.equal(new Set(mainTitles).size, mainLast.options.length)
+    for (const branch of figureBranches[figure.id]) {
+      const last = branch.nodes.at(-1)
+      for (const [id, choices] of Object.entries(branch.exits)) {
+        const fork = figure.nodes.findIndex(node => node.id === id)
+        assert(fork >= 0, id)
+        assert(branch.nodes[0].year >= figure.nodes[fork].year, id)
+        for (const option of choices) {
+          const titles = new Set()
+          for (const final of last.options) {
+            const run = playFigure(figure, { [id]: option, [last.id]: final.id })
+            assert.equal(run.fork, fork)
+            assert.deepEqual(figureRoute(figure, run).nodes.slice(fork + 1), branch.nodes)
+            assert.equal(run.decisions.length, fork + 1 + branch.nodes.length)
+            const ending = figureEnding(figure, run)
+            assert.equal(ending.title, branch.endings[final.id].title)
+            assert.notEqual(ending.title, mainEnding.title)
+            assert.equal(ending.turningPoint, figure.nodes[fork].options.find(choice => choice.id === option).title)
+            assert(ending.consequences.length > 0)
+            titles.add(ending.title)
+          }
+          assert.equal(titles.size, last.options.length)
+        }
+      }
+    }
+  }
+})
+
+test('choices before the last scene can change the result of a historical route', () => {
+  const figure = historicalFigures.find(item => item.id === 'zhu-yuanzhang')
+  const abolished = playFigure(figure, { 'zhu-1380': 'abolish' })
+  const retained = playFigure(figure, { 'zhu-1380': 'limit' })
+  assert.deepEqual(abolished.decisions.at(-1), retained.decisions.at(-1))
+  assert.notDeepEqual(figureEnding(figure, abolished), figureEnding(figure, retained))
+})
+
+test('old runs at a fork can branch and old runs past it keep their recorded scenes', () => {
+  const figure = historicalFigures.find(item => item.id === 'li-shimin')
+  const fork = figure.nodes.findIndex(node => node.id === 'li-shimin-626')
+  const oldRun = node => ({
+    figureId: figure.id, node, pending: null, finished: false,
+    decisions: figure.nodes.slice(0, node).map((item, index) => ({ node: index, option: index === fork ? 'withdraw' : item.options[0].id })),
+  })
+  const reload = run => currentRun(loadFigureGame({ getItem: () => JSON.stringify({ active: figure.id, runs: { [figure.id]: run } }) }))
+  const atFork = reload(oldRun(fork + 1))
+  assert.equal(atFork.fork, fork)
+  assert.equal(figureRoute(figure, atFork).nodes[atFork.node].id, 'li-branch-estate')
+  const pastFork = reload(oldRun(fork + 2))
+  assert.equal(pastFork.fork, undefined)
+  assert.deepEqual(pastFork.decisions, oldRun(fork + 2).decisions)
+  assert.deepEqual(figureRoute(figure, pastFork).nodes, figure.nodes)
+  const completed = reload({ ...oldRun(figure.nodes.length), finished: true })
+  assert.equal(figureEnding(figure, completed).title, '旧档手记')
+})
+
+test('key earlier choices change the ending title and description, not only a consequence line', () => {
+  const cases = [
+    ['li-shimin', 'li-shimin-627', 'relief', 'army'],
+    ['qin-qiong', 'qin-qiong-626', 'guard', 'gate'],
+    ['wei-zheng', 'wei-zheng-remonstrate', 'speak', 'silent'],
+    ['zhu-yuanzhang', 'zhu-1380', 'abolish', 'limit'],
+    ['hai-rui', 'hai-1569', 'land', 'water'],
+    ['qi-jiguang', 'qi-1568', 'drill', 'wall'],
+  ]
+  for (const [id, nodeId, first, second] of cases) {
+    const figure = historicalFigures.find(item => item.id === id)
+    const a = figureEnding(figure, playFigure(figure, { [nodeId]: first }))
+    const b = figureEnding(figure, playFigure(figure, { [nodeId]: second }))
+    assert.notEqual(a.title, b.title, `${id}: title`)
+    assert.notEqual(a.description, b.description, `${id}: description`)
+  }
+})
+
+
+test('every key-choice legacy changes the ending title and description', () => {
+  for (const figure of historicalFigures) {
+    for (const legacy of endingLegacies[figure.id]) {
+      for (const [option, item] of Object.entries(legacy.options)) {
+        const ending = figureEnding(figure, playFigure(figure, { [legacy.node]: option }))
+        assert.match(ending.title, new RegExp(item.tag), `${figure.id}/${legacy.node}/${option}`)
+        assert.match(ending.description, new RegExp(item.text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), `${figure.id}/${legacy.node}/${option}: description`)
+      }
+    }
+  }
+})
+
+test('several key choices combine in one ending', () => {
+  const figure = historicalFigures.find(item => item.id === 'li-shimin')
+  const ending = figureEnding(figure, playFigure(figure, {
+    'li-shimin-618': 'army',
+    'li-shimin-627': 'army',
+    'li-shimin-630': 'return',
+  }))
+  assert.match(ending.title, /秦王出征/)
+  assert.match(ending.title, /先保军粮/)
+  assert.match(ending.title, /遣归草原/)
+  assert.match(ending.description, /你受封秦王后先领兵出关/)
+  assert.match(ending.description, /你即位后先保军粮/)
+  assert.match(ending.description, /东突厥来降后，你把降众遣回草原/)
 })

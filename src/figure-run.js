@@ -128,12 +128,18 @@ export function figureEnding(figure, run) {
     return { title: '旧档手记', description: '此处保留旧版存档中走过的人生。重走时，关键抉择会改变后续。' }
   }
   let ending = (branch?.endings ?? historicalEndings[figure.id])?.[final?.option] ?? figure.reveal
-  const legacy = !branch ? endingLegacies[figure.id] : null
-  const legacyNode = legacy && figure.nodes.findIndex(node => node.id === legacy.node)
-  const legacyDecision = legacyNode >= 0 ? run.decisions.find(decision => decision.node === legacyNode) : null
-  const legacyText = legacyDecision ? legacy.options[legacyDecision.option] : null
-  if (legacyText) {
-    ending = { ...ending, title: `${ending.title} · ${legacyText.tag}`, description: `${legacyText.text} ${ending.description}` }
+  const legacies = !branch ? (endingLegacies[figure.id] ?? []) : []
+  const legacyTexts = legacies.flatMap(legacy => {
+    const legacyNode = figure.nodes.findIndex(node => node.id === legacy.node)
+    const decision = legacyNode >= 0 ? run.decisions.find(item => item.node === legacyNode) : null
+    return decision && legacy.options[decision.option] ? [legacy.options[decision.option]] : []
+  })
+  if (legacyTexts.length) {
+    ending = {
+      ...ending,
+      title: `${ending.title}${legacyTexts.map(item => ` · ${item.tag}`).join('')}`,
+      description: `${legacyTexts.map(item => item.text).join(' ')} ${ending.description}`,
+    }
   }
   const turningPoint = fork && nodes[fork.node].options.find(option => option.id === fork.option)?.title
   const consequences = run.decisions.flatMap(({ node, option }) => {

@@ -238,52 +238,103 @@ export const endingConsequences = {
 
 // 关键早期选择的“结局标签”。不替换最终选择的结局，只让同一终局因来路不同而有不同评价。
 export const endingLegacies = {
-  'li-shimin': {
-    node: 'li-shimin-627',
-    options: {
+  'li-shimin': [
+    { node: 'li-shimin-618', options: {
+      army: { tag: '秦王出征', text: '你受封秦王后先领兵出关，军务和粮道都压在身上。' },
+      court: { tag: '留京理政', text: '你受封秦王后留在京中接掌政务，没有立刻出关。' },
+    } },
+    { node: 'li-shimin-627', options: {
       relief: { tag: '先赈关中', text: '你即位后的第一笔粮先给了关中，边军粮车晚了几日。' },
       army: { tag: '先保军粮', text: '你即位后先保军粮，关中开粥厂的地方少了几处。' },
       audit: { tag: '先核仓账', text: '你即位后先核仓账，赈粮和军粮各补出一部分。' },
-    },
-  },
-  'qin-qiong': {
-    node: 'qin-qiong-626',
-    options: {
+    } },
+    { node: 'li-shimin-630', options: {
+      divide: { tag: '分置突厥', text: '东突厥来降后，你按部落分置，设州府管领。' },
+      move: { tag: '迁突厥入内地', text: '东突厥来降后，你迁了一部分部众入内地。' },
+      return: { tag: '遣归草原', text: '东突厥来降后，你把降众遣回草原，边将仍有疑虑。' },
+    } },
+  ],
+  'qin-qiong': [
+    { node: 'qin-qiong-616', options: {
+      pei: { tag: '投裴仁基', text: '旧营散后，你带能跟上的人去了裴仁基营中。' },
+      wounded: { tag: '先安伤兵', text: '旧营散后，你先留下找伤兵，花掉几日口粮。' },
+    } },
+    { node: 'qin-qiong-626', options: {
       guard: { tag: '守秦王府', text: '玄武门那天你守在秦王府，府中的人没有散。' },
       gate: { tag: '宫门接应', text: '玄武门那天你带人去了宫门，事后受赏。' },
       stay: { tag: '保住旧部', text: '玄武门那天你没有去宫门，先保住了旧部。' },
-    },
-  },
-  'wei-zheng': {
-    node: 'wei-zheng-remonstrate',
-    options: {
+    } },
+    { node: 'qin-qiong-627', options: {
+      accept: { tag: '受封领旧部', text: '贞观封赏时你受封，仍领旧部。' },
+      recommend: { tag: '让功旧部', text: '贞观封赏时你把一部分功劳让给旧部。' },
+    } },
+  ],
+  'wei-zheng': [
+    { node: 'wei-zheng-626', options: {
+      release: { tag: '释旧属', text: '奉使河北时，你释放被押旧属，另写奏报说明依据。' },
+      hold: { tag: '留人待复核', text: '奉使河北时，你留下被押旧属，先请朝廷明示。' },
+      send: { tag: '照旧押送', text: '奉使河北时，你照旧押送，只做安抚差事。' },
+    } },
+    { node: 'wei-zheng-remonstrate', options: {
       speak: { tag: '当面进言', text: '你当面奏陈接待之弊，朝中有人因此与你生隙。' },
       investigate: { tag: '先核后奏', text: '你先核州县回文再奏，奏稿里多了两份可对的凭据。' },
       silent: { tag: '收回奏稿', text: '你把接待的奏稿收回匣中，州县照旧办差。' },
-    },
-  },
-  'zhu-yuanzhang': {
-    node: 'zhu-1380',
-    options: {
+    } },
+    { node: 'wei-zheng-638', options: {
+      finish: { tag: '病中定史', text: '你病中把前朝史稿逐卷看完，交给人抄。' },
+      students: { tag: '史稿付门生', text: '你把前朝史稿交给学生续修。' },
+      rest: { tag: '先养病', text: '你先把史稿锁进柜里，留待病好再定。' },
+    } },
+  ],
+  'zhu-yuanzhang': [
+    { node: 'zhu-1368', options: {
+      rites: { tag: '先定礼制', text: '称帝前，你先定国号与礼制，登基按礼举行。' },
+      people: { tag: '先免田租', text: '称帝前，你先免了应天附近一年田租，安百姓。' },
+      army: { tag: '先定军功', text: '称帝前，你先定军功封赏，诸将按功受赏。' },
+    } },
+    { node: 'zhu-1380', options: {
       abolish: { tag: '废相', text: '你废去丞相，六部直接向皇帝奏事。' },
       purge: { tag: '追查胡党', text: '你继续追查胡惟庸案，牵连了许多人。' },
       limit: { tag: '留中书分权', text: '你留下中书，却把权分给六部。' },
-    },
-  },
-  'hai-rui': {
-    node: 'hai-1569',
-    options: {
+    } },
+    { node: 'zhu-1390', options: {
+      old: { tag: '旧部受赏', text: '你晚年见旧部，按旧功给赏。' },
+      prince: { tag: '太子接旧部', text: '你让太子出面接待旧部，自己在旁听着。' },
+      guard: { tag: '先收兵权', text: '你先收旧部兵权，再照旧给赏。' },
+    } },
+  ],
+  'hai-rui': [
+    { node: 'hai-1553', options: {
+      rules: { tag: '南平立学规', text: '你在南平先立学规，整饬生员。' },
+      repair: { tag: '先修学宫', text: '你在南平先募钱修讲堂，再谈课业。' },
+      quiet: { tag: '按旧例教书', text: '你在南平只按旧例教书，学宫仍冷清。' },
+    } },
+    { node: 'hai-1558', options: {
+      equalize: { tag: '淳安均赋', text: '你在淳安重核田亩，均摊赋役。' },
+      press: { tag: '先按旧册催税', text: '你在淳安先按旧册催税，稳住上官。' },
+      report: { tag: '把不均报上去', text: '你在淳安把赋役不均报给上官，请核。' },
+    } },
+    { node: 'hai-1569', options: {
       land: { tag: '先查侵田', text: '你在应天先查侵田，豪户告到京里。' },
       water: { tag: '先修水利', text: '你在应天先修水闸，几处田赶上了那一季水。' },
       cases: { tag: '先清积案', text: '你在应天先清积案，平反的几户有据可查。' },
-    },
-  },
-  'qi-jiguang': {
-    node: 'qi-1568',
-    options: {
+    } },
+  ],
+  'qi-jiguang': [
+    { node: 'qi-1561', options: {
+      chase: { tag: '追到海口', text: '台州大捷后，你追到海口，烧了几艘敌船。' },
+      fortify: { tag: '先修海防', text: '台州大捷后，你先修烽堠，守住已复的地方。' },
+      rest: { tag: '先整队', text: '台州大捷后，你先整队休整，没有追出去。' },
+    } },
+    { node: 'qi-1568', options: {
       drill: { tag: '先练车营', text: '你在蓟镇先练车营，火器和车营配成一套。' },
       wall: { tag: '先修边墙', text: '你在蓟镇先修边墙和敌台，几座敌台连成一线。' },
       pay: { tag: '先补欠饷', text: '你在蓟镇先清查欠饷，补发了一部分军饷。' },
-    },
-  },
+    } },
+    { node: 'qi-1570', options: {
+      wall: { tag: '先修塌口', text: '你在蓟镇任上先修边墙塌口，再查骑哨。' },
+      pay: { tag: '先补军饷', text: '你在蓟镇任上先补军饷，稳住守军。' },
+      report: { tag: '报边情', text: '你在蓟镇任上先把边情和缺饷报上去。' },
+    } },
+  ],
 }
