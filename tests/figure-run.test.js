@@ -70,6 +70,7 @@ test('every route-changing choice replaces the remaining scenes and reaches a di
     const mainTitles = mainLast.options.map(option => figureEnding(figure, playFigure(figure, { [mainLast.id]: option.id })).title)
     assert.equal(new Set(mainTitles).size, mainLast.options.length)
     for (const branch of figureBranches[figure.id]) {
+      assert(branch.transition, `${figure.id}: branch transition`)
       const last = branch.nodes.at(-1)
       for (const [id, choices] of Object.entries(branch.exits)) {
         const fork = figure.nodes.findIndex(node => node.id === id)

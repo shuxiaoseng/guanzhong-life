@@ -62,12 +62,13 @@ export function FigurePlay({ game, onChoose, onNext, onRestart, onExit }) {
   const figure = currentFigure(game)
   const run = currentRun(game)
   if (!figure || !run) return null
-  const { nodes, branch } = figureRoute(figure, run)
+  const { nodes, branch, fork } = figureRoute(figure, run)
   const identity = branch?.identity ?? typeLabel[figure.type]
   const node = nodes[run.node]
   const previous = run.node > 0 ? nodes[run.node - 1] : null
   const gap = previous && node ? node.year - previous.year : 0
   const pending = pendingOption(game)
+  const atBranchStart = Boolean(branch && fork && run.node === fork.node + 1)
 
   if (run.finished) {
     const ending = figureEnding(figure, run)
@@ -111,6 +112,7 @@ export function FigurePlay({ game, onChoose, onNext, onRestart, onExit }) {
           </div>
           <span className="seal seal-paper" aria-hidden="true">{node?.year ?? ''}</span>
         </header>
+        {atBranchStart ? <p className="history-tag branch-transition">{branch.transition}</p> : null}
         {pending ? (
           <>
             <h2 className="figure-section-title">{pending.title}</h2>

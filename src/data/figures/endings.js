@@ -7,6 +7,7 @@ const scene = (id, year, age, title, place, dilemma, options) => ({
 export const figureBranches = {
   'li-shimin': [{
     identity: '宗室',
+    transition: '你交出兵权后，朝中不再让你参与储位之议。过了一年，你已在京外安顿下来。',
     exits: { 'li-shimin-626': ['withdraw', 'father'] },
     nodes: [
       scene('li-branch-estate', 627, 28, '离京后，旧部来问去留', '关外 · 宗室宅院',
@@ -27,6 +28,7 @@ export const figureBranches = {
   }],
   'qin-qiong': [{
     identity: '归乡',
+    transition: '你把军中的差事交清，回到齐州。此后几年，乡里的活和旧部的来信填满了日子。',
     exits: { 'qin-qiong-mourning': ['leave'], 'qin-qiong-616': ['home'], 'qin-qiong-619': ['stay'], 'qin-qiong-627': ['retire'] },
     nodes: [
       scene('qin-branch-livelihood', 630, 38, '回齐州后靠什么过日子', '齐州 · 家中',
@@ -47,6 +49,7 @@ export const figureBranches = {
   }],
   'wei-zheng': [{
     identity: '乡塾先生',
+    transition: '你离开公门，在河北乡塾落脚。此后数年，教书、替人看文书，日子慢慢稳下来。',
     exits: { 'wei-zheng-clerk': ['decline'], 'wei-zheng-618': ['teach'] },
     nodes: [
       scene('wei-branch-letters', 626, 46, '乡塾收到一封求助信', '河北 · 乡塾',
@@ -67,6 +70,7 @@ export const figureBranches = {
   }],
   'zhu-yuanzhang': [{
     identity: '江北营寨',
+    transition: '你没有再渡江，退回江北营寨。此后十几年，沿江的寨子和村镇渐渐认了你的旗号。',
     exits: { 'zhu-1356': ['wait'], 'zhu-1363': ['retreat'] },
     nodes: [
       scene('zhu-branch-grain', 1368, 40, '沿江诸寨来议粮约', '江北 · 渡口营寨',
@@ -87,6 +91,7 @@ export const figureBranches = {
   }],
   'hai-rui': [{
     identity: '户部留任',
+    transition: '你把奏疏留在案头，仍在户部办事。此后三年，赈粮和旧账一件件压到案上。',
     exits: { 'hai-1566': ['hold', 'friends'] },
     nodes: [
       scene('hai-branch-audit', 1569, 55, '积下的赈粮账要核', '北京 · 户部',
@@ -107,6 +112,7 @@ export const figureBranches = {
   }],
   'qi-jiguang': [{
     identity: '浙江海防',
+    transition: '你留在浙江，蓟镇另派了将领。此后三年，海防和汛口的粮饷仍由你经手。',
     exits: { 'qi-1567': ['stay'] },
     nodes: [
       scene('qi-branch-coast', 1570, 42, '浙江旧汛来报缺粮', '浙江 · 海防营',
@@ -126,6 +132,7 @@ export const figureBranches = {
     },
   }, {
     identity: '登州退居',
+    transition: '你交出兵权，回登州。此后三年，家里的日用和旧部的来访都要重新安排。',
     exits: { 'qi-1582': ['yield'] },
     nodes: [
       scene('qi-branch-retired', 1585, 57, '退回登州，旧部来访', '登州 · 家中',
