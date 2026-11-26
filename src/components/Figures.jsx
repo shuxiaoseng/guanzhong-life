@@ -26,7 +26,7 @@ export function FigureList({ game, onOpen, onBack }) {
           </div>
           <span className="seal seal-paper" aria-hidden="true">传</span>
         </header>
-        <p className="start-intro">六条线各自从史载节点推进。人物姓名在这一入口公开；普通投生里的隐藏身份，留到以后单独做。每条先走四个节点，身后揭晓本局评价。</p>
+        <p className="start-intro">六条线各自从史载节点推进。人物姓名在这一入口公开；普通投生里的隐藏身份，留到以后单独做。每条先走十个节点，身后揭晓本局评价。</p>
         {groups.map(dynasty => {
           const figures = historicalFigures.filter(figure => figure.dynasty === dynasty)
           return (
@@ -106,7 +106,7 @@ export function FigurePlay({ game, onChoose, onNext, onRestart, onExit }) {
           <>
             <h2 className="figure-section-title">{pending.title}</h2>
             <p className="dilemma">{pending.outcome}</p>
-            <p className="history-tag">{node.year} 年 · {node.place} · 本局选择</p>
+            <p className="history-tag">{node.year} 年 · {node.place} · {node.kind === 'life' ? '生活推演' : '史载节点'} · 本局选择</p>
             <Source source={node.source} history={node.history} />
             <div className="start-actions">
               <button type="button" className="primary" onClick={onNext}>继续<ArrowRight size={18} aria-hidden="true" /></button>
@@ -114,7 +114,7 @@ export function FigurePlay({ game, onChoose, onNext, onRestart, onExit }) {
           </>
         ) : (
           <>
-            <p className="history-tag">{node.year} 年 · {node.age} 岁 · {node.place}</p>
+            <p className="history-tag">{node.year} 年 · {node.age} 岁 · {node.place} · {node.kind === 'life' ? '生活推演' : '史载节点'}</p>
             <h2 className="figure-section-title">{node.title}</h2>
             <p className="dilemma">{node.dilemma}</p>
             <div className="figure-options">

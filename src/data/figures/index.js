@@ -4,7 +4,7 @@
 
 const source = (title, url) => ({ title, url })
 const option = (id, title, outcome, effects = {}, extra = {}) => ({ id, title, outcome, effects, ...extra })
-const node = (id, year, age, title, place, dilemma, options, history, src) => ({ id, year, age, title, place, dilemma, options, history, source: src })
+const node = (id, year, age, title, place, dilemma, options, history, src, kind = 'history') => ({ id, year, age, title, place, dilemma, options, history, source: src, kind })
 
 const tangSources = {
   taizong: source('《旧唐书》卷二·太宗本纪', 'https://zh.wikisource.org/wiki/舊唐書/卷2'),
@@ -420,3 +420,168 @@ export const historicalFigures = [
 export const figureById = id => historicalFigures.find(figure => figure.id === id)
 export const figureNodesAt = (figureId, age) => figureById(figureId)?.nodes.filter(node => node.age === age) ?? []
 export const figureNodeById = (figureId, nodeId) => figureById(figureId)?.nodes.find(node => node.id === nodeId)
+
+// 生活层节点：少年、家事、任所回音、旧部门生、退居日常。
+// 这些不是史载大事，用来让玩家感到人物也在过日子；年份和场景按已知生平推演。
+const lifeNodes = {
+  'li-shimin': [
+    node('li-shimin-613', 613, 14, '家里的书和弓，先学哪一样', '武功 · 家中',
+      '父亲请了先生，也请了骑射师傅。你只有一个下午。',
+      [
+        option('books', '先读兵法，再练骑射', '你读了几页兵法，傍晚才去校场。', { learning: 3, force: 2 }, { flags: ['li-613-books'] }),
+        option('bow', '先练骑射，夜里再读书', '你练到手臂发酸，夜里点灯读书。', { force: 2, health: -2, learning: 2 }, { flags: ['li-613-bow'] }),
+        option('family', '帮母亲理一理家里的账', '你替母亲理了账，先生那边告了假。', { means: 3, ties: 3 }, { flags: ['li-613-family'] }),
+      ],
+      '少年生活为游戏推演；李世民早年习文习武见于本传。', tangSources.taizong, 'life'),
+    node('li-shimin-622', 622, 23, '洛阳善后，地方来问', '洛阳 · 行台',
+      '洛阳刚定，乡老、旧吏、商贩都来递话。你手里有兵，也有粮。',
+      [
+        option('elders', '先见乡老，听他们说本地缺什么', '你听了一下午，记下几处最急的。', { ties: 5, learning: 2 }, { flags: ['li-622-elders'] }),
+        option('granary', '先核官仓，再定发放', '你把官仓和军粮分开，先发了一部分。', { learning: 3, means: -2 }, { flags: ['li-622-granary'] }),
+        option('return', '先回长安复命，地方事交给属官', '你回了长安，洛阳的事由属官接。', { means: 2, ties: 1 }, { flags: ['li-622-return'] }),
+      ],
+      '洛阳善后为游戏推演；唐初接收洛阳的次序另见史载。', tangSources.tongjian189, 'life'),
+    node('li-shimin-636', 636, 37, '旧部与家宴', '长安 · 秦王府旧邸',
+      '旧部来京，家里摆了一桌。有人求差事，有人只想见一面。',
+      [
+        option('listen', '逐个听他们说完', '你听到夜深，记下几件能办的事。', { ties: 5, health: -2 }, { flags: ['li-636-listen'] }),
+        option('recommend', '把能办的事交给吏部', '你写了几封荐书，旧部各自去等。', { learning: 3, ties: 3 }, { flags: ['li-636-recommend'] }),
+        option('close', '只见几位老将，其余改日', '你见了老将，其余人留下名帖。', { health: 3, ties: 2 }, { flags: ['li-636-close'] }),
+      ],
+      '旧部与家宴为游戏推演；贞观朝旧将、旧臣的关系另见史传。', tangSources.taizong, 'life'),
+  ],
+  'qin-qiong': [
+    node('qin-qiong-608', 608, 16, '齐州少年，先跟谁学', '齐州 · 家中',
+      '父亲让你选：跟着军中的旧识习武，还是跟着乡先生读书。',
+      [
+        option('martial', '跟旧识习武，先学枪棒', '你每日早起练枪，手上磨出茧。', { force: 3, health: -2 }, { flags: ['qin-608-martial'] }),
+        option('books', '跟乡先生读书，识些字', '你读了几卷书，也学会写自己的名字。', { learning: 3 }, { flags: ['qin-608-books'] }),
+        option('home', '留在家里帮工，闲时再学', '你帮家里做活，闲时跟人比划几下。', { means: 3, ties: 2 }, { flags: ['qin-608-home'] }),
+      ],
+      '少年生活为游戏推演；秦琼早年从军见于本传。', tangSources.qinqiong, 'life'),
+    node('qin-qiong-620', 620, 28, '秦王府当差，地方来递状', '长安 · 秦王府',
+      '你在秦王府当差。地方有人递状，说军士占了他的屋地。',
+      [
+        option('accept', '接下状子，先问两边', '你问清屋地和军士的凭据，把话记下。', { learning: 3, ties: 4 }, { flags: ['qin-620-accept'] }),
+        option('refer', '转给地方官，请他们按程序办', '状子转了出去，你没有多揽。', { ties: 2, learning: 2 }, { flags: ['qin-620-refer'] }),
+        option('protect', '先护军士，让地方另查', '军士没有被立刻追查，地方官不太高兴。', { ties: -2, force: 1 }, { flags: ['qin-620-protect'] }),
+      ],
+      '秦王府当差为游戏推演；秦琼归唐后隶属秦王府的记载见本传。', tangSources.qinqiong, 'life'),
+    node('qin-qiong-640', 640, 48, '退居在家，旧部来问', '长安 · 家中',
+      '你已退居。旧部来问军中的旧事，也有人想请你替他们说句话。',
+      [
+        option('listen', '见他们，把旧事说清', '你见了旧部，也替两个人写了荐书。', { ties: 5, health: -2 }, { flags: ['qin-640-listen'] }),
+        option('teach', '教后辈几手，不再管差事', '你在院里教后辈，军中的事不再过问。', { learning: 3, ties: 3 }, { flags: ['qin-640-teach'] }),
+        option('rest', '闭门养病，少接外人', '你闭门养病，旧部留下名帖。', { health: 5, ties: 1 }, { flags: ['qin-640-rest'] }),
+      ],
+      '退居日常为游戏推演；秦琼晚年多病见于本传。', tangSources.qinqiong, 'life'),
+  ],
+  'wei-zheng': [
+    node('wei-zheng-600', 600, 20, '少孤贫，先做道士还是读书', '巨鹿 · 乡里',
+      '家里清贫，乡里有人劝你去道观寄食，也有人愿借书给你。',
+      [
+        option('daoist', '入道观寄食，闲时读书', '你在道观住下，替人抄经换口粮。', { means: 2, learning: 3 }, { flags: ['wei-600-daoist'] }),
+        option('study', '留在乡里读书，半工半读', '你白天帮人写字，夜里读书。', { learning: 4, health: -2 }, { flags: ['wei-600-study'] }),
+        option('teach', '去乡塾教书，先顾家计', '你做了乡塾先生，书仍没有放下。', { means: 3, ties: 3 }, { flags: ['wei-600-teach'] }),
+      ],
+      '少年生活为游戏推演；魏征少孤贫、曾为道士见于本传。', tangSources.weizheng, 'life'),
+    node('wei-zheng-628', 628, 48, '地方回音：州县说接待太重', '长安 · 朝堂',
+      '州县回文说，来往使臣的接待太重。朝中有人请照旧，有人请减。',
+      [
+        option('report', '把州县回文呈上，请减接待', '你把回文附在奏疏后，请朝廷核减。', { learning: 4, ties: 3 }, { flags: ['wei-628-report'] }),
+        option('check', '先派人核几处驿路', '你派人去看，核出两处虚报。', { learning: 5, health: -2 }, { flags: ['wei-628-check'] }),
+        option('wait', '先把回文压下，等朝中议定', '回文留在案上，州县仍按旧例接待。', { means: 2, ties: -1 }, { flags: ['wei-628-wait'] }),
+      ],
+      '地方回音为游戏推演；贞观朝对州县接待、使臣的议论另见史传。', tangSources.weizheng, 'life'),
+    node('wei-zheng-640', 640, 60, '门生来问旧稿', '长安 · 家中',
+      '你病后少出，门生来问旧稿，也有人请你在朝中替他说句话。',
+      [
+        option('teach', '把旧稿交给门生，逐段讲', '你把稿子摊开，讲到天黑。', { learning: 4, ties: 4, health: -2 }, { flags: ['wei-640-teach'] }),
+        option('recommend', '替门生写一封荐书', '你写了荐书，门生去了外任。', { ties: 4, learning: 2 }, { flags: ['wei-640-recommend'] }),
+        option('rest', '闭门养病，不再见客', '你闭门，门生把稿子留在门口。', { health: 5, ties: 1 }, { flags: ['wei-640-rest'] }),
+      ],
+      '门生与旧稿为游戏推演；魏征晚年多病、仍关心朝政见于本传。', tangSources.weizheng, 'life'),
+  ],
+  'zhu-yuanzhang': [
+    node('zhu-1340', 1340, 12, '钟离少年，家里断粮', '濠州 · 钟离',
+      '家里断粮，父亲让你去放牛，或去邻村做短工。',
+      [
+        option('cattle', '去给人家放牛，换一口饭', '你放了一天牛，换回一碗粥。', { means: 2, health: -2 }, { flags: ['zhu-1340-cattle'] }),
+        option('work', '去邻村做短工，挣几文钱', '你做了几日短工，手上起了泡。', { means: 3, health: -3 }, { flags: ['zhu-1340-work'] }),
+        option('temple', '去皇觉寺求一口斋饭', '寺里给了你一碗粥，你记住了那扇门。', { health: 2, learning: 1 }, { flags: ['zhu-1340-temple'] }),
+      ],
+      '少年生活为游戏推演；朱元璋少时家贫见于本纪。', mingSources.taizu, 'life'),
+    node('zhu-1370', 1370, 42, '应天地方来报田亩', '应天 · 宫中',
+      '地方官来报田亩和户口，有人请加税，有人请先安流民。',
+      [
+        option('register', '先核田亩，再定税', '你让人重新核田，税册晚了几月。', { learning: 4, ties: 3 }, { flags: ['zhu-1370-register'] }),
+        option('relief', '先安流民，免几年租', '应天附近免了几年租，流民回乡。', { means: -5, ties: 6 }, { flags: ['zhu-1370-relief'] }),
+        option('tax', '按旧册先征，稳住军费', '税按时征了，地方仍有怨言。', { means: 5, ties: -3 }, { flags: ['zhu-1370-tax'] }),
+      ],
+      '地方回音为游戏推演；明初田亩、户口与赋税制度另见史载。', mingSources.taizu, 'life'),
+    node('zhu-1390', 1390, 62, '旧部与家人，太子来问', '应天 · 宫中',
+      '旧部来京，太子也来问政事。有人请你多给旧部恩典，有人请你防他们。',
+      [
+        option('old', '见旧部，按旧功给赏', '你见了旧部，按功给了赏。', { means: -3, ties: 5 }, { flags: ['zhu-1390-old'] }),
+        option('prince', '让太子出面接待，自己旁观', '太子接待旧部，你在旁听着。', { learning: 3, ties: 3 }, { flags: ['zhu-1390-prince'] }),
+        option('guard', '先收旧部兵权，再给赏', '旧部的兵权被收，赏仍照给。', { means: 3, ties: -3 }, { flags: ['zhu-1390-guard'] }),
+      ],
+      '旧部与家人为游戏推演；洪武朝功臣、太子关系另见史传。', mingSources.taizu, 'life'),
+  ],
+  'hai-rui': [
+    node('hai-1528', 1528, 14, '琼山少年，母亲教你读书', '琼山 · 家中',
+      '母亲靠针线供你读书。先生说你记性好，家里却拿不出下一年的束脩。',
+      [
+        option('study', '继续读，帮人抄书换纸笔', '你抄书换纸笔，书没有断。', { learning: 4, means: 2, health: -2 }, { flags: ['hai-1528-study'] }),
+        option('work', '先去做工，晚上再读', '你白天做工，晚上点灯读几页。', { means: 3, health: -3 }, { flags: ['hai-1528-work'] }),
+        option('teach', '去乡塾帮教，换一口饭', '你在乡塾帮教，也把自己的书读了一遍。', { learning: 3, ties: 3 }, { flags: ['hai-1528-teach'] }),
+      ],
+      '少年生活为游戏推演；海瑞少孤、母教之读书见于本传。', mingSources.hairui, 'life'),
+    node('hai-1562', 1562, 48, '淳安任上，里甲来报水', '淳安 · 县衙',
+      '里甲来报，几处田被水冲了。县里的仓粮不多，上官还在催税。',
+      [
+        option('repair', '先修水口，再报灾', '你带人修了水口，田里赶上了补种。', { means: -4, ties: 5, health: -3 }, { flags: ['hai-1562-repair'] }),
+        option('report', '把灾情报上去，请核减', '上官派人来看，减了一部分。', { learning: 3, ties: 3 }, { flags: ['hai-1562-report'] }),
+        option('tax', '先按旧册催税，稳住上官', '税交上了，几户人家卖了粮。', { means: 4, ties: -4 }, { flags: ['hai-1562-tax'] }),
+      ],
+      '任所地方回音为游戏推演；海瑞在淳安任上的水利、赋役记载见本传。', mingSources.hairui, 'life'),
+    node('hai-1580', 1580, 66, '闲居，门生来问', '琼山 · 家中',
+      '你闲居多年，门生来问旧稿，地方官也来问政事。',
+      [
+        option('teach', '把旧稿交给门生，逐条讲', '你把旧稿摊开，讲到天黑。', { learning: 4, ties: 4, health: -2 }, { flags: ['hai-1580-teach'] }),
+        option('letter', '写一封书信，说地方利弊', '你写了信，地方官没有回。', { learning: 3, ties: 1 }, { flags: ['hai-1580-letter'] }),
+        option('rest', '闭门养病，少见客', '你闭门，门生把稿子留在门口。', { health: 5, ties: 1 }, { flags: ['hai-1580-rest'] }),
+      ],
+      '门生与闲居为游戏推演；海瑞罢官后家居、讲学见于本传。', mingSources.hairui, 'life'),
+  ],
+  'qi-jiguang': [
+    node('qi-1540', 1540, 12, '登州少年，世职与读书', '登州 · 家中',
+      '家里是世袭武职，父亲也让你读书。你只有一双手，先学哪一样？',
+      [
+        option('martial', '先学骑射和刀枪', '你每日练武，父亲点头。', { force: 3, health: -2 }, { flags: ['qi-1540-martial'] }),
+        option('books', '先读书，再习武', '你读了几卷兵书，也练了几日。', { learning: 3, force: 1 }, { flags: ['qi-1540-books'] }),
+        option('home', '帮家里理世职的旧文书', '你把旧文书理清，知道了家里的世职。', { learning: 3, ties: 2 }, { flags: ['qi-1540-home'] }),
+      ],
+      '少年生活为游戏推演；戚继光出身登州军户、世袭武职见于本传。', mingSources.qijiguang, 'life'),
+    node('qi-1570', 1570, 42, '蓟镇任上，边民来报', '蓟镇 · 边墙',
+      '边民来报，墙外有零星骑哨。守军缺饷，边墙也有一处塌了。',
+      [
+        option('wall', '先修塌口，再查骑哨', '你带人修了塌口，骑哨没有再近。', { means: -4, health: -3, ties: 4 }, { flags: ['qi-1570-wall'] }),
+        option('pay', '先补军饷，稳住守军', '你把克扣的饷银补了一部分。', { means: -5, ties: 5 }, { flags: ['qi-1570-pay'] }),
+        option('report', '把边情和缺饷报上去', '兵部回文慢，守军仍缺。', { learning: 3, ties: 2 }, { flags: ['qi-1570-report'] }),
+      ],
+      '任所地方回音为游戏推演；戚继光在蓟镇修边墙、练车营见于本传。', mingSources.qijiguang, 'life'),
+    node('qi-1585', 1585, 57, '罢归，旧部来问', '登州 · 家中',
+      '你罢归登州。旧部来问军中的旧事，也有人想请你写一封荐书。',
+      [
+        option('listen', '见旧部，把旧事说清', '你见了旧部，也替两个人写了荐书。', { ties: 5, health: -2 }, { flags: ['qi-1585-listen'] }),
+        option('write', '把练兵旧稿整理出来', '你把旧稿理成几卷。', { learning: 4, health: -3 }, { flags: ['qi-1585-write'] }),
+        option('rest', '闭门养病，少见客', '你闭门，旧部留下名帖。', { health: 5, ties: 1 }, { flags: ['qi-1585-rest'] }),
+      ],
+      '退居日常为游戏推演；戚继光罢归登州后的生活另见本传。', mingSources.qijiguang, 'life'),
+  ],
+}
+
+for (const figure of historicalFigures) {
+  figure.nodes = [...figure.nodes, ...(lifeNodes[figure.id] ?? [])].sort((a, b) => a.year - b.year)
+}
