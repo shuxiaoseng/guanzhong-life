@@ -14,6 +14,15 @@
 
 静态审计文件：[lead-static-audit.md](lead-static-audit.md)
 
+## 全角色补测（不依赖 Codex/Grok）
+
+- 用户决定不使用 Codex/Grok；lead 覆盖全部 **36 个角色**。
+- 日常池：**36/36** 正常。
+- 迁线角色：13/13 考课 + 退休探针通过。
+- 全局长跑：16 局，无崩溃。
+- 无 P0/P1 阻断；`账房` 0 roleEvents 走 adult-ledger，`军士` 走军队/退伍线，`neighbor-flood` 是 episode 入口。
+- 详细报告：[lead-full-role-qa.md](lead-full-role-qa.md)
+
 ## 逐角色状态
 
 | 角色 | 静态 | 浏览器 | 备注 |
