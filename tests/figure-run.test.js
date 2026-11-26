@@ -28,7 +28,7 @@ test('figure run progresses node by node and reveals at the end', () => {
   saveFigureGame(game, store)
   const loaded = loadFigureGame(store)
   assert.equal(loaded.runs['qin-qiong'].finished, true)
-  assert.equal(loaded.runs['qin-qiong'].decisions.length, 4)
+  assert.equal(loaded.runs['qin-qiong'].decisions.length, currentFigure(loaded).nodes.length)
   assert.equal(exitFigure(loaded).active, null)
   assert.equal(restartFigure(loaded, 'qin-qiong').runs['qin-qiong'].node, 0)
 })
