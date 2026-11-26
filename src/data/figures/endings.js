@@ -345,3 +345,43 @@ export const endingLegacies = {
     } },
   ],
 }
+
+// 组合结局：两个关键选择 + 对应最终选项，直接换一套结局标题/描述。
+export const endingVariants = {
+  'li-shimin': [{
+    final: 'succession',
+    when: { 'li-shimin-627': 'army', 'li-shimin-630': 'return' },
+    title: '太宗托孤 · 边军与草原',
+    description: '你即位后先保军粮，又将东突厥降众遣回草原。临终托孤时，边军和草原仍是你留下的两件难事。',
+  }],
+  'qin-qiong': [{
+    final: 'listen',
+    when: { 'qin-qiong-616': 'wounded', 'qin-qiong-626': 'stay' },
+    title: '功臣余荫 · 旧部得全',
+    description: '旧营散后，你先留下安顿伤兵；玄武门那天又没有去宫门，保住了旧部。此后封赏与退居，旧部一直念着这份情。',
+  }],
+  'wei-zheng': [{
+    final: 'last',
+    when: { 'wei-zheng-626': 'hold', 'wei-zheng-remonstrate': 'silent' },
+    title: '病榻留谏 · 旧属未释',
+    description: '你在河北没有释放被押旧属，却把州县接待的弊端留到晚年再奏。临终时，旧属的去处仍没有准话。',
+  }],
+  'zhu-yuanzhang': [{
+    final: 'grandson',
+    when: { 'zhu-1380': 'limit', 'zhu-1390': 'guard' },
+    title: '开国传诏太孙 · 废相收权',
+    description: '你废去丞相，又在晚年收了旧部兵权。传诏太孙时，六部直接奏事，诸王各回封地。',
+  }],
+  'hai-rui': [{
+    final: 'memorial',
+    when: { 'hai-1558': 'press', 'hai-1569': 'water' },
+    title: '海瑞最后一疏 · 先催后修',
+    description: '你在淳安先按旧册催税，到应天又先修水利。直谏下狱后，晚年在南京仍把这段经历写进奏疏。',
+  }],
+  'qi-jiguang': [{
+    final: 'write',
+    when: { 'qi-1568': 'pay', 'qi-1570': 'report' },
+    title: '蓟镇练兵稿 · 欠饷未清',
+    description: '你在蓟镇先补欠饷，又把边情和缺饷报上去。旧部带走的是练兵稿和一本还没结清的军饷册。',
+  }],
+}

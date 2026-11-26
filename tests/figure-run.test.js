@@ -160,14 +160,14 @@ test('several key choices combine in one ending', () => {
   const ending = figureEnding(figure, playFigure(figure, {
     'li-shimin-618': 'army',
     'li-shimin-627': 'army',
-    'li-shimin-630': 'return',
+    'li-shimin-630': 'divide',
   }))
   assert.match(ending.title, /秦王出征/)
   assert.match(ending.title, /先保军粮/)
-  assert.match(ending.title, /遣归草原/)
+  assert.match(ending.title, /分置突厥/)
   assert.match(ending.description, /你受封秦王后先领兵出关/)
   assert.match(ending.description, /你即位后先保军粮/)
-  assert.match(ending.description, /东突厥来降后，你把降众遣回草原/)
+  assert.match(ending.description, /东突厥来降后，你按部落分置/)
 })
 
 test('ordinary choices become ending footnotes without changing the main title', () => {
@@ -178,4 +178,21 @@ test('ordinary choices become ending footnotes without changing the main title',
   assert.notDeepEqual(books.consequences, bow.consequences)
   assert(bow.consequences.some(text => text.includes('你练到手臂发酸')))
   assert(books.consequences.some(text => text.includes('你读了几页兵法')))
+})
+
+test('combined key choices produce a dedicated ending variant', () => {
+  const cases = [
+    ['li-shimin', { 'li-shimin-627': 'army', 'li-shimin-630': 'return' }, '太宗托孤 · 边军与草原'],
+    ['qin-qiong', { 'qin-qiong-616': 'wounded', 'qin-qiong-626': 'stay' }, '功臣余荫 · 旧部得全'],
+    ['wei-zheng', { 'wei-zheng-626': 'hold', 'wei-zheng-remonstrate': 'silent' }, '病榻留谏 · 旧属未释'],
+    ['zhu-yuanzhang', { 'zhu-1380': 'limit', 'zhu-1390': 'guard' }, '开国传诏太孙 · 废相收权'],
+    ['hai-rui', { 'hai-1558': 'press', 'hai-1569': 'water' }, '海瑞最后一疏 · 先催后修'],
+    ['qi-jiguang', { 'qi-1568': 'pay', 'qi-1570': 'report' }, '蓟镇练兵稿 · 欠饷未清'],
+  ]
+  for (const [id, choices, title] of cases) {
+    const figure = historicalFigures.find(item => item.id === id)
+    const ending = figureEnding(figure, playFigure(figure, choices))
+    assert.equal(ending.title, title)
+    assert(ending.description.length > 20)
+  }
 })

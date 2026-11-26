@@ -1,5 +1,5 @@
 import { historicalFigures, figureById } from './data/figures/index.js'
-import { endingConsequences, endingLegacies, figureBranches, historicalEndings } from './data/figures/endings.js'
+import { endingConsequences, endingLegacies, endingVariants, figureBranches, historicalEndings } from './data/figures/endings.js'
 
 const saveKey = 'a-life-in-history-figures-v1'
 const initial = () => ({ active: null, runs: {} })
@@ -129,16 +129,27 @@ export function figureEnding(figure, run) {
   }
   let ending = (branch?.endings ?? historicalEndings[figure.id])?.[final?.option] ?? figure.reveal
   const legacies = !branch ? (endingLegacies[figure.id] ?? []) : []
-  const legacyTexts = legacies.flatMap(legacy => {
-    const legacyNode = figure.nodes.findIndex(node => node.id === legacy.node)
-    const decision = legacyNode >= 0 ? run.decisions.find(item => item.node === legacyNode) : null
-    return decision && legacy.options[decision.option] ? [legacy.options[decision.option]] : []
-  })
-  if (legacyTexts.length) {
-    ending = {
-      ...ending,
-      title: `${ending.title}${legacyTexts.map(item => ` · ${item.tag}`).join('')}`,
-      description: `${legacyTexts.map(item => item.text).join(' ')} ${ending.description}`,
+  const variant = !branch ? (endingVariants[figure.id] ?? []).find(item => {
+    if (item.final && item.final !== final?.option) return false
+    return Object.entries(item.when).every(([nodeId, option]) => {
+      const index = figure.nodes.findIndex(node => node.id === nodeId)
+      return index >= 0 && run.decisions.find(decision => decision.node === index)?.option === option
+    })
+  }) : null
+  if (variant) {
+    ending = { title: variant.title, description: variant.description }
+  } else {
+    const legacyTexts = legacies.flatMap(legacy => {
+      const legacyNode = figure.nodes.findIndex(node => node.id === legacy.node)
+      const decision = legacyNode >= 0 ? run.decisions.find(item => item.node === legacyNode) : null
+      return decision && legacy.options[decision.option] ? [legacy.options[decision.option]] : []
+    })
+    if (legacyTexts.length) {
+      ending = {
+        ...ending,
+        title: `${ending.title}${legacyTexts.map(item => ` · ${item.tag}`).join('')}`,
+        description: `${legacyTexts.map(item => item.text).join(' ')} ${ending.description}`,
+      }
     }
   }
   const turningPoint = fork && nodes[fork.node].options.find(option => option.id === fork.option)?.title
