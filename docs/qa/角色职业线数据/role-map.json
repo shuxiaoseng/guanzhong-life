@@ -41,7 +41,7 @@
       "events": "daylabor-wages | daylabor-referral | farmhand-foreman",
       "career": "",
       "transitions": "农人（farmhand-foreman）",
-      "daily": "",
+      "daily": "laborer",
       "status": "工作线（有专属事件）"
     },
     {
@@ -294,7 +294,7 @@
       "events": "wood-bundle | wood-icy-path | wood-trade",
       "career": "",
       "transitions": "wood-learn | 行商（wood-trade）",
-      "daily": "",
+      "daily": "mountain",
       "status": "工作线（有专属事件）"
     },
     {
@@ -316,7 +316,7 @@
       "events": "boat-delivery | boat-cargo-storm | boat-repair | boat-owner",
       "career": "",
       "transitions": "boat-learn | boat-owner | grain-transport",
-      "daily": "",
+      "daily": "water",
       "status": "工作线（有专属事件）"
     },
     {
@@ -393,7 +393,7 @@
       "events": "daylabor-wages | daylabor-referral | boat-learn | wood-learn",
       "career": "",
       "transitions": "army-return-trade | join-group-choice | outlaw-raid | outlaw-split | street-shelter | landlord-work | famine-flight",
-      "daily": "",
+      "daily": "laborer",
       "status": "工作线（有专属事件）"
     }
   ],

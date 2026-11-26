@@ -39,6 +39,10 @@ const byRole = {
   账房: 'clerk',
   军需书手: 'clerk',
   入伙者: 'outlaw',
+  雇工: 'laborer',
+  乡里雇工: 'laborer',
+  船工: 'water',
+  樵夫: 'mountain',
 }
 
 export function dailyLife(seed, age, status) {

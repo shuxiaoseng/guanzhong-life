@@ -35,7 +35,7 @@ test('official roles still get an official daily pool', () => {
 })
 
 test('thin roles have their own daily pools now', () => {
-  for (const role of ['医者', '乐工', '艺人', '通译', '账房', '军需书手', '入伙者']) {
+  for (const role of ['医者', '乐工', '艺人', '通译', '账房', '军需书手', '入伙者', '雇工', '乡里雇工', '船工', '樵夫']) {
     assert(dailyLife(11, 45, { role, military: false, child: false }).length > 0, role)
   }
 })
