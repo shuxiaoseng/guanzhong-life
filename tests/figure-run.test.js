@@ -124,6 +124,33 @@ test('old runs at a fork can branch and old runs past it keep their recorded sce
   assert.equal(figureEnding(figure, completed).title, '旧档手记')
 })
 
+test('old Qin Qiong saves keep their current scene and choices after the new 621 scene is inserted', () => {
+  const figure = historicalFigures.find(item => item.id === 'qin-qiong')
+  const oldNodes = figure.nodes.filter(node => node.id !== 'qin-qiong-621')
+  const at = oldNodes.findIndex(node => node.id === 'qin-qiong-626')
+  const decisions = oldNodes.map((node, index) => ({ node: index, option: node.options[0].id }))
+  const oldRun = { figureId: figure.id, node: at, decisions: decisions.slice(0, at), pending: { option: 'gate' }, finished: false }
+  const store = storage()
+  saveFigureGame({ active: figure.id, runs: { [figure.id]: oldRun } }, store)
+  let game = loadFigureGame(store)
+  assert.equal(figureRoute(figure, currentRun(game)).nodes[at].id, 'qin-qiong-626')
+  assert.equal(pendingOption(game)?.id, 'gate')
+  game = advanceFigure(game)
+  assert.deepEqual(currentRun(game).decisions.at(-1), { node: at, option: 'gate' })
+  game = advanceFigure(chooseFigureOption(game, 'retire'))
+  saveFigureGame(game, store)
+  game = loadFigureGame(store)
+  assert.equal(figureRoute(figure, currentRun(game)).nodes[currentRun(game).node].id, 'qin-branch-livelihood')
+
+  const oldFinished = { ...oldRun, node: oldNodes.length, decisions, pending: null, finished: true }
+  saveFigureGame({ active: figure.id, runs: { [figure.id]: oldFinished } }, store)
+  const finished = currentRun(loadFigureGame(store))
+  assert.deepEqual(figureRoute(figure, finished).nodes, oldNodes)
+  assert.match(figureEnding(figure, finished).title, /功臣余荫/)
+  const restarted = currentRun(restartFigure(game, figure.id))
+  assert(figureRoute(figure, restarted).nodes.some(node => node.id === 'qin-qiong-621'))
+})
+
 test('key earlier choices change the ending title and description, not only a consequence line', () => {
   const cases = [
     ['li-shimin', 'li-shimin-627', 'relief', 'army'],

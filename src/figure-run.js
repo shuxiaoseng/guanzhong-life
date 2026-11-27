@@ -2,15 +2,23 @@ import { historicalFigures, figureById } from './data/figures/index.js'
 import { endingConsequences, endingLegacies, endingVariants, figureBranches, historicalEndings } from './data/figures/endings.js'
 
 const saveKey = 'a-life-in-history-figures-v1'
+const qinStoryRevision = 2
 const initial = () => ({ active: null, runs: {} })
 const validFigure = id => historicalFigures.some(figure => figure.id === id)
-const branchFor = (figure, node, choice) =>
-  figureBranches[figure.id]?.find(branch => branch.exits[figure.nodes[node]?.id]?.includes(choice))
+const branchFor = (figure, nodeId, choice) =>
+  figureBranches[figure.id]?.find(branch => branch.exits[nodeId]?.includes(choice))
+
+function mainNodesFor(figure, run) {
+  // Earlier Qin saves index their choices against a story without the 621 event.
+  return figure.id === 'qin-qiong' && run.storyRevision !== qinStoryRevision
+    ? figure.nodes.filter(node => node.id !== 'qin-qiong-621') : figure.nodes
+}
 
 export function figureRoute(figure, run) {
+  const main = mainNodesFor(figure, run)
   const fork = run.decisions.find(decision => decision.node === run.fork)
-  const branch = fork && branchFor(figure, fork.node, fork.option)
-  const nodes = branch ? [...figure.nodes.slice(0, fork.node + 1), ...branch.nodes] : figure.nodes
+  const branch = fork && branchFor(figure, main[fork.node]?.id, fork.option)
+  const nodes = branch ? [...main.slice(0, fork.node + 1), ...branch.nodes] : main
   return { nodes, branch, fork }
 }
 
@@ -29,13 +37,15 @@ export function loadFigureGame(storage) {
       const savedFork = decisions.find(decision => decision.node === run.fork && decision.node < resumeAt)
       const legacyFork = !run.finished && !run.pending && decisions.find(decision => decision.node === resumeAt - 1)
       const split = savedFork ?? legacyFork
-      const fork = split && branchFor(figure, split.node, split.option) ? split.node : undefined
-      const { nodes } = figureRoute(figure, { decisions, fork })
+      const storyRevision = id === 'qin-qiong' && run.storyRevision === qinStoryRevision ? qinStoryRevision : undefined
+      const main = mainNodesFor(figure, { storyRevision })
+      const fork = split && branchFor(figure, main[split.node]?.id, split.option) ? split.node : undefined
+      const { nodes } = figureRoute(figure, { decisions, fork, storyRevision })
       const node = Math.max(0, Math.min(resumeAt, nodes.length))
       const pending = nodes[node]?.options.some(option => option.id === run.pending?.option)
         ? { option: run.pending.option } : null
       runs[id] = { figureId: id, node, decisions, pending, finished: run.finished === true || node >= nodes.length,
-        ...(fork === undefined ? {} : { fork }) }
+        ...(fork === undefined ? {} : { fork }), ...(storyRevision === undefined ? {} : { storyRevision }) }
     }
     return { active: validFigure(data.active) && runs[data.active] ? data.active : null, runs }
   } catch {
@@ -53,7 +63,8 @@ export function saveFigureGame(game, storage) {
 
 export function startFigure(game, figureId) {
   if (!validFigure(figureId)) return game
-  const run = { figureId, node: 0, decisions: [], pending: null, finished: false }
+  const run = { figureId, node: 0, decisions: [], pending: null, finished: false,
+    ...(figureId === 'qin-qiong' ? { storyRevision: qinStoryRevision } : {}) }
   return { active: figureId, runs: { ...game.runs, [figureId]: run } }
 }
 
@@ -82,7 +93,7 @@ export function advanceFigure(game) {
   const option = node?.options.find(item => item.id === run.pending.option)
   if (!option) return game
   const decisions = [...run.decisions, { node: run.node, option: option.id }]
-  const newBranch = !branch && branchFor(figure, run.node, option.id)
+  const newBranch = !branch && branchFor(figure, node.id, option.id)
   const next = run.node + 1
   return {
     ...game,
@@ -124,7 +135,7 @@ export function figureEnding(figure, run) {
   if (!run.finished) return null
   const { nodes, branch, fork } = figureRoute(figure, run)
   const final = run.decisions.find(decision => decision.node === nodes.length - 1)
-  if (!branch && run.decisions.some(decision => branchFor(figure, decision.node, decision.option))) {
+  if (!branch && run.decisions.some(decision => branchFor(figure, nodes[decision.node]?.id, decision.option))) {
     return { title: '旧档手记', description: '此处保留旧版存档中走过的人生。重走时，关键抉择会改变后续。' }
   }
   let ending = (branch?.endings ?? historicalEndings[figure.id])?.[final?.option] ?? figure.reveal
@@ -132,7 +143,7 @@ export function figureEnding(figure, run) {
   const variant = !branch ? (endingVariants[figure.id] ?? []).find(item => {
     if (item.final && item.final !== final?.option) return false
     return Object.entries(item.when).every(([nodeId, option]) => {
-      const index = figure.nodes.findIndex(node => node.id === nodeId)
+      const index = nodes.findIndex(node => node.id === nodeId)
       return index >= 0 && run.decisions.find(decision => decision.node === index)?.option === option
     })
   }) : null
@@ -140,7 +151,7 @@ export function figureEnding(figure, run) {
     ending = { title: variant.title, description: variant.description }
   } else {
     const legacyTexts = legacies.flatMap(legacy => {
-      const legacyNode = figure.nodes.findIndex(node => node.id === legacy.node)
+      const legacyNode = nodes.findIndex(node => node.id === legacy.node)
       const decision = legacyNode >= 0 ? run.decisions.find(item => item.node === legacyNode) : null
       return decision && legacy.options[decision.option] ? [legacy.options[decision.option]] : []
     })
@@ -153,7 +164,7 @@ export function figureEnding(figure, run) {
     }
   }
   const turningPoint = fork && nodes[fork.node].options.find(option => option.id === fork.option)?.title
-  const legacyNodes = new Set(legacies.map(legacy => figure.nodes.findIndex(node => node.id === legacy.node)))
+  const legacyNodes = new Set(legacies.map(legacy => nodes.findIndex(node => node.id === legacy.node)))
   const finalNode = nodes.length - 1
   const consequences = run.decisions.flatMap(({ node, option }) => {
     if (node === finalNode || legacyNodes.has(node)) return []
