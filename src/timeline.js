@@ -79,7 +79,13 @@ export function readTimeline(dynasty, period, family, run) {
         && status.completed.get('origin-livelihood')?.option === 'take-wage-advance')
       || (eventKey === 'family-levy-loss' && ['evidence', 'stay'].includes(choice.id))
     )
-    const option = tookLocalWork && !outcome.role ? { ...outcome, role: '雇工' } : outcome
+    let option = tookLocalWork && !outcome.role ? { ...outcome, role: '雇工' } : outcome
+    // 文本已经明确靠短工/长工过日子，却没有营生记录时，补上雇工身份。
+    if (!status.role && event.age >= 16 && !status.military && !option.role
+      && !option.episodeStart && !option.episodeNext && !option.episode
+      && /短工|长工|零活|做工|做活|接活|营生/.test(`${option.title} ${option.outcome}`)) {
+      option = { ...option, role: '雇工' }
+    }
     const entry = resolveEvent(status.stats, event, option, journal, status.rules.statGrowth)
     const growth = growthAfter(status, option)
     status.interests = growth.interests
