@@ -190,6 +190,31 @@ function familyCaseAt(dynasty, family, date, status, seed) {
   return null
 }
 
+
+function traitAt(date, status) {
+  if (date.age < 50 || status.episodes?.length) return null
+  const { completed, disposition } = status
+  if (disposition.active.promise && !completed.has('trait-promise')) {
+    return scene('trait-promise', '旧识请你在借约上作保', '旧识要借一笔钱，请你作保。你知道他一向守约，也知道自己一旦签下，就要替他还这笔账。', [
+      choice('vouch', '签下名字，替他作保', '你签了名。旧识把借约收好，往后几年都记着这件事。', { means: -3, ties: 5 }),
+      choice('decline', '不签，只替他想别的办法', '你没有落笔，只替他问了另一处借钱的门路。', { ties: 1, learning: 2 }),
+    ])
+  }
+  if (disposition.active.profit && !completed.has('trait-profit')) {
+    return scene('trait-profit', '有人托你转卖一批急货', '货来得急，价钱也低。托你的人不肯说来路，只说转手就能挣一笔。', [
+      choice('take', '压低价钱收下，转手卖出', '你挣了一笔，托你的人也记住了你的手快。', { means: 8, ties: -3 }),
+      choice('decline', '不问来路，不接这批货', '你把货推了。托你的人没有再解释。', { ties: 1, health: 1 }),
+    ])
+  }
+  if (disposition.active.kin && !completed.has('trait-kin') && (status.parents.length || status.partner || status.child)) {
+    return scene('trait-kin', '亲族来借一笔钱', '亲族来借钱，说只周转一季。你知道他从前也帮过家里，但这一笔拿出去，自家就要紧一阵。', [
+      choice('help', '先借给他，把话说清', '钱借了出去，亲族答应秋后还。', { means: -5, ties: 5 }),
+      choice('refuse', '不借，只替他问别的门路', '你拒绝了，亲族没有再坐。', { ties: -2, learning: 2 }),
+    ])
+  }
+  return null
+}
+
 export function conductAt(dynasty, family, date, status, seed) {
   if (!status.rules.personality || !status.disposition || date.age < 16 || status.military || status.episodes?.length) return null
   const { completed } = status
@@ -197,6 +222,8 @@ export function conductAt(dynasty, family, date, status, seed) {
   if (familyCase) return familyCase
   const matter = matterAt(date, status)
   if (matter) return matter
+  const trait = traitAt(date, status)
+  if (trait) return trait
   if (completed.has('relief-loan-refused') && !completed.has('relief-load-answer')
     && presentForLocalWork(status, completed.get('relief-load').place)) {
     return scene('relief-load-answer', '粮还在你手里', '周伯借不出来。沈家还等着原来约好的那袋粮。', reliefScene(status).filter(option => option.id !== 'ask')

@@ -84,7 +84,12 @@ export function readRun(track, family, run) {
 export function conclude(state) {
   const { stats, role, death, capped } = state
   const moments = lifeRecap(state)
-  if (death) return { title: death.cause, description: death.description, moments }
+  if (death) {
+    const health = Math.round(stats.health)
+    const means = Math.round(stats.means)
+    const hint = health <= 0 ? '最后康健已经耗尽。' : health < 25 ? '最后几日，康健已很弱。' : ''
+    return { title: death.cause, description: `${death.description} 本局最后：康健 ${health}，家计 ${means}。${hint}`, moments }
+  }
   if (capped) return { title: '走到百岁之后', description: '这一生记到了这里。家人、营生和沿途的遭遇，都留在你的人生手记里。', moments }
   const description = role ? `你曾靠做${role}谋生。` : ''
   if (stats.health < 45) return { title: '劳碌半生', description: description + '这些年费了不少气力。晚年你最盼的，是吃得下一餐饭，睡得着一夜觉。', moments }

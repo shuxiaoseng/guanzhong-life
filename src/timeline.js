@@ -92,7 +92,8 @@ export function readTimeline(dynasty, period, family, run) {
     if (option.completedWork) fact.work = option.completedWork
     if (option.originCaregiver) fact.caregiver = option.originCaregiver
     for (const id of [eventKey, ...(option.completes ?? [])]) {
-      status.completed.set(id, fact)
+      const previous = status.completed.get(id)
+      status.completed.set(id, { ...fact, count: (previous?.count ?? 0) + 1 })
     }
     if (event.dailyChoice) status.completed.set('last-daily-choice', fact)
     if (event.ordinaryOpportunity) status.completed.set(lastOrdinaryOpportunity, fact)

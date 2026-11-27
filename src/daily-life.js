@@ -211,6 +211,8 @@ export function dailyChoiceAt(seed, date, context) {
     if (percent <= 0 || (event.ages && (date.age < event.ages[0] || date.age > event.ages[1]))) continue
     if (event.months && !event.months.includes(date.month)) continue
     const previous = status.completed.get(event.id)
+    const maxPerLife = event.dailyMax ?? 3
+    if (previous && (previous.count ?? 1) >= maxPerLife) continue
     const cooldown = mildIllness?.cooldown ?? (event.cooldown ?? 1) + (event.when?.localAfter ? 0 : dailyChoiceRepeatDays)
     if (previous && date.day - previous.day < Math.max(1, cooldown)) continue
     if ((!pooled && randomFor(seed, `daily-choice:${event.id}:${date.day}`) * 100 >= percent) || !matches(event.when, dated)

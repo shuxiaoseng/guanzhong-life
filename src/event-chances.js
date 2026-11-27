@@ -51,12 +51,14 @@ export function yearlyEventIds(family, age, status, seed, war, checkIllness = tr
 
   const illnessBase = illnessPercentAt(age, rules.seriousIllness, stats.health, rules.illnessHealth)
   const childhoodFactor = age < 5 ? (status.childhoodRisk ?? 1) : 1
-  if (checkIllness && hits('illness', Math.min(100, illnessBase * childhoodFactor))) events.push('illness')
+  const illnessCount = status.completed?.get('illness')?.count ?? 0
+  if (checkIllness && illnessCount < 3 && hits('illness', Math.min(100, illnessBase * childhoodFactor))) events.push('illness')
   if (status.military && within(age, rules.military) && hits('front', rules.military.percent)) events.push('front')
 
   const type = accidentType(family)
   const accident = rules.accident[type]
-  if (age >= accident.fromAge && hits(`accident-${type}`, accident.percent)) events.push('accident')
+  const accidentCount = status.completed?.get('accident')?.count ?? 0
+  if (age >= accident.fromAge && accidentCount < 2 && hits(`accident-${type}`, accident.percent)) events.push('accident')
   const jobMultiplier = war ? rules.wartime?.sideJobMultiplier?.[war.local ? 'local' : 'indirect'] ?? 1 : 1
   if (within(age, rules.sideJob) && hits('ordinary', rules.sideJob.percent * jobMultiplier)) events.push('ordinary')
 
