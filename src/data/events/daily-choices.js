@@ -126,6 +126,19 @@ export const dailyChoices = [
     choice('overhaul', '把整件拆开重装一遍', '你把水车和木犁都拆开，换了磨损的轴和楔子。装好后比原先还顺。', { force: 3, intellect: 2 },
       { when: { minStats: { force: 55 } } }),
   ], { ages: [14, 70], when: { groups: ['rural', 'craft'] }, cooldown: 480 }),
+
+  scene('daily-trust-introduction', '邻人愿意替你引荐一门差事', '常来往的邻人听说你在找活，愿意替你向熟识的铺子说一句话。成不成还要看铺子缺不缺人。', [
+    choice('accept', '请他替你说一声，自己去试工', '铺子让你次日去试半天。邻人把话带到，也把你这几日的难处说清了。', { means: 4, ties: 3, health: -2 }),
+    choice('decline', '谢过他的好意，先做手头的活', '邻人没有勉强，只说下回有合适的再提。', { ties: 1 }),
+  ], { ages: [16, 70], when: { minStats: { ties: 55 } }, cooldown: 420 }),
+  scene('daily-strength-help', '渡口有人求人搭手', '渡口的船家要把几件重货挪到岸上，同行的人手不够。你正好路过，家里也还有一点自己的事。', [
+    choice('help', '搭手搬完，领一份工钱', '你和船家把货挪完，船家照说好的数给了工钱。', { means: 5, health: -3, force: 1 }),
+    choice('pass', '先办自己的事，回头再看', '船家另喊了人。你路过时，货已经挪完。', { ties: -1 }),
+  ], { ages: [16, 65], when: { minStats: { force: 45 } }, cooldown: 360 }),
+  scene('daily-trust-mediation', '两户人家为一句闲话起了争执', '两户人家都说对方先说了难听的话，旁边的邻人各有各的说法。有人问你能不能出面把话问清。', [
+    choice('mediate', '把两边分开，各问一遍经过', '你把两边的说法对上，找出最先传话的人。两家没有立刻和好，至少肯坐下来。', { ties: 4, learning: 2, health: -1 }),
+    choice('avoid', '不掺和，让他们自己说去', '两边又争执了一阵。你没有站到任何一边。', { ties: -1 }),
+  ], { ages: [18, 70], when: { minStats: { ties: 50 } }, cooldown: 480 }),
   ...officialDailyChoices,
   ...everydayChoices,
 ]

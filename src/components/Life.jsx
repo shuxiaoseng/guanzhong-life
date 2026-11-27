@@ -258,6 +258,12 @@ export function TurnReport({ state, onNext, onSkip }) {
   const { pending, journal } = state
   const inline = isLightDailyResult(pending)
   const last = state.year ? Boolean(state.death) : journal.length === state.events.length
+  // 轻日常结果已经写入当日手记；留一小段阅读时间后自动继续，减少一次点击。
+  useEffect(() => {
+    if (!inline || last) return undefined
+    const timer = setTimeout(onNext, 2400)
+    return () => clearTimeout(timer)
+  }, [inline, last, onNext])
   return (
     <section className="paper memorial">
       <SceneHeading title={pending.event.title} seal={inline ? '遇' : '记'} />
