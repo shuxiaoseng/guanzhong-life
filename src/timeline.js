@@ -2,6 +2,7 @@ import { birthHardship } from './hardship.js'
 import { limitStats, resolveEvent } from './effects.js'
 import { growthAfter } from './character-growth.js'
 import { eventsAtAge, isWaterIncident, outcomeFor, waterIncidentKey } from './life-events.js'
+import { authorityOf } from './authority.js'
 
 import { dailyChoiceAt, dailyEntryOn, dailyHistoryDays, dailyLife } from './daily-life.js'
 import { firstDayOfAge, lifeDate } from './life-date.js'
@@ -45,7 +46,7 @@ export function readTimeline(dynasty, period, family, run) {
   const status = {
     stats: { ...family.initial, ...run.traits }, interests: {}, skills: {},
     role: null, military: false, place: family.place, partner: false, child: false, parents,
-    familyLosses: [], completed: new Map(), episodes: [], education: {}, origin, healthHistory: [],
+    familyLosses: [], completed: new Map(), episodes: [], education: {}, origin, healthHistory: [], authority: 0,
     disposition: { active: {}, evidence: {}, matters: {}, standing: {} },
     hardship,
     childhoodRisk: hardship.factor,
@@ -105,6 +106,7 @@ export function readTimeline(dynasty, period, family, run) {
     status.stats = entry.stats
     if (option.role && (option.role !== status.role || option.completes?.includes('career-appointment'))) status.roleSince = fact
     status.role = option.role ?? status.role
+    status.authority = authorityOf(status.role)
     status.education = { ...status.education, ...option.education }
     status.military = option.military ?? status.military
     const housing = housingAfter(status, option, event)

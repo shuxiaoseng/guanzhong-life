@@ -203,6 +203,7 @@ export function dailyChoiceAt(seed, date, context) {
   for (const original of choices) {
     const mildIllness = original.id === mildIllnessScene.id ? status.rules.mildIllness : null
     const event = mildIllness ? mildIllnessScene : original
+    if ((status.authority ?? 0) >= 2 && !event.official) continue
     const earned = ordinaryRules && event.when?.localAfter
     if (onCooldown && !earned) continue
     const pooled = ordinaryRules && !mildIllness && !earned

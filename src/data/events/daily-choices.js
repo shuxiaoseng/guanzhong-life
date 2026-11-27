@@ -15,6 +15,22 @@ export const mildIllnessScene = scene('daily-take-a-break', '身子不爽利，�
     }),
   ])
 
+
+const officialDailyChoices = [
+  scene('official-daily-case', '案上两份口供对不上', '堂下两户各说各话，书吏把两纸口供摊在你面前。按律可以驳回重问，也可以先叫两户到廊下对质。', [
+    choice('rehear', '驳回重问，把日子定在三天后', '两户先回去。书吏把新的问话次序记下，堂上暂时静了。', { learning: 2, ties: 1 }),
+    choice('confront', '叫两户到廊下当面对质', '两人说到一半都改了口。你记下几处前后不合的地方。', { intellect: 2, ties: 2 }),
+  ], { ages: [22, 75], when: { minAuthority: 2 }, cooldown: 300, official: true }),
+  scene('official-daily-gentry', '乡绅递来一张帖子', '本地一位乡绅递帖，说想请你在公务之外过府一叙。去，是给地方面子；不去，也许少一桩人情。', [
+    choice('go', '过府一叙，先听他说什么', '你坐了半个时辰，听出他真正想提的是河工摊派。', { ties: 4, means: -2 }),
+    choice('decline', '回帖说公务在身，改日再约', '帖子退了回去。乡绅没有再来，衙门里却有人议论你不近人情。', { ties: -2, learning: 2 }),
+  ], { ages: [22, 75], when: { minAuthority: 2 }, cooldown: 420, official: true }),
+  scene('official-daily-superior', '上官的催文到了', '府里来文，限你在几日内报清本县钱粮。文书上措辞客气，末尾却点了你的名字。', [
+    choice('report', '先照实数报，附上难处', '你把本县实收和欠项一并报上。府里没有立刻回，至少数字对得上。', { learning: 3, health: -2 }),
+    choice('borrow', '先挪一笔补上短数，再慢慢补回', '数字先平了，你却在账上留下一笔要自己填的缺口。', { means: -4, ties: 2 }),
+  ], { ages: [22, 75], when: { minAuthority: 2 }, cooldown: 360, official: true }),
+]
+
 export const dailyChoices = [
   scene('daily-shop-end', '收铺前来了最后一位客人', '柜台已经收拾妥当。门外来人问能否再拣一件小物，你今晚本来还要早些回家。', [
     choice('stay', '再留一会儿做完买卖', '你等他挑好才合上铺门，到家时饭已经凉了。', { means: 3, health: -1 }),
@@ -110,5 +126,6 @@ export const dailyChoices = [
     choice('overhaul', '把整件拆开重装一遍', '你把水车和木犁都拆开，换了磨损的轴和楔子。装好后比原先还顺。', { force: 3, intellect: 2 },
       { when: { minStats: { force: 55 } } }),
   ], { ages: [14, 70], when: { groups: ['rural', 'craft'] }, cooldown: 480 }),
+  ...officialDailyChoices,
   ...everydayChoices,
 ]

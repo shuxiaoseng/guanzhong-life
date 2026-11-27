@@ -44,6 +44,8 @@ export function matches(when, context) {
   for (const field of ['military', 'partner', 'child']) {
     if (when[field] != null && when[field] !== status[field]) return false
   }
+  if (when.minAuthority != null && (status.authority ?? 0) < when.minAuthority) return false
+  if (when.maxAuthority != null && (status.authority ?? 0) > when.maxAuthority) return false
   if (when.minStats && Object.entries(when.minStats).some(([key, value]) => !(status.stats[key] >= value))) return false
   if (when.maxStats && Object.entries(when.maxStats).some(([key, value]) => !(status.stats[key] <= value))) return false
   if (when.minInterests && Object.entries(when.minInterests).some(([key, value]) => (status.interests?.[key] ?? 0) < value)) return false

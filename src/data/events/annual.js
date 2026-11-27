@@ -69,10 +69,16 @@ function accidentScene(family, age, status) {
   return scene('accident', title, detail, options)
 }
 
-function sideJobScene() {
+function sideJobScene(status = {}) {
+  if ((status.authority ?? 0) >= 2) {
+    return scene('ordinary', '上官交来一件急差', '衙里转来一件急差，要你在几日内核清一桩旧账。办得妥当是分内事，办得不好却要自己担着。', [
+      choice('draft', '先拟一份清楚的呈文', '你把旧账按年份理清，附上几处可疑的数目。上官看过，暂时没有再催。', { learning: 4, health: -2, ties: 2 }),
+      choice('delegate', '交给熟手书吏先核，自己把关', '书吏把账目核过一遍，你只挑了最要紧的两处追问。', { means: 3, ties: 3, health: -1 }),
+    ])
+  }
   return scene('ordinary', '熟人捎来一件差事', '从家里认得的一位熟人捎来口信。活不大，要在自家事情之外腾出几天。', [
     choice('accept', '接下这份活', '你攒下一点工钱，回家的路上顺带买了日用。', { means: 10, health: -5, ties: 5 }),
-    choice('rest', '回绝邀约，先照料家里', '你守着灶台与家里人说了会儿话，把要做的事先收拾好。', { health: 6, ties: 2 }),
+    choice('rest', '回绝邀约，先照料家里', '你守着灶台与家里人说了会儿话，把要办的事先收拾好。', { health: 6, ties: 2 }),
   ])
 }
 
@@ -82,7 +88,7 @@ export function annualScene(id, family, age, status) {
     case 'illness': return illnessScene(age, status)
     case 'front': return fieldScene(status.rules)
     case 'accident': return accidentScene(family, age, status)
-    case 'ordinary': return sideJobScene()
+    case 'ordinary': return sideJobScene(status)
     default: return bereavementScene(id.slice('bereavement-'.length))
   }
 }

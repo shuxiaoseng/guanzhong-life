@@ -274,6 +274,7 @@ function stragglersScene(status) {
 export function banditryScene(family, age, status, war, seed) {
   if (!rollsEvent(seed, age, 'road-bandits', banditryPercent(family, age, status, war))) return null
   const kind = banditryKind(family, status, war, seed, age)
+  if ((status.authority ?? 0) >= 2 && ['night-theft', 'grain-levy', 'market-toughs', 'road-bandits'].includes(kind)) return null
   if (kind === 'night-theft') return nightTheftScene(status)
   if (kind === 'grain-levy') return grainLevyScene(status)
   if (kind === 'market-toughs') return marketToughsScene(status)
