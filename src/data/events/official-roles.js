@@ -156,12 +156,14 @@ export const officialRoles = [
 
   scene('official-impeach', '御史的弹章递到了京里', '有人把你的名字写进弹章，说你治县时加派、纵吏。京里的旧识捎来口信，让你早做打算。', [
     choice('defend', '上疏自辩，把任上的账目抄一份附上', '你把任上的钱粮逐项列清。弹章没有立刻撤回，朝中却有人肯替你说一句。', { learning: 5, health: -4, ties: 2 }, {
+      role: '低阶文官',
       risk: { cause: '下狱身故', injured: '弹章最终没有坐实，你被降调，后来仍回了任上。' },
     }),
     choice('settle', '托京中旧识转圜，先压下风声', '你出了些钱，也欠下人情。弹章留中不发，你的名字仍在别人手里。', { means: -6, ties: 5 }, {
+      role: '低阶文官',
       risk: { cause: '下狱身故', injured: '风声暂时压下，你被调去闲职，后来没有再回原任。' },
     }),
-    choice('resign', '上表请辞，先把家小送回原籍', '你辞了官，带着家小离开县境。弹章没有再追，仕途也停在这里。', { means: 4, ties: 3, health: 2 }),
+    choice('resign', '上表请辞，先把家小送回原籍', '你辞了官，带着家小离开县境。弹章没有再追，仕途也停在这里。', { means: 4, ties: 3, health: 2 }, { completes: ['career-retired'] }),
   ], { ages: [28, 65], when: { roles: ['知县', '县令'] }, source: sources.ms75,
     history: '明代知县受巡按、御史考察，弹章可直达朝廷；具体弹章与处置为游戏推演。' }),
   scene('official-clerk-fraud', '户房的书吏改了账', '你核对秋粮时发现户房的书吏把几户的欠数改小，留下的差额不知去向。书吏是前任留下的熟手。', [
