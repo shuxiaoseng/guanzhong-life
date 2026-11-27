@@ -5,9 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
-    "build": "vite build",
+    "build": "vite build --base=/rebirth/",
     "preview": "vite preview --host 127.0.0.1",
-    "build:wechat": "node scripts/build-wechat.js"
+    "build:wechat": "node scripts/build-wechat.js",
+    "build:root": "vite build"
   },
   "dependencies": {
     "lucide-react": "^1.73.0",
