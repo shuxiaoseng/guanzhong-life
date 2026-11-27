@@ -291,6 +291,9 @@ export const lifeChances = {
     'registrar-register': 10,
     'assistant-grain': 10,
     'magistrate-lawsuit': 12,
+    'official-impeach': { percent: 5, outcomes: { defend: { death: 8, lasting: 30 }, settle: { death: 6, lasting: 26 } } },
+    'official-clerk-fraud': 7,
+    'official-bandit-case': { percent: 6, outcomes: { chase: { death: 6, lasting: 24 } } },
     'magistrate-tax': 10,
     'county-patrol': 10,
     'tang-magistrate-farm': 10,
@@ -604,7 +607,10 @@ export const lifeChances = {
     militaryDuty: { death: 17, lasting: 32 },        // 随军，继续同行
     militaryAssist: { death: 6, lasting: 18 },       // 随军，照顾伤病人员
     historicalDuty: { death: 24, lasting: 36 },      // 史实战事，留在队伍
-    historicalAssist: { death: 7, lasting: 22 },     // 史实战事，照顾伤病人员
+    historicalAssist: { death: 7, lasting: 22 },
+    officialImpeach: { death: 8, lasting: 30 },
+    officialClerkFraud: { death: 2, lasting: 16 },
+    officialBanditCase: { death: 6, lasting: 24 },     // 史实战事，照顾伤病人员
   },
 
   // 史事中的战斗可单独覆盖上一组的数值。留空时用 outcomes 里的默认值。
