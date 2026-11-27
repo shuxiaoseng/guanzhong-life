@@ -26,14 +26,17 @@ export function globalWarImpact(war, status, family, age, seed) {
     ? '早先订好的一批货迟迟不到，送货人托人来说，原先的日子已经赶不上了。'
     : writing ? '过路人比往常少，几家托你们留意的信一直没送到。'
       : '邻里说往来的粮车少了，买同样的粮食要多花一点，家里商量怎么过接下来的日子。'
-  const cost = war.local ? 2 : 0
+  const local = Boolean(war.local)
+  const firstCost = local ? -8 : -5
+  const secondCost = local ? -9 : -6
+  const healthCost = local ? -2 : -1
   const first = trade ? '把几笔急单重新排一遍' : writing ? '先把未到的信一封封记清' : '把余粮和用度重新分一分'
   const second = trade ? '同熟客和别家铺子商量周转' : writing ? '请街坊互相捎信' : '同相熟的人家互通余粮'
   return scene(id, title, context + detail, [
     choice(young ? 'stay-home' : 'hold', young ? `家里想先${first}` : first,
-      '家里把要紧的事先处理了一遍，能缓一缓的先缓下。', { means: -2 - cost, learning: 3 }),
+      '家里把要紧的事先处理了一遍，能缓一缓的先缓下。', { means: firstCost, learning: 3, health: healthCost }),
     choice(young ? 'seek-kin' : 'aid', young ? `家里打算${second}` : second,
-      '几户人家说定谁能帮上忙，先过眼下几日。', { means: -3 - cost, ties: 5 }),
+      '几户人家说定谁能帮上忙，先过眼下几日。', { means: secondCost, ties: 5, health: healthCost }),
   ], { majorCrisis: true, war, scheduleDay, scheduleThrough: through })
 }
 
@@ -45,8 +48,9 @@ export function wartimeScene(id, war, age) {
     ], { majorCrisis: true, war })
   }
   const young = age < 12
+  const local = Boolean(war.local)
   return scene(id, '往来的粮货迟了', `${war.title}波及附近。常走的路有几处过不去，粮货迟迟不到，邻里商量怎么支应。`, [
-    choice(young ? 'stay-home' : 'hold', young ? '家里先分一分现有吃用' : '把手头的钱粮先理一遍', '家里重新排了近几天的吃用。', { means: -4, learning: 2 }),
-    choice(young ? 'seek-kin' : 'aid', young ? '家里托邻人一起打听' : '和邻里约好互相照应', '几户人家接上了消息，也约好互相帮忙。', { means: -6, ties: 6 }),
+    choice(young ? 'stay-home' : 'hold', young ? '家里先分一分现有吃用' : '把手头的钱粮先理一遍', '家里重新排了近几天的吃用。', { means: local ? -7 : -4, learning: 2, health: local ? -2 : 0 }),
+    choice(young ? 'seek-kin' : 'aid', young ? '家里托邻人一起打听' : '和邻里约好互相照应', '几户人家接上了消息，也约好互相帮忙。', { means: local ? -9 : -6, ties: 6, health: local ? -2 : 0 }),
   ], { majorCrisis: true, war })
 }

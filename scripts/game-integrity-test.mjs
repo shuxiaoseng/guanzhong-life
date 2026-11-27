@@ -271,6 +271,7 @@ lines.push(`- 公共事件总数：${publicEvents.length}（战争 ${publicEvent
 for (const e of publicEvents.slice(0, 30)) lines.push(`- ${e.window} · ${e.year} · ${e.id}（${e.publicKind}）：${e.title}；选项 ${e.option}`)
 lines.push('')
 lines.push('### 公共事件对属性的影响')
+lines.push('> 统计按选项即时结算；带 episode/settlement 的后续效果可能记在后续事件，实际总影响以最终属性为准。')
 lines.push('| 类型 | 次数 | 涉及窗口 | 家计 | 康健 | 见识 | 人缘 | 武力 | 智力 |')
 lines.push('| --- | --- | --- | --- | --- | --- | --- | --- | --- |')
 for (const impact of publicImpact) lines.push(`| ${impact.kind} | ${impact.count} | ${impact.windows.join(',')} | ${fmt(impact.avgChange.means)} | ${fmt(impact.avgChange.health)} | ${fmt(impact.avgChange.learning)} | ${fmt(impact.avgChange.ties)} | ${fmt(impact.avgChange.force)} | ${fmt(impact.avgChange.intellect)} |`)
