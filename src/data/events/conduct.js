@@ -92,9 +92,9 @@ function matterAt(date, status) {
         choice('decline', '谢过他，先忙自己的事', '他另找了人，下回遇见仍会来招呼你。'),
       ])
     }
-    const firstInquiry = matter.state === 'unreported' && elapsed >= 30
-    const dueLoan = matter.state === 'loan' && elapsed >= 90
-    const retry = matter.state === 'known' && elapsed >= 30
+    const firstInquiry = matter.state === 'unreported' && !last && elapsed >= 30
+    const dueLoan = matter.state === 'loan' && (!last ? elapsed >= 90 : date.day - last.day >= 180)
+    const retry = matter.state === 'known' && elapsed >= 90
       && (!last || (last.age !== date.age && matter.deferredWithoutFunds && status.stats.means >= amount))
     if (!firstInquiry && !dueLoan && !retry) continue
     const options = []
