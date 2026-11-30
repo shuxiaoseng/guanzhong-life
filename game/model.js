@@ -107,6 +107,9 @@ export function serializeState(state) {
   return JSON.stringify(state)
 }
 
+// 旧原型里的中文职名，读档时并到注册过的身份 id。
+const legacyRoleIds = { '塾师': 'teacher', '低阶文官': 'official' }
+
 export function migrateState(value) {
   const state = clone(value)
   state.household ??= {}
@@ -116,6 +119,7 @@ export function migrateState(value) {
   state.character.energy ??= 100
   state.character.alive ??= true
   state.character.death ??= null
+  if (legacyRoleIds[state.character.role]) state.character.role = legacyRoleIds[state.character.role]
   state.character.reputation ??= 30
   state.character.stats ??= {}
   state.character.stats.craft ??= 0

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { advanceClock, createInitialState, deserializeState, relationshipRoster, SCHEMA_VERSION, serializeState, setAge, stageForAge, validateState } from '../game/model.js'
+import { advanceClock, createInitialState, deserializeState, migrateState, relationshipRoster, SCHEMA_VERSION, serializeState, setAge, stageForAge, validateState } from '../game/model.js'
 import { applyEffects } from '../game/events.js'
 
 test('initial state keeps registration and legal status separate', () => {
@@ -13,6 +13,17 @@ test('initial state keeps registration and legal status separate', () => {
   assert.equal(state.household.registration.basis, 'father-household-game-default')
   assert.equal(state.household.legalStatus, '良人')
   assert.deepEqual(validateState(state), [])
+})
+
+test('old saves get an alive flag and keep their role after the id migration', () => {
+  const state = createInitialState({ seed: 4 })
+  delete state.character.alive
+  delete state.character.death
+  state.character.role = '低阶文官'
+  const migrated = migrateState(state)
+  assert.equal(migrated.character.alive, true)
+  assert.equal(migrated.character.death, null)
+  assert.equal(migrated.character.role, 'official')
 })
 
 test('save text round-trips the complete state', () => {
