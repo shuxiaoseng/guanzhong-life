@@ -42,6 +42,7 @@ game/
     events/
       common.js     共通日常
       crime.js      冤狱/逃亡/绿林
+      stigma.js     案底后的日常
       roles/
         farmer.js
         potter.js
@@ -106,7 +107,7 @@ game/
 
 条件支持：
 
-`all`、`any`、`not`、`stage`、`roleTags`、`roles`、`place`、`season`、`legalStatus`、`registrationStatus`、`flag`、`notFlag`、`trait`、`notTrait`、`record`、`notRecord`、`custody`、`notCustody`、`minWanted`、`maxWanted`、`minReputation`、`maxReputation`、`ageMin/Max`、`minHealth/maxHealth`、`minResource`、`maxResource`、`minStat`、`maxStat`、`minSkill/maxSkill`、`object`、`relation`、`obligation`、`law`。
+`all`、`any`、`not`、`stage`、`roleTags`、`roles`、`place`、`season`、`legalStatus`、`registrationStatus`、`flag`、`notFlag`、`trait`、`notTrait`、`record`、`notRecord`、`custody`、`notCustody`、`hasRecord`、`minWanted`、`maxWanted`、`minReputation`、`maxReputation`、`ageMin/Max`、`minHealth/maxHealth`、`minResource`、`maxResource`、`minStat`、`maxStat`、`minSkill/maxSkill`、`object`、`relation`、`obligation`、`law`。
 
 效果支持：
 
@@ -174,12 +175,13 @@ requires: {
 
 ## 当前可玩内容
 
-当前内容量：**2 个起始职业、89 个事件模板**（共通 39、冤狱/绿林 12、职业 28、年龄段 10）、**7 个公共事件**；另有塾师、低阶文官两个转职身份。
+当前内容量：**2 个起始职业、93 个事件模板**（共通 39、案底日常 4、冤狱/绿林 12、职业 28、年龄段 10）、**7 个公共事件**；另有塾师、低阶文官两个转职身份。
 
 - 共通：集日、连雨、邻人借粮、路边粮袋、议亲、添子、夜读、应举/放榜、过所、市券、歇工养身；
 - 农户：少年学农、选种、春播（粟/豆）、锄草追肥、渠水、秋收、入仓、卖粮、借牛、秋税、田租、春荒、冬闲、晚年传田；
 - 陶工：少年学艺、练泥、制坯（碗盏/缸瓮/砖瓦）、装窑烧火、出窑交货、长期客商、修窑/建窑、燃料、学徒、晚年传火；
 - 冤狱/绿林：集市日可替人往县里送货、替客人看行李，或被栽赃/碰坏官物→县里问话→收监→提堂（认罪/受拷/证人/行贿/越狱）→取保或遇赦→出狱→投山寨→下山劫掠→招安/自首/转移；
+- 案底日常：背后议论、商人把最差的货推给你、雇工被拒，也有老邻人/老主顾仍肯作保；
 - 公共事件：755 范阳起兵、780 两税法、783 泾原兵变、784 蝗灾、790 关辅大旱、792 江淮河朔大水与赈抚；会按地区/职业产生不同后果；
 - 唐律：婚配、应举、过所、市券按 `allowed/prohibited/pending` 过滤；私奴婢有放良、待附户、补登记流程。
 - 科举：进士、明经、明法、书、算五科可选（秀才贞观后已绝，不设应举）；州县试与省试两段；及第后有等待、入官、丁忧停仕；
@@ -191,6 +193,7 @@ requires: {
 - 新引擎已有基础试玩页 `#engine`，内容仍在扩充；
 - 新引擎的终局只做结算清单，还没有旧线那样的长篇结局文字；
 - 冤狱/绿林已有一条 12 事件的闭环，但还用同一套通用事件，缺少更细的官职、地方和山寨差异；
+- 案底目前只影响新增的日常事件，尚未按案底限制婚配、应举或入官；
 - 公共事件已有范阳起兵、两税法、泾原兵变、蝗灾、关辅大旱、江淮河朔水灾与赈抚等示例；
 - 婚配、应举、过所已有示例剧情，但还不是完整制度模拟；
 - “花钱念书”仍只有应举报名和盘缠，没有私塾/买书事件；
