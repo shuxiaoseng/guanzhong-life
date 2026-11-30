@@ -10,6 +10,15 @@ const adult = (seed = 71) => setAge(createGame({ seed, year: 755, roleId: 'farme
 const pending = (state, eventId) => ({ ...state, pending: { eventId, openedDay: state.clock.day } })
 const step = (state, eventId, optionId) => choose(pending(state, eventId), eventId, optionId)
 
+test('a framed commoner can be jailed without damaging any official property', () => {
+  let state = adult(79)
+  state = step(state, 'common-false-accusation', 'resist')
+  assert.equal(state.character.custody, 'prison')
+  assert.equal(state.world.flags.framed, true)
+  assert.deepEqual(state.character.record, [])
+  assert.equal(state.character.health, 68)
+})
+
 test('the official-property case is available to a free adult in Guanzhong', () => {
   const state = adult(70)
   assert.ok(eligibleEvents(state).some(item => item.event.id === 'common-official-property'))
@@ -85,6 +94,14 @@ test('fleeing creates an escape state and can end in surrender', () => {
   const options = availableOptions(getEvent('after-prison'), state).map(option => option.id)
   assert.ok(options.includes('home-stained'))
   assert.ok(!options.includes('home-clean'))
+})
+
+test('the grievance trait can substitute for force when joining the bandits', () => {
+  const state = adult(80)
+  state.character.custody = 'bandit'
+  state.character.traits = ['harbored-grievance']
+  const options = availableOptions(getEvent('bandit-initiation'), state).map(option => option.id)
+  assert.ok(options.includes('prove'))
 })
 
 test('the hearing offers compensation, witnesses and the road to prison', () => {
