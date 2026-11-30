@@ -77,3 +77,23 @@ test('kindness can be accepted without erasing the record', () => {
   assert.equal(helped.world.flags['neighbor-solidarity'], true)
   assert.deepEqual(helped.character.record, ['wrongful-conviction'])
 })
+
+test('a previous market confrontation is remembered by the merchant', () => {
+  const state = marked()
+  state.world.flags['stood-ground'] = true
+  const options = availableOptions(getEvent('common-record-bad-deal'), state).map(option => option.id)
+  assert.ok(options.includes('known'))
+  const known = step(state, 'common-record-bad-deal', 'known')
+  assert.equal(known.world.flags['market-name'], true)
+  assert.equal(known.household.resources.food, 7)
+})
+
+test('a neighbour who once stood by you can help you find work', () => {
+  const state = marked()
+  state.world.flags['neighbor-solidarity'] = true
+  const options = availableOptions(getEvent('common-record-work-refused'), state).map(option => option.id)
+  assert.ok(options.includes('solidarity'))
+  const helped = step(state, 'common-record-work-refused', 'solidarity')
+  assert.equal(helped.world.flags['solidarity-work'], true)
+  assert.equal(helped.household.resources.money, 6)
+})

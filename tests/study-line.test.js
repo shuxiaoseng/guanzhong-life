@@ -184,3 +184,14 @@ test('a friendly classmate opens a capital option, a rival does not', () => {
   options = availableOptions(getEvent('study-capital'), rival).map(option => option.id)
   assert.ok(!options.includes('classmate'))
 })
+
+test('the law track can actually sit the law exam', () => {
+  let state = step(teen(153), 'common-life-crossroads', 'study')
+  state = step(state, 'study-school', 'pay')
+  state = step(state, 'study-classics', 'law')
+  state = step(state, 'study-rival', 'spar')
+  state = step(state, 'study-prefectural-prep', 'recommend')
+  const options = availableOptions(getEvent('common-exam-notice'), state).map(option => option.id)
+  assert.ok(options.includes('mingfa'))
+  assert.ok(!options.includes('jinshi'))
+})

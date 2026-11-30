@@ -19,6 +19,7 @@ const prisonSource = {
 }
 const hearingText = state => {
   const flags = state.world.flags ?? {}
+  if (flags['wrongful-evidence-seal']) return '县厅里光线很暗。官人把状纸念了一遍。你指着封条上的日期，说这匣子在你接手前就被人动过。王五站在门边，没有先开口。'
   if (flags['wrongful-evidence-both']) return '县厅里光线很暗。官人把状纸念了一遍。你把货单和证人都带了来，王五站在门边，手按着刀柄，没有先开口。'
   if (flags['wrongful-evidence-receipt']) return '县厅里光线很暗。官人把状纸念了一遍。你把货单摊在案上，王五看了日期，说这也不能证明你没碰。'
   if (flags['wrongful-evidence-witness']) return '县厅里光线很暗。官人把状纸念了一遍。周老六站在门外，等你开口叫他。'
@@ -72,6 +73,7 @@ export const crimeEvents = [
     title: '县里问话',
     text: hearingText,
     options: [
+      { id: 'clear-seal', title: '把封条日期指给官人看', requires: { flag: 'wrongful-evidence-seal' }, days: 2, outcome: '官人把封条和货单上的日子对了一遍，又问王五这匣子经过谁的手。王五答不上来，官人把状纸压下。', effects: [effect('flag', { key: 'wrongful-cleared' }), effect('reputation', { delta: 1 }), scribe({ trust: 40, facts: { present: true } }), effect('schedule', { eventId: 'wrongful-after-clear', inDays: 0, reason: '清白出县门' })] },
       { id: 'clear-both', title: '把货单和证人都递上去', requires: { flag: 'wrongful-evidence-both' }, days: 2, outcome: '官人把货单和证词对了一遍，又问了王五几句。王五答得含糊，官人把状纸压下，让你出去。', effects: [effect('flag', { key: 'wrongful-cleared' }), effect('reputation', { delta: 2 }), scribe({ trust: 40, facts: { present: true } }), effect('schedule', { eventId: 'wrongful-after-clear', inDays: 0, reason: '清白出县门' })] },
       { id: 'clear-partial', title: '递上手里的凭据，请官人复核', requires: { any: [{ flag: 'wrongful-evidence-receipt' }, { flag: 'wrongful-evidence-witness' }], minResource: { money: 1 } }, days: 2, outcome: '官人看了货单/听了证词，没有深究，只让你补一份文书、交一点钱。王五站在门边，记住了你。', effects: [effect('resource', { key: 'money', delta: -1 }), effect('flag', { key: 'wrongful-cleared-partial' }), scribe({ trust: 40, facts: { present: true } }), effect('schedule', { eventId: 'wrongful-after-clear', inDays: 0, reason: '清白出县门' })] },
       { id: 'pay', title: '再赔一笔，求个了结', requires: { minResource: { money: 4 } }, days: 2, outcome: '你把钱交到案上。官人收了状纸，差役不再追问。', effects: [effect('resource', { key: 'money', delta: -4 }), effect('flag', { key: 'official-property-settled' }), effect('reputation', { delta: 1 })] },

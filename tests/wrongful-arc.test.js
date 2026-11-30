@@ -37,7 +37,7 @@ test('walking away closes the thick arc and leaves the thin event available', ()
 })
 
 test('the warehouse favor creates a receipt and a date line', () => {
-  let state = step(adult(124), 'wrongful-market-toll', 'speak')
+  let state = step(adult(124), 'wrongful-market-toll', 'pay')
   state = step(state, 'wrongful-warehouse-favor', 'accept')
   assert.equal(state.objects.receipt.kind, 'document')
   assert.equal(state.people.shopkeeper.name, '赵三')
@@ -47,7 +47,7 @@ test('the warehouse favor creates a receipt and a date line', () => {
 
 test('receipt plus witness gets a clean exit with no record', () => {
   let state = step(adult(125), 'wrongful-market-toll', 'speak')
-  state = step(state, 'wrongful-warehouse-favor', 'accept')
+  state = step(state, 'wrongful-warehouse-favor', 'ask')
   state = step(state, 'wrongful-broken-box', 'both')
   assert.equal(state.world.flags['wrongful-evidence-both'], true)
   assert.equal(state.world.flags['official-case'], true)
@@ -125,7 +125,7 @@ test('the five acts can be reached through the real schedule', () => {
   state = openNextEvent(state)
   assert.equal(state.pending.eventId, 'wrongful-warehouse-favor')
 
-  state = step(state, 'wrongful-warehouse-favor', 'accept')
+  state = step(state, 'wrongful-warehouse-favor', 'ask')
   state = advance(state, 50)
   state = openNextEvent(state)
   assert.equal(state.pending.eventId, 'wrongful-broken-box')
@@ -138,4 +138,32 @@ test('the five acts can be reached through the real schedule', () => {
   state = step(state, 'common-magistrate-hearing', 'clear-both')
   state = openNextEvent(state)
   assert.equal(state.pending.eventId, 'wrongful-after-clear')
+})
+
+test('speaking up makes the shopkeeper cautious, but asks for the seal date', () => {
+  let state = step(adult(132), 'wrongful-market-toll', 'speak')
+  let options = availableOptions(getEvent('wrongful-warehouse-favor'), state).map(option => option.id)
+  assert.ok(!options.includes('accept'))
+  assert.ok(options.includes('ask'))
+
+  state = step(state, 'wrongful-warehouse-favor', 'ask')
+  assert.equal(state.world.flags['wrongful-knows-seal'], true)
+  options = availableOptions(getEvent('wrongful-broken-box'), state).map(option => option.id)
+  assert.ok(options.includes('seal'))
+  assert.ok(options.includes('receipt'))
+})
+
+test('the seal date is its own evidence path to a clean exit', () => {
+  let state = step(adult(133), 'wrongful-market-toll', 'speak')
+  state = step(state, 'wrongful-warehouse-favor', 'ask')
+  state = step(state, 'wrongful-broken-box', 'seal')
+  assert.equal(state.world.flags['wrongful-evidence-seal'], true)
+  assert.equal(state.world.flags['official-case'], true)
+
+  const options = availableOptions(getEvent('common-magistrate-hearing'), state).map(option => option.id)
+  assert.ok(options.includes('clear-seal'))
+  state = step(state, 'common-magistrate-hearing', 'clear-seal')
+  assert.equal(state.world.flags['wrongful-cleared'], true)
+  assert.deepEqual(state.character.record, [])
+  assert.ok(state.scheduled.some(item => item.eventId === 'wrongful-after-clear'))
 })

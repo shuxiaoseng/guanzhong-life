@@ -57,6 +57,7 @@ export const stigmaEvents = [
     options: [
       { id: 'accept', title: '忍下这口气，先把粮买回去', days: 1, outcome: '你把陈粮背回家。袋子比往常轻，价钱却没有少。', effects: [effect('resource', { key: 'money', delta: -2 }), effect('resource', { key: 'food', delta: 1 }), effect('flag', { key: 'cheated-record' })] },
       { id: 'argue', title: '把秤和袋子摊开，跟他理论', requires: { any: [{ minStat: { ties: 45 } }, { minStat: { force: 40 } }] }, days: 2, outcome: '你把袋底翻开给周围的人看。贩子骂了几句，还是换了袋好粮。', effects: [effect('resource', { key: 'money', delta: -2 }), effect('resource', { key: 'food', delta: 2 }), effect('reputation', { delta: 1 }), effect('stat', { key: 'ties', delta: -1 }), effect('flag', { key: 'stood-ground' })] },
+      { id: 'known', title: '上次争过一回，这次直接把秤掀了', requires: { flag: 'stood-ground' }, days: 1, outcome: '贩子认出你，手在秤杆上停了一下。你把袋底翻开，围观的人跟着起哄，他只好换了袋好粮。', effects: [effect('resource', { key: 'money', delta: -2 }), effect('resource', { key: 'food', delta: 2 }), effect('reputation', { delta: 1 }), effect('stat', { key: 'ties', delta: -1 }), effect('flag', { key: 'market-name' })] },
       { id: 'report', title: '去市司递一句话，请人验秤', requires: { minResource: { money: 1 } }, days: 2, outcome: '市司的人来看了秤，贩子把好粮换了一袋。你花了钱，也记住了这条路。', effects: [effect('resource', { key: 'money', delta: -1 }), effect('resource', { key: 'food', delta: 2 }), effect('reputation', { delta: 1 }), effect('flag', { key: 'market-complaint' })] },
       { id: 'walk', title: '不买了，去别处问问', days: 1, outcome: '你放下袋子走了。贩子在背后说了一句，你没有接。', effects: [effect('stat', { key: 'ties', delta: -1 }), effect('flag', { key: 'walked-away' })] },
     ],
@@ -72,6 +73,7 @@ export const stigmaEvents = [
     options: [
       { id: 'low-wage', title: '把工钱压低，先接一单', days: 2, outcome: '你接了活，工钱比旁人少一半。主家没有多问，你也沒有多说。', effects: [effect('resource', { key: 'money', delta: 1 }), effect('health', { delta: -2 }), effect('flag', { key: 'cheap-labor' })] },
       { id: 'guarantor', title: '找熟识的人替你作保', requires: { minStat: { ties: 50 } }, days: 2, outcome: '熟人替你说了一句话。主家犹豫半晌，还是把活给了你。', effects: [effect('resource', { key: 'money', delta: 2 }), effect('stat', { key: 'ties', delta: 1 }), effect('flag', { key: 'found-guarantor' })] },
+      { id: 'solidarity', title: '去找那个还肯替你说话的人', requires: { any: [{ flag: 'neighbor-solidarity' }, { flag: 'repaid-kindness' }] }, days: 2, outcome: '那家老邻人/老主顾没有多问，替你介绍了一份活。工钱不算高，却没有压你的价。', effects: [effect('resource', { key: 'money', delta: 2 }), effect('stat', { key: 'ties', delta: 2 }), effect('flag', { key: 'solidarity-work' })] },
       { id: 'leave', title: '离开这里，去远处找活', days: 3, outcome: '你收拾了行李，往西边走。没有人问你为什么走。', effects: [effect('resource', { key: 'money', delta: -1 }), effect('place', { value: '河西' }), effect('flag', { key: 'left-for-work' })] },
       { id: 'confront', title: '当面问一句，凭什么不用我', requires: { minStat: { force: 45 } }, days: 1, outcome: '你问得很直。主家退了半步，最后还是没有把活给你。', effects: [effect('reputation', { delta: 1 }), effect('stat', { key: 'ties', delta: -2 }), effect('flag', { key: 'confronted-employer' })] },
     ],
