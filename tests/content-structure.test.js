@@ -34,3 +34,30 @@ test('every content object declares its historical layer', () => {
   assert.ok(publicEvents.every(event => ['historical', 'inference', 'fiction'].includes(event.basis)), 'public events need basis')
   assert.ok(publicEvents.every(event => event.source?.title && event.source?.quote), 'public events need a source')
 })
+
+test('every hidden-only event is reachable through a schedule', () => {
+  const scheduled = new Set()
+  for (const event of events) {
+    for (const option of event.options) {
+      for (const effect of option.effects ?? []) {
+        if (effect.type === 'schedule') scheduled.add(effect.eventId)
+      }
+    }
+  }
+  const unreachable = events
+    .filter(event => event.common === false && !scheduled.has(event.id))
+    .map(event => event.id)
+  assert.deepEqual(unreachable, [], 'common:false events must be scheduled by some option')
+})
+
+test('every scheduled target exists', () => {
+  const byId = new Map(events.map(event => [event.id, event]))
+  for (const event of events) {
+    for (const option of event.options) {
+      for (const effect of option.effects ?? []) {
+        if (effect.type !== 'schedule') continue
+        assert.ok(byId.has(effect.eventId), `${event.id}/${option.id} schedules missing ${effect.eventId}`)
+      }
+    }
+  }
+})

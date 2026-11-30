@@ -5,6 +5,14 @@ const examTrackName = state => {
   return ({ jinshi: '进士', mingjing: '明经', mingfa: '明法', shu: '书', suan: '算' })[track] ?? '贡举'
 }
 
+// 考第只分三等，但每一次都要把当年的功过折成分数（office.merit），考后清零。
+const evaluationGrade = state => {
+  const merit = state.character.office?.merit ?? 0
+  if (merit >= 4) return { label: '上考', text: '长官把你的功过读了一遍，给了上考。簿子送到省里，你的名字被圈了一下。' }
+  if (merit >= 1) return { label: '中考', text: '长官读了你的功过，给了中考，没有多说。' }
+  return { label: '下考', text: '长官没有抬头，只把“下考”写进簿子。同僚看你的眼神变了。' }
+}
+
 export const commonEvents = [
 {
     id: 'common-market-day',
@@ -428,42 +436,18 @@ export const commonEvents = [
     basis: 'inference',
     source: { title: '《唐六典》卷二·考功', quote: '凡考课之法有四善：一曰德义有闻，二曰清慎明著，三曰公平可称，四曰恪勤匪懈。', url: 'https://zh.wikisource.org/zh-hans/唐六典/卷002' },
     historyNote: '岁终考课、四善二十七最为制度背景；本局只分上考/中考/下考三等，并把当年功过折成分数，属于游戏简化。',
-    title: '岁终考课', text: '本司长官对众读你这一年的功过，议定考第，再送省核定。',
+    title: (state) => '岁终考课：' + evaluationGrade(state).label,
+    text: (state) => evaluationGrade(state).text,
     options: [
-      { id: 'accept', title: '听候考第', days: 2, outcome: '考第写进了簿子。你回到任上，下一年还要照旧。', effects: [effect('schedule', { eventId: 'official-evaluation', inDays: 360, reason: '次年岁终考课' })] },
-    ],
-  },
-  {
-    id: 'official-evaluation-good', stages: ['young', 'middle', 'elder'], priority: 100, weight: 0, common: false,
-    maxPerLife: 40, requires: { officeStatus: 'serving', minOfficeMerit: 4 },
-    basis: 'inference',
-    source: { title: '《唐六典》卷二·考功', quote: '定为九等考第，各于其所由司准额校定，然后送省。', url: 'https://zh.wikisource.org/zh-hans/唐六典/卷002' },
-    historyNote: '九等考第为史实；“上考”这一档的折算和奖励为游戏推演。',
-    title: '岁终考课：上考', text: '长官把你的功过读了一遍，给了上考。簿子送到省里，你的名字被圈了一下。',
-    options: [
-      { id: 'accept', title: '接下上考，记在名下', days: 2, outcome: '上考记下，往后迁转多一分凭据。', effects: [effect('office', { evaluations: 1, merit: 0 }), effect('reputation', { delta: 3 }), effect('schedule', { eventId: 'official-evaluation', inDays: 360, reason: '次年岁终考课' })] },
-    ],
-  },
-  {
-    id: 'official-evaluation-mid', stages: ['young', 'middle', 'elder'], priority: 100, weight: 0, common: false,
-    maxPerLife: 40, requires: { officeStatus: 'serving', minOfficeMerit: 1, maxOfficeMerit: 3 },
-    basis: 'inference',
-    source: { title: '《唐六典》卷二·考功', quote: '定为九等考第，各于其所由司准额校定，然后送省。', url: 'https://zh.wikisource.org/zh-hans/唐六典/卷002' },
-    historyNote: '九等考第为史实；“中考”折算为游戏推演。',
-    title: '岁终考课：中考', text: '长官读了你的功过，给了中考，没有多说。',
-    options: [
-      { id: 'accept', title: '接下中考，照旧任事', days: 2, outcome: '中考记下，不算出挑，也没有差错。', effects: [effect('office', { evaluations: 1, merit: 0 }), effect('schedule', { eventId: 'official-evaluation', inDays: 360, reason: '次年岁终考课' })] },
-    ],
-  },
-  {
-    id: 'official-evaluation-low', stages: ['young', 'middle', 'elder'], priority: 100, weight: 0, common: false,
-    maxPerLife: 40, requires: { officeStatus: 'serving', maxOfficeMerit: 0 },
-    basis: 'inference',
-    source: { title: '《唐六典》卷二·考功', quote: '定为九等考第，各于其所由司准额校定，然后送省。', url: 'https://zh.wikisource.org/zh-hans/唐六典/卷002' },
-    historyNote: '九等考第为史实；“下考”折算和后果为游戏推演。',
-    title: '岁终考课：下考', text: '长官没有抬头，只把“下考”写进簿子。同僚看你的眼神变了。',
-    options: [
-      { id: 'accept', title: '认下这个考第', days: 2, outcome: '下考记在名下，往后的路窄了一截。', effects: [effect('office', { merit: 0 }), effect('reputation', { delta: -3 }), effect('schedule', { eventId: 'official-evaluation', inDays: 360, reason: '次年岁终考课' })] },
+      { id: 'accept-good', title: '接下上考，记在名下', requires: { minOfficeMerit: 4 }, days: 2,
+        outcome: '上考记下，考第入了簿，往后迁转多一分凭据。',
+        effects: [effect('office', { value: { merit: 0 }, evaluations: 1 }), effect('reputation', { delta: 3 }), effect('schedule', { eventId: 'official-evaluation', inDays: 360, reason: '次年岁终考课' })] },
+      { id: 'accept-mid', title: '接下中考，照旧任事', requires: { minOfficeMerit: 1, maxOfficeMerit: 3 }, days: 2,
+        outcome: '中考记下，不算出挑，也没有差错。',
+        effects: [effect('office', { value: { merit: 0 }, evaluations: 1 }), effect('schedule', { eventId: 'official-evaluation', inDays: 360, reason: '次年岁终考课' })] },
+      { id: 'accept-low', title: '认下这个考第', requires: { maxOfficeMerit: 0 }, days: 2,
+        outcome: '下考记在名下，往后的路窄了一截。',
+        effects: [effect('office', { value: { merit: 0 }, evaluations: 1 }), effect('reputation', { delta: -3 }), effect('schedule', { eventId: 'official-evaluation', inDays: 360, reason: '次年岁终考课' })] },
     ],
   },
   {
@@ -474,9 +458,9 @@ export const commonEvents = [
     historyNote: '吏部铨选、注拟为制度背景；具体迁转速度、品阶和选择为游戏推演。',
     title: '吏部有了迁转的机会', text: '两年的考第摆在那里，吏部有缺可以议。是求升、守本官，还是请外放？',
     options: [
-      { id: 'promote', title: '求升一阶', requires: { minEvaluations: 3 }, days: 3, outcome: '你补了一个稍高的缺，品阶进了一阶。', effects: [effect('office', { evaluations: 0, merit: 0, rank: '从九品上', grade: 8, title: '县丞' }), effect('reputation', { delta: 3 })] },
-      { id: 'stay', title: '守本官，再攒一任考第', days: 2, outcome: '你没有动，仍旧做原来的官，把考第攒着。', effects: [effect('office', { merit: 0 })] },
-      { id: 'outside', title: '请外放，去远处补一个实缺', days: 4, outcome: '你请了外放，去了远处。品阶未变，手里的权却实了些。', effects: [effect('office', { title: '县尉', rank: '从九品上', grade: 8, merit: 0 }), effect('resource', { key: 'money', delta: 2 }), effect('stat', { key: 'ties', delta: 2 })] },
+      { id: 'promote', title: '求升一阶', requires: { minEvaluations: 3 }, days: 3, outcome: '你补了一个稍高的缺，品阶进了一阶。', effects: [effect('office', { value: { title: '县丞', rank: '从九品上', grade: 8, evaluations: 0, merit: 0 } }), effect('reputation', { delta: 3 })] },
+      { id: 'stay', title: '守本官，再攒一任考第', days: 2, outcome: '你没有动，仍旧做原来的官，把考第攒着。', effects: [effect('office', { value: { merit: 0 } })] },
+      { id: 'outside', title: '请外放，去远处补一个实缺', days: 4, outcome: '你请了外放，去了远处。品阶未变，手里的权却实了些。', effects: [effect('office', { value: { title: '县尉', rank: '从九品上', grade: 8, merit: 0 } }), effect('resource', { key: 'money', delta: 2 }), effect('stat', { key: 'ties', delta: 2 })] },
     ],
   },
   {

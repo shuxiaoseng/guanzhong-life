@@ -149,17 +149,30 @@ test('mingfa, shu and suan are available as Tang exam subjects; xiucai is not of
   assert.equal(suan.character.exam.stage, 'registered')
 })
 
-test('an official serves, is evaluated, and may be promoted after two good years', () => {
+test('an official serves, is evaluated, and may be promoted after three years of service', () => {
   const state = adult()
   const entry = choose(pending(state, 'common-office-entry'), 'common-office-entry', 'take')
   assert.equal(entry.character.office.status, 'serving')
   assert.equal(entry.character.office.title, '县尉')
-  const duties = choose(pending(entry, 'official-duties'), 'official-duties', 'farm')
-  assert.equal(duties.character.office.merit, 2)
-  const more = choose(pending(duties, 'official-duties'), 'official-duties', 'law')
-  assert.equal(more.character.office.merit, 4)
-  const evaluated = choose(pending(more, 'official-evaluation-good'), 'official-evaluation-good', 'accept')
-  assert.equal(evaluated.character.office.evaluations, 1)
+
+  const evaluate = (before) => {
+    let year = before
+    year = choose(pending(year, 'official-duties'), 'official-duties', 'farm')
+    year = choose(pending(year, 'official-duties'), 'official-duties', 'law')
+    const grade = year.character.office.merit >= 4 ? 'accept-good' : year.character.office.merit >= 1 ? 'accept-mid' : 'accept-low'
+    return choose(pending(year, 'official-evaluation'), 'official-evaluation', grade)
+  }
+
+  let office = evaluate(entry)
+  assert.equal(office.character.office.evaluations, 1)
+  assert.equal(office.character.office.merit, 0)
+  office = evaluate(office)
+  office = evaluate(office)
+  assert.equal(office.character.office.evaluations, 3)
+
+  const transfer = choose(pending(office, 'official-transfer'), 'official-transfer', 'promote')
+  assert.equal(transfer.character.office.title, '县丞')
+  assert.equal(transfer.character.office.evaluations, 0)
 })
 
 test('an official who loses a parent leaves office and later returns', () => {
