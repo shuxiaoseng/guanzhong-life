@@ -42,6 +42,7 @@ game/
     events/
       common.js     共通日常
       paths.js      人生岔路入口
+      market.js     集市试点：去集市/雨天/县门/学堂
       study.js      读书线：蒙学/入塾/举业/应试
       crime.js      冤狱/逃亡/绿林（薄版）
       wrongful.js   冤案线厚版五幕
@@ -110,11 +111,11 @@ game/
 
 条件支持：
 
-`all`、`any`、`not`、`stage`、`roleTags`、`roles`、`place`、`season`、`legalStatus`、`registrationStatus`、`flag`、`notFlag`、`trait`、`notTrait`、`record`、`notRecord`、`custody`、`notCustody`、`hasRecord`、`studyStage`、`studyTrack`、`minStudyTeacher`、`minStudyBooks`、`minWanted`、`maxWanted`、`minReputation`、`maxReputation`、`ageMin/Max`、`minHealth/maxHealth`、`minResource`、`maxResource`、`minStat`、`maxStat`、`minSkill/maxSkill`、`object`、`relation`、`obligation`、`law`。
+`all`、`any`、`not`、`stage`、`roleTags`、`roles`、`place`、`season`、`legalStatus`、`registrationStatus`、`flag`、`notFlag`、`trait`、`notTrait`、`record`、`notRecord`、`custody`、`notCustody`、`hasRecord`、`location`、`studyStage`、`studyTrack`、`minStudyTeacher`、`minStudyBooks`、`minWanted`、`maxWanted`、`minReputation`、`maxReputation`、`ageMin/Max`、`minHealth/maxHealth`、`minResource`、`maxResource`、`minStat`、`maxStat`、`minSkill/maxSkill`、`object`、`relation`、`obligation`、`law`。
 
 效果支持：
 
-`resource`、`stat`、`skill`、`health`、`reputation`、`study`、`custody`、`wanted`、`record`、`flag`、`legalStatus`、`registration`、`role`、`object`、`person`、`obligation`、`schedule`、`trait`、`place`。
+`resource`、`stat`、`skill`、`health`、`reputation`、`study`、`location`、`custody`、`wanted`、`record`、`flag`、`legalStatus`、`registration`、`role`、`object`、`person`、`obligation`、`schedule`、`trait`、`place`。
 
 ## 唐律能力
 
@@ -178,7 +179,7 @@ requires: {
 
 ## 当前可玩内容
 
-当前内容量：**2 个起始职业、107 个事件模板**（共通 39、人生岔路 2、读书线 8、冤案线 16〔薄版 12 + 厚版 4〕、案底日常 4、职业 28、年龄段 10）、**7 个公共事件**；另有塾师、低阶文官两个转职身份。
+当前内容量：**2 个起始职业、111 个事件模板**（共通 39、人生岔路 2、读书线 8、冤案线 16〔薄版 12 + 厚版 4〕、案底日常 4、集市试点 4、职业 28、年龄段 10）、**7 个公共事件**；另有塾师、低阶文官两个转职身份。
 
 - 共通：集日、连雨、邻人借粮、路边粮袋、议亲、添子、夜读、应举/放榜、过所、市券、歇工养身；
 - 农户：少年学农、选种、春播（粟/豆）、锄草追肥、渠水、秋收、入仓、卖粮、借牛、秋税、田租、春荒、冬闲、晚年传田；
@@ -188,6 +189,7 @@ requires: {
 - 冤案厚版：集市收摊钱→货栈托付→漆匣碎了→县里问话（货单/证人/封条日期/两者并用）→清白出县门；替邻人说话会让赵三犹豫，但“多问一句”能拿到封条日期这条证据；
 - 冤狱/绿林薄版：集市日可替人往县里送货、替客人看行李，或被栽赃/碰坏官物→县里问话→收监→提堂（认罪/受拷/证人/行贿/越狱）→取保或遇赦→出狱→投山寨→下山劫掠→招安/自首/转移；
 - 案底日常：背后议论、商人把最差的货推给你、雇工被拒，也有老邻人/老主顾仍肯作保；先前“争过一回/有人作保”会改变后续买卖和找活；
+- 集市试点：从家进入集市后，日常/雨天/案底买卖/牛市按优先级分场景，可回家或经县门/学堂出口；
 - 公共事件：755 范阳起兵、780 两税法、783 泾原兵变、784 蝗灾、790 关辅大旱、792 江淮河朔大水与赈抚；会按地区/职业产生不同后果；
 - 唐律：婚配、应举、过所、市券按 `allowed/prohibited/pending` 过滤；私奴婢有放良、待附户、补登记流程。
 - 科举：进士、明经、明法、书、算五科可选（秀才贞观后已绝，不设应举）；州县试与省试两段；及第后有等待、入官、丁忧停仕；
