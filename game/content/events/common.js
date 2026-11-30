@@ -33,7 +33,7 @@ export const commonEvents = [
     id: 'common-rain',
     basis: 'fiction',
     historyNote: '日常/灰色事件的具体人物与选择为游戏虚构；制度背景见公共事件与律法资料。', stages: ['youth', 'young', 'middle', 'elder'], seasons: ['spring', 'summer', 'autumn'],
-    weight: 7, cooldownDays: 6, maxPerLife: 5, priority: 10,
+    weight: 7, cooldownDays: 40, maxPerLife: 5, priority: 10,
     title: { default: '连雨几日', farmer: '连雨压住了田里的活', potter: '连雨让窑和泥都受了潮' },
     text: {
       default: '雨下个不停，家里的活和外面的路都慢了下来。',
@@ -416,6 +416,19 @@ export const commonEvents = [
     ],
   },
 
+  {
+    id: 'common-rest', stages: ['child', 'youth', 'young', 'middle', 'elder'], priority: 22, weight: 6,
+    cooldownDays: 40, maxPerLife: 20, requires: { maxHealth: 55 },
+    basis: 'fiction',
+    historyNote: '家中歇工养身的选择为游戏虚构；唐代农户、工匠的劳作强度与就医条件见项目职业名册。',
+    title: '身子有些撑不住',
+    text: '这些天起身时头发沉，手上的活也慢了。家里劝你歇两日，可地里的活和窑上的火都不等人。',
+    options: [
+      { id: 'rest', title: '听家里的，歇上几日', days: 3, outcome: '你躺了几日，喝了些热水和草药。再起身时，脚下稳了些。', effects: [effect('health', { delta: 5 }), effect('resource', { key: 'food', delta: -1 })] },
+      { id: 'half', title: '只歇半日，剩下的活慢慢做', days: 2, outcome: '你把重活挪到明天，先把轻省的做完。身子松了一点，活也没有全落下。', effects: [effect('health', { delta: 2 })] },
+      { id: 'push', title: '咬牙撑过去，活不能停', days: 1, outcome: '你把这一天撑完了，晚上却咳了半宿。', effects: [effect('health', { delta: -1 }), effect('resource', { key: 'money', delta: 1 })] },
+    ],
+  },
   {
     id: 'official-duties', stages: ['young', 'middle'], priority: 30, weight: 6,
     cooldownDays: 8, maxPerLife: 40, requires: { officeStatus: 'serving' },

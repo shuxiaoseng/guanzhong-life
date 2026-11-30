@@ -35,6 +35,17 @@ test('every content object declares its historical layer', () => {
   assert.ok(publicEvents.every(event => event.source?.title && event.source?.quote), 'public events need a source')
 })
 
+test('every role-specific event is registered to its role', () => {
+  for (const event of events) {
+    if (!event.roles?.length || event.common === false) continue
+    for (const roleId of event.roles) {
+      const profile = roleProfiles[roleId]
+      assert.ok(profile, `missing profile ${roleId}`)
+      assert.ok(profile.dailyEvents.includes(event.id), `${roleId} missing ${event.id}`)
+    }
+  }
+})
+
 test('every hidden-only event is reachable through a schedule', () => {
   const scheduled = new Set()
   for (const event of events) {

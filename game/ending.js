@@ -8,6 +8,25 @@ const conditionLabels = {
 }
 const objectLabels = { field: '田', kiln: '窑', ox: '牛' }
 const registrationLabels = { registered: '已登记', pending: '待附户', disputed: '有争' }
+const skillLabels = { farm: '农事', kiln: '窑火' }
+
+function legacyFor(state) {
+  const flags = state.world.flags ?? {}
+  const skills = state.character.skills ?? {}
+  if (state.character.role === 'farmer') {
+    if (flags['farmer-master']) return '把辨种、看水、养地的办法传给了后辈。'
+    if (flags['farmer-handover']) return '田界、旧账和邻里的往来交给了孩子。'
+    if ((skills.farm ?? 0) >= 4) return '留下几季试出来的种法和一条走熟的田埂。'
+    return '留下几亩田和一本没算完的旧账。'
+  }
+  if (state.character.role === 'potter') {
+    if (flags['potter-master']) return '把火候、泥性和器样传给了学徒。'
+    if (flags['potter-handover']) return '窑有人接着烧，旧客商也认这口窑。'
+    if ((skills.kiln ?? 0) >= 4) return '留下一窑烧熟的器样和几个认得的客商。'
+    return '留下一口旧窑和几件没卖完的器物。'
+  }
+  return '把读过的书和做过的事，留给了后来的人。'
+}
 
 // 终局只读已经落下的状态：不再新增事件，也不改写前面的选择。
 export function lifeEnding(state) {
@@ -32,23 +51,36 @@ export function lifeEnding(state) {
   const age = death.age ?? state.character.age
   const office = state.character.office ?? { status: 'none' }
   const officeFacts = office.status === 'none' ? [] : [['官职', (office.title ?? '在任') + (office.rank ? ` · ${office.rank}` : '')]]
+  const skillFacts = Object.entries(state.character.skills ?? {})
+    .filter(([, value]) => value > 0)
+    .map(([key, value]) => `${skillLabels[key] ?? key} ${value}`)
+  const legacy = legacyFor(state)
+  const counts = state.eventState?.counts ?? {}
+  const tradeFacts = state.character.role === 'farmer'
+    ? [['收成', `${counts['farmer-harvest'] ?? 0} 季`], ['田土', conditionLabels[state.objects.field?.condition] ?? '旧田']]
+    : state.character.role === 'potter'
+      ? [['烧窑', `${counts['potter-firing'] ?? 0} 窑`], ['客商', state.world.flags['regular-buyer'] ? '有长期主顾' : '靠集市零卖']]
+      : []
 
   return {
     title: death.reason === 'age' ? '寿终' : '伤病没有再起来',
     text: death.reason === 'age'
-      ? `你活到 ${age} 岁，在${death.place ?? state.world.place}合上了眼。田、欠约、熟人和没说完的话，都留给后来的人。`
-      : `伤病拖了这些日子，到 ${age} 岁这年终究没有再来。家里把该交代的事一件件交代完，日子还要往下过。`,
+      ? `你活到 ${age} 岁，在${death.place ?? state.world.place}合上了眼。${legacy}`
+      : `伤病拖了这些日子，到 ${age} 岁这年终究没有再来。家里把该交代的事一件件交代完。${legacy}`,
     facts: [
       ['享年', `${age} 岁`],
       ['卒年', `公元 ${death.year ?? state.clock.year} 年 · ${seasonLabels[death.season] ?? '冬'}`],
       ['卒地', death.place ?? state.world.place],
       ['营生', profile?.label ?? state.character.role],
+      ...tradeFacts,
       ['身份', `${state.household.legalStatus} · ${registrationLabels[state.household.registration.status] ?? state.household.registration.status}`],
       ...officeFacts,
       ['名声', state.character.reputation],
       ['伴侣', partner],
       ['子女', children ? `${children} 个` : '无'],
       ['家业', belongings.length ? belongings.join('、') : '无'],
+      ...(skillFacts.length ? [['本事', skillFacts.join('、')]] : []),
+      ['传下', legacy],
       ['未了欠约', openObligations.length ? openObligations.join('、') : '无'],
       ['亲历大事', publicEvents.length ? publicEvents.join('、') : '无'],
       ['手记', `${choices} 次抉择`],

@@ -48,6 +48,12 @@ function writeEngine() {
 }
 
 const seasonLabels = { spring: '春', summer: '夏', autumn: '秋', winter: '冬' }
+const registrationLabels = { registered: '已登记', pending: '待附户', disputed: '有争' }
+const objectKindLabels = { field: '田', kiln: '窑', ox: '牛', home: '屋' }
+const objectConditionLabels = {
+  'in-hand': '在手', standing: '完好', sown: '已下种', tended: '已锄草', watered: '有水', ploughed: '已耕',
+  drought: '受旱', flooded: '受淹', repaired: '已修', new: '新置', firing: '烧过', loaded: '装窑', fired: '出窑', bought: '新买', covered: '已遮盖',
+}
 
 function engineDate(state) {
   return '公元 ' + state.clock.year + ' 年 · ' + state.clock.month + ' 月 · ' + (seasonLabels[state.world.season] ?? state.world.season)
@@ -74,10 +80,14 @@ function engineView() {
   const finale = lifeEnding(engineLife)
   const basisLabel = { historical: '史实', inference: '推演', fiction: '虚构' }
   const eventMeta = event?.historyNote ? '<p class="history-tag">' + (basisLabel[event.basis] ?? '说明') + ' · ' + html(event.historyNote) + (event.source?.url ? ' <a href="' + html(event.source.url) + '" target="_blank" rel="noopener noreferrer">原文</a>' : '') + '</p>' : ''
+  const skillLabels = { farm: '农事', kiln: '窑火' }
+  const skills = Object.entries(engineLife.character.skills ?? {})
+    .filter(([, value]) => value > 0)
+    .map(([key, value]) => (skillLabels[key] ?? key) + ' ' + value)
   const people = relationshipRoster(engineLife).map(person =>
     '<li><b>' + html(person.name || person.id) + '</b><span>' + (person.trust ?? 0) + ' · ' + html(person.facts?.helped ? '帮过忙' : person.facts?.suspected ? '起过疑' : '认识') + '</span></li>').join('')
   const objects = Object.values(engineLife.objects).filter(object => object.id !== 'home').map(object =>
-    '<li><b>' + html(object.kind) + '</b><span>' + html(object.condition) + '</span></li>').join('')
+    '<li><b>' + html(objectKindLabels[object.kind] ?? object.kind) + '</b><span>' + html(objectConditionLabels[object.condition] ?? object.condition) + '</span></li>').join('')
   const debts = Object.values(engineLife.obligations).map(item =>
     '<li><b>' + html(item.kind) + '</b><span>' + html(item.note || item.amount) + '</span></li>').join('')
   const publicEvents = (engineLife.world.public ?? []).map(item => '<li><b>' + html(item.title) + '</b><span>' + item.year + ' 年</span></li>').join('')
@@ -106,10 +116,11 @@ function engineView() {
     (last && !finale ? '<div class="feedback" role="status"><strong>上回抉择</strong><div>' + html(last.outcome) + '</div></div>' : '') +
     (event ? '<h2>' + html(event.title) + '</h2><p class="story-text">' + html(event.text) + '</p>' + eventMeta + choices : choices) + '</section></div>' +
     '<aside class="sidebar"><section class="side-card"><div class="side-heading"><h2>人物</h2><span>' + html(engineLife.household.legalStatus) + '</span></div>' +
-    '<div class="house-name"><strong>' + html(profile?.label ?? '未定营生') + '</strong><span>' + html(engineLife.household.registration.status) + ' · ' + html(engineLife.household.registration.basis) + '</span></div>' +
+    '<div class="house-name"><strong>' + html(profile?.label ?? '未定营生') + '</strong><span>' + html(registrationLabels[engineLife.household.registration.status] ?? engineLife.household.registration.status) + ' · ' + html(engineLife.household.registration.basis) + '</span></div>' +
     '<dl class="household"><div><dt>年龄</dt><dd>' + engineLife.character.age + ' 岁</dd></div><div><dt>归户</dt><dd>' + html(engineLife.household.registration.householdId) + '</dd></div><div><dt>科举</dt><dd>' + examLabel + '</dd></div><div><dt>官职</dt><dd>' + officeLabel + '</dd></div><div><dt>伴侣</dt><dd>' + (engineLife.household.partnerId ? html(engineLife.people[engineLife.household.partnerId]?.name ?? '已成家') : '未成家') + '</dd></div><div><dt>孩子</dt><dd>' + (engineLife.household.children?.length ? engineLife.household.children.length + ' 个' : '无') + '</dd></div><div><dt>现钱</dt><dd>' + engineLife.household.resources.money + '</dd></div><div><dt>口粮</dt><dd>' + engineLife.household.resources.food + '</dd></div><div><dt>粮债</dt><dd>' + engineLife.household.resources.debt + '</dd></div></dl>' +
     (engineLife.character.interests?.length ? '<p>兴趣 · ' + html(engineLife.character.interests.join('、')) + '</p>' : '') +
     (engineLife.character.conditions?.length ? '<p>身体近况 · ' + html(engineLife.character.conditions.join('、')) + '</p>' : '') +
+    (skills.length ? '<p>本事 · ' + html(skills.join('、')) + '</p>' : '') +
     '<div class="stats">' + stats + '</div></section><section class="side-card"><div class="side-heading"><h2>人缘</h2><span>' + engineLife.character.stats.ties + '</span></div><ul class="relations">' + (people || '<li><span>还没有真正来往的人。</span></li>') + '</ul>' +
     '<div class="relations"><h3>物件</h3><ul>' + (objects || '<li><span>暂无</span></li>') + '</ul></div>' +
     '<div class="relations"><h3>世道</h3><ul>' + (publicEvents || '<li><span>暂无大事</span></li>') + '</ul></div>' + '<div class="relations"><h3>近事</h3><ul>' + (recentJournal || '<li><span>还没有记下抉择。</span></li>') + '</ul></div>' + '<div class="relations"><h3>欠约</h3><ul>' + (debts || '<li><span>暂无</span></li>') + '</ul></div>' +

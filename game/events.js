@@ -33,10 +33,14 @@ export function matches(condition, state) {
   if (condition.minEvaluations != null && (state.character.office?.evaluations ?? 0) < condition.minEvaluations) return false
   if (condition.ageMin != null && state.character.age < condition.ageMin) return false
   if (condition.ageMax != null && state.character.age > condition.ageMax) return false
+  if (condition.minHealth != null && state.character.health < condition.minHealth) return false
+  if (condition.maxHealth != null && state.character.health > condition.maxHealth) return false
   if (condition.minResource && Object.entries(condition.minResource).some(([key, value]) => (state.household.resources[key] ?? 0) < value)) return false
   if (condition.maxResource && Object.entries(condition.maxResource).some(([key, value]) => (state.household.resources[key] ?? 0) > value)) return false
   if (condition.minStat && Object.entries(condition.minStat).some(([key, value]) => (state.character.stats[key] ?? 0) < value)) return false
   if (condition.maxStat && Object.entries(condition.maxStat).some(([key, value]) => (state.character.stats[key] ?? 0) > value)) return false
+  if (condition.minSkill && Object.entries(condition.minSkill).some(([key, value]) => (state.character.skills?.[key] ?? 0) < value)) return false
+  if (condition.maxSkill && Object.entries(condition.maxSkill).some(([key, value]) => (state.character.skills?.[key] ?? 0) > value)) return false
   if (condition.object) {
     const object = state.objects[condition.object.id]
     if (condition.object.exists === false && object) return false
@@ -141,6 +145,12 @@ export function applyEffects(source, effects = []) {
       case 'trait':
         if (!state.character.traits.includes(effect.id)) state.character.traits.push(effect.id)
         break
+      case 'skill': {
+        const key = effect.id ?? effect.key
+        state.character.skills ??= {}
+        state.character.skills[key] = Math.min(10, Math.max(0, (state.character.skills[key] ?? 0) + Number(effect.delta ?? 1)))
+        break
+      }
       case 'place':
         state.world.place = effect.value
         state.household.place = effect.value
