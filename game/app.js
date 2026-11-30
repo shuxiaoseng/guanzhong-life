@@ -50,6 +50,7 @@ function writeEngine() {
 const seasonLabels = { spring: '春', summer: '夏', autumn: '秋', winter: '冬' }
 const registrationLabels = { registered: '已登记', pending: '待附户', disputed: '有争' }
 const custodyLabels = { free: '自由身', prison: '在狱', escape: '逃亡', bandit: '亡命' }
+const personRoleLabels = { farmer: '农户', weaver: '织作', neighbor: '邻人', clerk: '差役', shopkeeper: '货栈掌柜', scribe: '书吏', spouse: '配偶', child: '孩子', merchant: '客商', apprentice: '学徒', aunt: '姨母' }
 const recordLabels = { 'wrongful-conviction': '冤狱', banditry: '盗案', escape: '越狱' }
 const objectKindLabels = { field: '田', kiln: '窑', ox: '牛', home: '屋' }
 const objectConditionLabels = {
@@ -94,8 +95,25 @@ function engineView() {
     wanted > 0 ? '通缉 ' + wanted + ' 级' : '',
     records.length ? '案底 ' + records.map(id => recordLabels[id] ?? id).join('、') : '',
   ].filter(Boolean)
-  const people = relationshipRoster(engineLife).map(person =>
-    '<li><b>' + html(person.name || person.id) + '</b><span>' + (person.trust ?? 0) + ' · ' + html(person.facts?.helped ? '帮过忙' : person.facts?.suspected ? '起过疑' : '认识') + '</span></li>').join('')
+  const people = relationshipRoster(engineLife).map(person => {
+    const facts = person.facts ?? {}
+    const attitude = facts.grudge ? '看你不顺眼'
+      : facts.bribed ? '收过你的钱'
+        : facts.trusted ? '信你'
+          : facts.helped ? '肯搭手'
+            : facts.paidToll ? '收过你的摊钱'
+              : facts.refused ? '没交情'
+                : (person.trust ?? 0) >= 60 ? '肯搭手' : (person.trust ?? 0) >= 40 ? '一般' : '冷淡'
+    const memory = facts.grudge ? '你在集市上顶撞过他'
+      : facts.trusted ? '你替他送过货'
+        : facts.helped ? '你替他说过话'
+          : facts.bribed ? '你递过钱'
+            : facts.paidToll ? '你交过摊钱'
+              : facts.refused ? '你推过他的活'
+                : facts.present ? '在县厅见过' : ''
+    return '<li><div><b>' + html(person.name || person.id) + '</b>' + (memory ? '<small>' + html(memory) + '</small>' : '') + '</div><span>' +
+      html(personRoleLabels[person.role] ?? person.role ?? '熟人') + ' · ' + html(attitude) + '</span></li>'
+  }).join('')
   const objects = Object.values(engineLife.objects).filter(object => object.id !== 'home').map(object =>
     '<li><b>' + html(objectKindLabels[object.kind] ?? object.kind) + '</b><span>' + html(objectConditionLabels[object.condition] ?? object.condition) + '</span></li>').join('')
   const debts = Object.values(engineLife.obligations).map(item =>
@@ -142,7 +160,7 @@ const html = (value) => String(value ?? '').replace(/[&<>"']/g, (symbol) => (
   { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[symbol]
 ))
 const numbers = ['一', '二', '三', '四']
-const optionLetters = ['甲', '乙', '丙', '丁']
+const optionLetters = ['甲', '乙', '丙', '丁', '戊', '己', '庚', '辛']
 
 function sourceCard(record) {
   return '<article class="source-item"><time>' + record.year + ' 年</time><div><h3>' + record.title +

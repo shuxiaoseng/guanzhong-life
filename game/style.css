@@ -165,6 +165,8 @@ nav a[aria-current] { border-bottom-color: var(--red); }
 .relations h3 { font: 700 13px var(--serif); letter-spacing: .12em; margin-bottom: 8px; }
 .relations ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 12px; }
 .relations li { display: flex; justify-content: space-between; gap: 8px; color: var(--muted); }
+.relations li > div { display: flex; flex-direction: column; gap: 2px; }
+.relations small { color: var(--muted); font-size: 11px; line-height: 1.45; }
 .relations b { color: var(--ink); font-weight: 600; }
 .relations span { text-align: right; }
 

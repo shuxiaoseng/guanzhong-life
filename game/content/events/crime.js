@@ -17,6 +17,14 @@ const prisonSource = {
   quote: '诸囚应请给衣食医药而不请给，及应听家人入视而不听，应脱去枷、锁、杻而不脱去者，杖六十。',
   url: 'https://zh.wikisource.org/zh-hans/唐律疏議/卷第二十九',
 }
+const hearingText = state => {
+  const flags = state.world.flags ?? {}
+  if (flags['wrongful-evidence-both']) return '县厅里光线很暗。官人把状纸念了一遍。你把货单和证人都带了来，王五站在门边，手按着刀柄，没有先开口。'
+  if (flags['wrongful-evidence-receipt']) return '县厅里光线很暗。官人把状纸念了一遍。你把货单摊在案上，王五看了日期，说这也不能证明你没碰。'
+  if (flags['wrongful-evidence-witness']) return '县厅里光线很暗。官人把状纸念了一遍。周老六站在门外，等你开口叫他。'
+  return '县厅不大，差役站在门边。官人问你当日经过，又问有没有人看见。你手里没有凭据，只有自己的说法。'
+}
+const scribe = value => effect('person', { id: 'scribe', value: { name: '李书吏', role: '书吏', known: true, ...value } })
 const amnestySource = {
   title: '《唐会要》卷四十·赦宥',
   quote: '近则一年再降，远则每岁无遗。',
@@ -29,7 +37,7 @@ export const crimeEvents = [
     basis: 'fiction',
     historyNote: '官物损坏、差役索赔与“见官”情节为游戏虚构；唐代官物管理、赔偿与诉讼制度需另核，本链只取“官司会介入”的社会背景。',
     stages: ['young', 'middle'], places: ['关中'], priority: 28, weight: 5, maxPerLife: 1,
-    requires: { ageMin: 18, notFlag: 'official-case' },
+    requires: { ageMin: 18, notFlag: 'official-case', notFlag: 'wrongful-toll-seen' },
     title: '一担官物翻在脚边',
     text: '集市上人挤，你侧身让路，撞翻了差役挑的一担官物。漆匣裂开，差役揪住你的衣领，说要押你去见官。',
     options: [
@@ -62,12 +70,14 @@ export const crimeEvents = [
     common: false, priority: 100, maxPerLife: 1, stages: ['young', 'middle', 'elder'],
     requires: { flag: 'official-case' },
     title: '县里问话',
-    text: '县厅不大，差役站在门边。官人问你当日经过，又问有没有人看见。你手里没有凭据，只有自己的说法。',
+    text: hearingText,
     options: [
+      { id: 'clear-both', title: '把货单和证人都递上去', requires: { flag: 'wrongful-evidence-both' }, days: 2, outcome: '官人把货单和证词对了一遍，又问了王五几句。王五答得含糊，官人把状纸压下，让你出去。', effects: [effect('flag', { key: 'wrongful-cleared' }), effect('reputation', { delta: 2 }), scribe({ trust: 40, facts: { present: true } }), effect('schedule', { eventId: 'wrongful-after-clear', inDays: 0, reason: '清白出县门' })] },
+      { id: 'clear-partial', title: '递上手里的凭据，请官人复核', requires: { any: [{ flag: 'wrongful-evidence-receipt' }, { flag: 'wrongful-evidence-witness' }], minResource: { money: 1 } }, days: 2, outcome: '官人看了货单/听了证词，没有深究，只让你补一份文书、交一点钱。王五站在门边，记住了你。', effects: [effect('resource', { key: 'money', delta: -1 }), effect('flag', { key: 'wrongful-cleared-partial' }), scribe({ trust: 40, facts: { present: true } }), effect('schedule', { eventId: 'wrongful-after-clear', inDays: 0, reason: '清白出县门' })] },
       { id: 'pay', title: '再赔一笔，求个了结', requires: { minResource: { money: 4 } }, days: 2, outcome: '你把钱交到案上。官人收了状纸，差役不再追问。', effects: [effect('resource', { key: 'money', delta: -4 }), effect('flag', { key: 'official-property-settled' }), effect('reputation', { delta: 1 })] },
-      { id: 'witness', title: '请当日看见的人来作证', requires: { any: [{ minStat: { ties: 55 } }, { minReputation: 40 }] }, days: 3, outcome: '两个熟人替你说了话。官人问过几遍，终于把状纸压下。', effects: [effect('flag', { key: 'official-case-cleared' }), effect('reputation', { delta: 2 }), effect('stat', { key: 'ties', delta: 2 })] },
+      { id: 'witness', title: '请当日看见的人来作证', requires: { notFlag: 'wrongful-accused', any: [{ minStat: { ties: 55 } }, { minReputation: 40 }] }, days: 3, outcome: '两个熟人替你说了话。官人问过几遍，终于把状纸压下。', effects: [effect('flag', { key: 'official-case-cleared' }), effect('reputation', { delta: 2 }), effect('stat', { key: 'ties', delta: 2 })] },
       { id: 'argue', title: '据理力争，不肯认下这桩事', days: 2, outcome: '你越说越急，官人拍了案。差役把你带下去，说先押几日再问。', effects: [effect('flag', { key: 'wrongful-case' }), effect('custody', { value: 'prison', place: '县狱' }), effect('schedule', { eventId: 'prison-arrival', inDays: 1, reason: '收监待问' })] },
-      { id: 'bribe', title: '托人递钱，请书吏把话写轻些', requires: { minResource: { money: 2 } }, days: 1, outcome: '书吏收了钱，笔下少写了两句。官人没有再深问。', effects: [effect('resource', { key: 'money', delta: -2 }), effect('flag', { key: 'bribed' }), effect('reputation', { delta: -2 }), effect('flag', { key: 'official-property-settled' })] },
+      { id: 'bribe', title: '托人递钱，请书吏把话写轻些', requires: { minResource: { money: 2 } }, days: 1, outcome: '书吏收了钱，笔下少写了两句。官人没有再深问。', effects: [effect('resource', { key: 'money', delta: -2 }), effect('flag', { key: 'bribed' }), scribe({ trust: 35, facts: { bribed: true } }), effect('reputation', { delta: -2 }), effect('flag', { key: 'official-property-settled' })] },
       { id: 'flee', title: '趁换班时从县厅溜走', days: 1, outcome: '你借着门边人多，侧身挤了出去。身后有人喊，你不敢停。', effects: [effect('custody', { value: 'escape' }), effect('wanted', { delta: 2 }), effect('schedule', { eventId: 'outlaw-road', inDays: 1, reason: '不敢走大路' })] },
     ],
   },

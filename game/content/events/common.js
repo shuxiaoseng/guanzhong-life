@@ -26,8 +26,9 @@ export const commonEvents = [
         effects: [effect('resource', { key: 'money', delta: 1 }), effect('stat', { key: 'learning', delta: 1 })] },
       { id: 'go', title: '去集市守一天', days: 1, outcome: '你守到收市，换来一点现钱，也听见了几桩行情。', effects: [effect('resource', { key: 'money', delta: 2 }), effect('health', { delta: -1 })] },
       { id: 'stay', title: '留在家做手上的活', days: 1, outcome: '你没有去集上，家里的活做得更从容。', effects: [effect('resource', { key: 'food', delta: 1 })] },
-      { id: 'watch-goods', title: '替一个面生的客人看一会儿行李', requires: { ageMin: 18, notFlag: 'official-case', place: '关中' }, days: 1, outcome: '客人说去去就回。你把行李挪到脚边，等到日头偏西，他才带着里正回来。', effects: [effect('flag', { key: 'official-case' }), effect('flag', { key: 'framed' }), effect('schedule', { eventId: 'common-false-accusation', inDays: 1, reason: '失主带里正上门' })] },
-      { id: 'county-errand', title: '替人往县里送一趟货', requires: { ageMin: 18, notFlag: 'official-case', place: '关中' }, days: 2, outcome: '你把货送到县里的铺子，回程时天已经擦黑。县门口还站着几个差役。', effects: [effect('resource', { key: 'money', delta: 1 }), effect('schedule', { eventId: 'common-official-property', inDays: 1, reason: '县里遇上差役' })] },
+      { id: 'stay-toll', title: '收摊时留下来看一会儿', requires: { ageMin: 18, place: '关中', not: { any: [{ flag: 'wrongful-toll-seen' }, { flag: 'wrongful-toll-missed' }, { flag: 'official-case' }] } }, days: 0, outcome: '你留在摊边，等集市散尽。王五还在挨户收钱，周老六的菜筐还没有收。', effects: [effect('schedule', { eventId: 'wrongful-market-toll', inDays: 0, reason: '收摊时留下来' })] },
+      { id: 'watch-goods', title: '替一个面生的客人看一会儿行李', requires: { ageMin: 18, place: '关中', not: { any: [{ flag: 'official-case' }, { flag: 'wrongful-toll-seen' }] } }, days: 1, outcome: '客人说去去就回。你把行李挪到脚边，等到日头偏西，他才带着里正回来。', effects: [effect('flag', { key: 'official-case' }), effect('flag', { key: 'framed' }), effect('schedule', { eventId: 'common-false-accusation', inDays: 1, reason: '失主带里正上门' })] },
+      { id: 'county-errand', title: '替人往县里送一趟货', requires: { ageMin: 18, place: '关中', not: { any: [{ flag: 'official-case' }, { flag: 'wrongful-toll-seen' }] } }, days: 2, outcome: '你把货送到县里的铺子，回程时天已经擦黑。县门口还站着几个差役。', effects: [effect('resource', { key: 'money', delta: 1 }), effect('schedule', { eventId: 'common-official-property', inDays: 1, reason: '县里遇上差役' })] },
       { id: 'sell-craft', title: '把自家做的器物摆出来', requires: { roleTags: ['potter'], law: { action: 'market', result: 'allowed' } }, days: 1, outcome: '有人挑走两件器物，先付了一部分钱。', effects: [effect('resource', { key: 'money', delta: 3 }), effect('stat', { key: 'ties', delta: 1 })] },
     ],
   },
@@ -372,7 +373,7 @@ export const commonEvents = [
 
   {
     id: 'common-exam-waiting', stages: ['young', 'middle'], priority: 35, weight: 5,
-    cooldownDays: 60, maxPerLife: 3, requires: { examStage: 'passed', notFlag: 'office-entry', notFlag: 'mourning' },
+    cooldownDays: 60, maxPerLife: 3, requires: { examStage: 'passed', not: { any: [{ flag: 'office-entry' }, { flag: 'mourning' }] } },
     basis: 'inference',
     source: { title: '《唐六典》卷二·吏部', quote: '吏部掌选，选人需待选、注拟；具体年限和科目随时变化。', url: 'https://zh.wikisource.org/zh-hans/唐六典/卷002' },
     historyNote: '中举后待选、入官的制度骨架为史实；具体等待时间和生活选项为游戏推演。',
@@ -385,7 +386,7 @@ export const commonEvents = [
   },
   {
     id: 'common-office-entry', stages: ['young', 'middle'], priority: 40, weight: 5,
-    cooldownDays: 60, maxPerLife: 1, requires: { examStage: 'passed', flag: 'office-seeking', notFlag: 'office-entry', notFlag: 'mourning' },
+    cooldownDays: 60, maxPerLife: 1, requires: { examStage: 'passed', flag: 'office-seeking', not: { any: [{ flag: 'office-entry' }, { flag: 'mourning' }] } },
     basis: 'inference',
     source: { title: '《唐六典》卷二·吏部', quote: '吏部注拟，选人授官；具体品秩和差遣随时变化。', url: 'https://zh.wikisource.org/zh-hans/唐六典/卷002' },
     historyNote: '吏部选授为制度背景；具体官缺、品秩和入官情节为游戏推演。',

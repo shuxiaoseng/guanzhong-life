@@ -36,7 +36,7 @@ export const pathEvents = [
     basis: 'fiction',
     historyNote: '去县里送货、替人看行李、找短工为游戏虚构；官物、失主告讼与县狱情节见 crime 链说明，本事件只做入口。',
     common: false, priority: 100, maxPerLife: 1, stages: ['youth', 'young', 'middle'],
-    requires: { flag: 'path-county' },
+    requires: { flag: 'path-county', notFlag: 'wrongful-toll-seen' },
     title: '县门口',
     text: '县门口有人卸货，有人等活，也有人托陌生人看一会儿东西。你站在人堆外，先看哪一行的价钱合适。',
     options: [
