@@ -63,6 +63,11 @@ export function matches(condition, state) {
     const expected = Array.isArray(condition.studyStage) ? condition.studyStage : [condition.studyStage]
     if (!expected.includes(stage)) return false
   }
+  if (condition.studyTrack) {
+    const track = state.character.study?.track ?? null
+    const expected = Array.isArray(condition.studyTrack) ? condition.studyTrack : [condition.studyTrack]
+    if (!expected.includes(track)) return false
+  }
   if (condition.minStudyTeacher != null && (state.character.study?.teacherTrust ?? 0) < condition.minStudyTeacher) return false
   if (condition.minStudyBooks != null && (state.character.study?.books ?? 0) < condition.minStudyBooks) return false
   if (condition.minSkill && Object.entries(condition.minSkill).some(([key, value]) => (state.character.skills?.[key] ?? 0) < value)) return false

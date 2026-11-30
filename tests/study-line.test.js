@@ -119,3 +119,68 @@ test('night reading can push learning past the old cap', () => {
   const studied = step(state, 'common-study', 'study')
   assert.equal(studied.character.stats.learning, 75)
 })
+
+test('the chosen track gates which exam subjects are offered', () => {
+  const state = teen(149, 20)
+  state.world.flags['path-study'] = true
+  state.character.study.stage = 'classics'
+  state.character.study.track = 'classic'
+  state.character.stats.learning = 80
+  state.character.stats.intellect = 50
+  state.household.resources.money = 8
+
+  let options = availableOptions(getEvent('common-exam-notice'), state).map(option => option.id)
+  assert.ok(options.includes('jinshi'))
+  assert.ok(options.includes('mingjing'))
+  assert.ok(!options.includes('mingfa'))
+  assert.ok(!options.includes('shu'))
+
+  const law = { ...state, character: { ...state.character, study: { ...state.character.study, track: 'law' } } }
+  options = availableOptions(getEvent('common-exam-notice'), law).map(option => option.id)
+  assert.ok(options.includes('mingfa'))
+  assert.ok(!options.includes('jinshi'))
+
+  const scribe = { ...state, character: { ...state.character, stats: { ...state.character.stats, intellect: 60 }, study: { ...state.character.study, track: 'scribe' } } }
+  options = availableOptions(getEvent('common-exam-notice'), scribe).map(option => option.id)
+  assert.ok(options.includes('shu'))
+  assert.ok(options.includes('suan'))
+  assert.ok(!options.includes('jinshi'))
+})
+
+test('a student can drop out of classics or leave before the prefectural exam', () => {
+  let state = teen(150, 16)
+  state.character.study.stage = 'school'
+  const dropped = step(state, 'study-classics', 'drop')
+  assert.equal(dropped.character.study.stage, 'dropped')
+  assert.equal(dropped.world.flags['study-dropout'], true)
+  assert.equal(dropped.scheduled.some(item => item.eventId === 'study-rival'), false)
+
+  let prep = teen(151, 18)
+  prep.world.flags['path-study'] = true
+  prep.character.study.stage = 'classics'
+  prep.character.study.teacherTrust = 5
+  const family = step(prep, 'study-prefectural-prep', 'family')
+  assert.equal(family.character.study.stage, 'dropped')
+  assert.equal(family.world.flags['study-family'], true)
+
+  const clerk = step(prep, 'study-prefectural-prep', 'quit-clerk')
+  assert.equal(clerk.character.study.stage, 'done')
+  assert.equal(clerk.world.flags['study-clerk'], true)
+})
+
+test('a friendly classmate opens a capital option, a rival does not', () => {
+  const state = teen(152, 20)
+  state.world.flags['exam-prefectural'] = true
+  state.world.flags['path-study'] = true
+  state.people.classmate = { id: 'classmate', name: '李砚', role: '同窗', known: true, trust: 60, facts: { friendly: true } }
+  let options = availableOptions(getEvent('study-capital'), state).map(option => option.id)
+  assert.ok(options.includes('classmate'))
+
+  const capital = step(state, 'study-capital', 'classmate')
+  assert.equal(capital.character.study.patron, 'classmate')
+  assert.ok(capital.scheduled.some(item => item.eventId === 'common-exam-capital'))
+
+  const rival = { ...state, people: { ...state.people, classmate: { ...state.people.classmate, trust: 35, facts: { rival: true } } } }
+  options = availableOptions(getEvent('study-capital'), rival).map(option => option.id)
+  assert.ok(!options.includes('classmate'))
+})
