@@ -63,6 +63,16 @@ test('rest recovers health when the body is worn down', () => {
   assert.equal(rested.character.health, 45)
 })
 
+test('owning an ox changes the sowing choices', () => {
+  const state = setAge(createGame({ seed: 14, year: 755, roleId: 'farmer' }), 20)
+  state.objects.ox = { id: 'ox', kind: 'ox', condition: 'bought', tags: ['farm'] }
+  assert.ok(availableOptions(getEvent('farmer-sow'), state).some(option => option.id === 'ox-plough'))
+  const sown = pick(state, 'farmer-sow', 'ox-plough')
+  assert.equal(sown.world.flags['field-tended'], true)
+  assert.equal(sown.household.resources.seed, 2)
+  assert.ok(sown.scheduled.some(item => item.eventId === 'farmer-irrigation'))
+})
+
 test('a potter can wedge, form, fire and deliver one batch', () => {
   let state = setAge(createGame({ seed: 21, year: 755, roleId: 'potter' }), 10)
   state = pick(state, 'potter-youth-clay', 'wheel')
@@ -83,6 +93,8 @@ test('a potter can wedge, form, fire and deliver one batch', () => {
   assert.equal(state.world.flags.greenware, false)
   assert.ok(state.scheduled.some(item => item.eventId === 'potter-order'))
 
+  state.world.flags['own-kiln'] = true
+  assert.ok(availableOptions(getEvent('potter-order'), state).some(option => option.id === 'sell-kiln'))
   state = pick(state, 'potter-order', 'sell')
   assert.equal(state.objects.kiln.condition, 'fired')
 })

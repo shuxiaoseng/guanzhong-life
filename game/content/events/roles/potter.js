@@ -86,6 +86,7 @@ export const potterEvents = [
     options: [
       { id: 'check-base', title: '先逐个试放，把底不平的器物留下', requires: { interest: '捏泥塑形' }, days: 2, outcome: '你还记得小时候那只一碰就倒的小碗。这回少交了两件，客商接过去的每一件都放得稳。', effects: [effect('resource', { key: 'money', delta: 2 }), effect('stat', { key: 'craft', delta: 2 }), effect('person', { id: 'merchant', value: { trust: 60 } }), effect('health', { delta: 1 }), effect('object', { id: 'kiln', value: { condition: 'fired' } })] },
       { id: 'sell', title: '先交付客商的订货', days: 1, outcome: '客商收下货，付了余款。', effects: [effect('resource', { key: 'money', delta: 4 }), effect('stat', { key: 'ties', delta: 1 }), effect('health', { delta: 1 }), effect('object', { id: 'kiln', value: { condition: 'fired' } })] },
+      { id: 'sell-kiln', title: '用自己的窑交货，价钱谈得硬些', requires: { flag: 'own-kiln' }, days: 1, outcome: '窑是你自己的，交货的时辰由你定。客商看过货，按你开的价付了钱。', effects: [effect('resource', { key: 'money', delta: 5 }), effect('stat', { key: 'ties', delta: 1 }), effect('health', { delta: 1 }), effect('object', { id: 'kiln', value: { condition: 'fired' } })] },
       { id: 'keep', title: '留几件给邻人，余下的再卖', days: 1, outcome: '邻人挑走两件，客商少拿了一点，却答应下回再来。', effects: [effect('resource', { key: 'money', delta: 2 }), effect('stat', { key: 'ties', delta: 3 }), effect('health', { delta: 1 }), effect('object', { id: 'kiln', value: { condition: 'fired' } })] },
     ],
   },
