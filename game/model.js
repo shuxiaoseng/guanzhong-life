@@ -42,6 +42,7 @@ export function createInitialState({
     character: {
       id: 'player', name: '无名', age: 0, birthYear: year, stage: 'infant', health: 70, energy: 100, reputation: 30,
       alive: true, death: null,
+      custody: 'free', custodyPlace: null, wanted: 0, record: [],
       stats: { learning: 20, craft: 0, ties: 50, force: 40, intellect: 40 },
       traits: [], interests: [], conditions: [], skills: {}, role: roleId, roleTags: [...roleTags],
       exam: { track: null, stage: 'none', attempts: 0, result: null },
@@ -97,6 +98,9 @@ export function validateState(state) {
   if (!state.clock || !Number.isInteger(state.clock.day)) errors.push('clock.day missing')
   if (!state.character || !state.character.stage) errors.push('character.stage missing')
   if (!Number.isInteger(state.character?.birthYear)) errors.push('character.birthYear missing')
+  if (typeof state.character?.custody !== 'string') errors.push('character.custody missing')
+  if (!Number.isInteger(state.character?.wanted)) errors.push('character.wanted missing')
+  if (!Array.isArray(state.character?.record)) errors.push('character.record must be an array')
   if (!state.household?.registration) errors.push('household.registration missing')
   if (!state.household?.legalStatus) errors.push('household.legalStatus missing')
   if (!Array.isArray(state.journal)) errors.push('journal must be an array')
@@ -119,6 +123,10 @@ export function migrateState(value) {
   state.character.energy ??= 100
   state.character.alive ??= true
   state.character.death ??= null
+  state.character.custody ??= 'free'
+  state.character.custodyPlace ??= null
+  state.character.wanted ??= 0
+  state.character.record ??= []
   if (legacyRoleIds[state.character.role]) state.character.role = legacyRoleIds[state.character.role]
   state.character.reputation ??= 30
   state.character.stats ??= {}

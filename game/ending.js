@@ -8,6 +8,8 @@ const conditionLabels = {
 }
 const objectLabels = { field: '田', kiln: '窑', ox: '牛' }
 const registrationLabels = { registered: '已登记', pending: '待附户', disputed: '有争' }
+const custodyLabels = { free: '自由身', prison: '在狱', escape: '逃亡', bandit: '亡命' }
+const recordLabels = { 'wrongful-conviction': '冤狱', banditry: '盗案', escape: '越狱' }
 const skillLabels = { farm: '农事', kiln: '窑火' }
 
 function legacyFor(state) {
@@ -51,6 +53,14 @@ export function lifeEnding(state) {
   const age = death.age ?? state.character.age
   const office = state.character.office ?? { status: 'none' }
   const officeFacts = office.status === 'none' ? [] : [['官职', (office.title ?? '在任') + (office.rank ? ` · ${office.rank}` : '')]]
+  const custody = state.character.custody ?? 'free'
+  const wanted = state.character.wanted ?? 0
+  const records = state.character.record ?? []
+  const statusFacts = [
+    custody === 'free' ? null : ['境况', (custodyLabels[custody] ?? custody) + (state.character.custodyPlace ? ` · ${state.character.custodyPlace}` : '')],
+    wanted > 0 ? ['通缉', `${wanted} 级`] : null,
+    records.length ? ['案底', records.map(id => recordLabels[id] ?? id).join('、')] : null,
+  ].filter(Boolean)
   const skillFacts = Object.entries(state.character.skills ?? {})
     .filter(([, value]) => value > 0)
     .map(([key, value]) => `${skillLabels[key] ?? key} ${value}`)
@@ -63,7 +73,7 @@ export function lifeEnding(state) {
       : []
 
   return {
-    title: death.reason === 'age' ? '寿终' : '伤病没有再起来',
+    title: death.reason === 'age' ? '寿终' : custody === 'prison' ? '狱中病故' : custody === 'bandit' ? '亡命途中' : '伤病没有再起来',
     text: death.reason === 'age'
       ? `你活到 ${age} 岁，在${death.place ?? state.world.place}合上了眼。${legacy}`
       : `伤病拖了这些日子，到 ${age} 岁这年终究没有再来。家里把该交代的事一件件交代完。${legacy}`,
@@ -75,6 +85,7 @@ export function lifeEnding(state) {
       ...tradeFacts,
       ['身份', `${state.household.legalStatus} · ${registrationLabels[state.household.registration.status] ?? state.household.registration.status}`],
       ...officeFacts,
+      ...statusFacts,
       ['名声', state.character.reputation],
       ['伴侣', partner],
       ['子女', children ? `${children} 个` : '无'],

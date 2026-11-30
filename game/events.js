@@ -25,6 +25,24 @@ export function matches(condition, state) {
   }
   if (condition.flag && !state.world.flags[condition.flag]) return false
   if (condition.notFlag && state.world.flags[condition.notFlag]) return false
+  if (condition.trait && !has(state.character.traits, condition.trait)) return false
+  if (condition.notTrait && has(state.character.traits, condition.notTrait)) return false
+  if (condition.record && !has(state.character.record, condition.record)) return false
+  if (condition.notRecord && has(state.character.record, condition.notRecord)) return false
+  if (condition.custody) {
+    const custody = state.character.custody ?? 'free'
+    const expected = Array.isArray(condition.custody) ? condition.custody : [condition.custody]
+    if (!expected.includes(custody)) return false
+  }
+  if (condition.notCustody) {
+    const custody = state.character.custody ?? 'free'
+    const excluded = Array.isArray(condition.notCustody) ? condition.notCustody : [condition.notCustody]
+    if (excluded.includes(custody)) return false
+  }
+  if (condition.minWanted != null && (state.character.wanted ?? 0) < condition.minWanted) return false
+  if (condition.maxWanted != null && (state.character.wanted ?? 0) > condition.maxWanted) return false
+  if (condition.minReputation != null && (state.character.reputation ?? 0) < condition.minReputation) return false
+  if (condition.maxReputation != null && (state.character.reputation ?? 0) > condition.maxReputation) return false
   if (condition.examStage && (state.character.exam?.stage ?? 'none') !== condition.examStage) return false
   if (condition.examTrack && (state.character.exam?.track ?? null) !== condition.examTrack) return false
   if (condition.officeStatus && (state.character.office?.status ?? 'none') !== condition.officeStatus) return false
@@ -95,6 +113,19 @@ export function applyEffects(source, effects = []) {
         break
       case 'reputation':
         state.character.reputation = clamp((state.character.reputation ?? 0) + Number(effect.delta ?? 0), 0, 100)
+        break
+      case 'custody':
+        state.character.custody = effect.value ?? 'free'
+        state.character.custodyPlace = effect.value && effect.value !== 'free' ? (effect.place ?? null) : null
+        break
+      case 'wanted': {
+        const current = state.character.wanted ?? 0
+        state.character.wanted = clamp(effect.value != null ? Number(effect.value) : current + Number(effect.delta ?? 1), 0, 5)
+        break
+      }
+      case 'record':
+        state.character.record ??= []
+        if (effect.id && !state.character.record.includes(effect.id)) state.character.record.push(effect.id)
         break
       case 'flag':
         state.world.flags[effect.key] = effect.value ?? true

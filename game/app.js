@@ -49,6 +49,8 @@ function writeEngine() {
 
 const seasonLabels = { spring: '春', summer: '夏', autumn: '秋', winter: '冬' }
 const registrationLabels = { registered: '已登记', pending: '待附户', disputed: '有争' }
+const custodyLabels = { free: '自由身', prison: '在狱', escape: '逃亡', bandit: '亡命' }
+const recordLabels = { 'wrongful-conviction': '冤狱', banditry: '盗案', escape: '越狱' }
 const objectKindLabels = { field: '田', kiln: '窑', ox: '牛', home: '屋' }
 const objectConditionLabels = {
   'in-hand': '在手', standing: '完好', sown: '已下种', tended: '已锄草', watered: '有水', ploughed: '已耕',
@@ -84,6 +86,14 @@ function engineView() {
   const skills = Object.entries(engineLife.character.skills ?? {})
     .filter(([, value]) => value > 0)
     .map(([key, value]) => (skillLabels[key] ?? key) + ' ' + value)
+  const custody = engineLife.character.custody ?? 'free'
+  const wanted = engineLife.character.wanted ?? 0
+  const records = engineLife.character.record ?? []
+  const statusParts = [
+    custody === 'free' ? '' : (custodyLabels[custody] ?? custody) + (engineLife.character.custodyPlace ? ' · ' + engineLife.character.custodyPlace : ''),
+    wanted > 0 ? '通缉 ' + wanted + ' 级' : '',
+    records.length ? '案底 ' + records.map(id => recordLabels[id] ?? id).join('、') : '',
+  ].filter(Boolean)
   const people = relationshipRoster(engineLife).map(person =>
     '<li><b>' + html(person.name || person.id) + '</b><span>' + (person.trust ?? 0) + ' · ' + html(person.facts?.helped ? '帮过忙' : person.facts?.suspected ? '起过疑' : '认识') + '</span></li>').join('')
   const objects = Object.values(engineLife.objects).filter(object => object.id !== 'home').map(object =>
@@ -121,6 +131,7 @@ function engineView() {
     (engineLife.character.interests?.length ? '<p>兴趣 · ' + html(engineLife.character.interests.join('、')) + '</p>' : '') +
     (engineLife.character.conditions?.length ? '<p>身体近况 · ' + html(engineLife.character.conditions.join('、')) + '</p>' : '') +
     (skills.length ? '<p>本事 · ' + html(skills.join('、')) + '</p>' : '') +
+    (statusParts.length ? '<p>境况 · ' + html(statusParts.join(' · ')) + '</p>' : '') +
     '<div class="stats">' + stats + '</div></section><section class="side-card"><div class="side-heading"><h2>人缘</h2><span>' + engineLife.character.stats.ties + '</span></div><ul class="relations">' + (people || '<li><span>还没有真正来往的人。</span></li>') + '</ul>' +
     '<div class="relations"><h3>物件</h3><ul>' + (objects || '<li><span>暂无</span></li>') + '</ul></div>' +
     '<div class="relations"><h3>世道</h3><ul>' + (publicEvents || '<li><span>暂无大事</span></li>') + '</ul></div>' + '<div class="relations"><h3>近事</h3><ul>' + (recentJournal || '<li><span>还没有记下抉择。</span></li>') + '</ul></div>' + '<div class="relations"><h3>欠约</h3><ul>' + (debts || '<li><span>暂无</span></li>') + '</ul></div>' +

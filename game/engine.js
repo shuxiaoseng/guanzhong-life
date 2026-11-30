@@ -36,7 +36,16 @@ export function checkDeath(state) {
   return state
 }
 
-function eventAllowed(event, state, profile) {  if (!event || !Array.isArray(event.options) || !event.options.length) return false
+function custodyAllows(event, state) {
+  const custody = state.character?.custody ?? 'free'
+  if (event.custody == null) return custody === 'free'
+  const allowed = Array.isArray(event.custody) ? event.custody : [event.custody]
+  return allowed.includes(custody)
+}
+
+function eventAllowed(event, state, profile) {
+  if (!event || !Array.isArray(event.options) || !event.options.length) return false
+  if (!custodyAllows(event, state)) return false
   if (event.stages && !event.stages.includes(state.character.stage)) return false
   if (event.seasons && !event.seasons.includes(state.world.season)) return false
   if (event.places && !event.places.includes(state.world.place)) return false
@@ -91,7 +100,8 @@ export function currentEvent(state, content) {
   if (state.character?.alive === false) return null
   if (!state.pending) return null
   const event = (content?.library ?? content ?? { events }).events?.find(item => item.id === state.pending.eventId) ?? getEvent(state.pending.eventId)
-  return event ? resolveEvent(event, state) : null
+  if (!event || !custodyAllows(event, state)) return null
+  return resolveEvent(event, state)
 }
 
 export function openNextEvent(state, content) {
@@ -112,7 +122,7 @@ export function choose(state, eventId, optionId, content) {
   if (state.character?.alive === false) return null
   if (!state.pending || state.pending.eventId !== eventId) return null
   const event = (content?.library ?? content ?? { events }).events?.find(item => item.id === eventId) ?? getEvent(eventId)
-  if (!event) return null
+  if (!event || !custodyAllows(event, state)) return null
   const option = availableOptions(event, state).find(item => item.id === optionId)
   if (!option) return null
   let next = applyEffects(state, option.effects ?? [])
