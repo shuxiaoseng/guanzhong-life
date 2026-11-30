@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { checkDeath, choose, createGame, eligibleEvents } from '../game/engine.js'
+import { advance, checkDeath, choose, createGame, eligibleEvents, openNextEvent } from '../game/engine.js'
 import { availableOptions } from '../game/events.js'
 import { getEvent } from '../game/content/index.js'
 import { setAge } from '../game/model.js'
@@ -17,6 +17,24 @@ test('a framed commoner can be jailed without damaging any official property', (
   assert.equal(state.world.flags.framed, true)
   assert.deepEqual(state.character.record, [])
   assert.equal(state.character.health, 68)
+})
+
+test('the market errand is an opt-in entry to the official-property case', () => {
+  let state = adult(69)
+  assert.ok(availableOptions(getEvent('common-market-day'), state).some(option => option.id === 'county-errand'))
+  state = step(state, 'common-market-day', 'county-errand')
+  assert.ok(state.scheduled.some(item => item.eventId === 'common-official-property'))
+  state = advance(state, 1)
+  state = openNextEvent(state)
+  assert.equal(state.pending.eventId, 'common-official-property')
+
+  let watched = adult(68)
+  assert.ok(availableOptions(getEvent('common-market-day'), watched).some(option => option.id === 'watch-goods'))
+  watched = step(watched, 'common-market-day', 'watch-goods')
+  assert.ok(watched.scheduled.some(item => item.eventId === 'common-false-accusation'))
+  watched = advance(watched, 1)
+  watched = openNextEvent(watched)
+  assert.equal(watched.pending.eventId, 'common-false-accusation')
 })
 
 test('the official-property case is available to a free adult in Guanzhong', () => {

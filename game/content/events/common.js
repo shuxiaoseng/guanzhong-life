@@ -26,6 +26,8 @@ export const commonEvents = [
         effects: [effect('resource', { key: 'money', delta: 1 }), effect('stat', { key: 'learning', delta: 1 })] },
       { id: 'go', title: '去集市守一天', days: 1, outcome: '你守到收市，换来一点现钱，也听见了几桩行情。', effects: [effect('resource', { key: 'money', delta: 2 }), effect('health', { delta: -1 })] },
       { id: 'stay', title: '留在家做手上的活', days: 1, outcome: '你没有去集上，家里的活做得更从容。', effects: [effect('resource', { key: 'food', delta: 1 })] },
+      { id: 'watch-goods', title: '替一个面生的客人看一会儿行李', requires: { ageMin: 18, notFlag: 'official-case', place: '关中' }, days: 1, outcome: '客人说去去就回。你把行李挪到脚边，等到日头偏西，他才带着里正回来。', effects: [effect('flag', { key: 'official-case' }), effect('flag', { key: 'framed' }), effect('schedule', { eventId: 'common-false-accusation', inDays: 1, reason: '失主带里正上门' })] },
+      { id: 'county-errand', title: '替人往县里送一趟货', requires: { ageMin: 18, notFlag: 'official-case', place: '关中' }, days: 2, outcome: '你把货送到县里的铺子，回程时天已经擦黑。县门口还站着几个差役。', effects: [effect('resource', { key: 'money', delta: 1 }), effect('schedule', { eventId: 'common-official-property', inDays: 1, reason: '县里遇上差役' })] },
       { id: 'sell-craft', title: '把自家做的器物摆出来', requires: { roleTags: ['potter'], law: { action: 'market', result: 'allowed' } }, days: 1, outcome: '有人挑走两件器物，先付了一部分钱。', effects: [effect('resource', { key: 'money', delta: 3 }), effect('stat', { key: 'ties', delta: 1 })] },
     ],
   },

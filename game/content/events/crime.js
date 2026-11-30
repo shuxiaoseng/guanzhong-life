@@ -42,11 +42,11 @@ export const crimeEvents = [
   {
     id: 'common-false-accusation',
     basis: 'fiction',
-    historyNote: '栽赃、搜屋与失主告讼为游戏虚构；唐代告讼、搜查与断狱程序需另核，本事件只提供一条“被冤枉”的入口。',
-    stages: ['young', 'middle'], places: ['关中'], priority: 27, weight: 4, maxPerLife: 1,
-    requires: { ageMin: 18, notFlag: 'official-case' },
+    historyNote: '栽赃、行李纠纷与失主告讼为游戏虚构；唐代告讼、搜查与断狱程序需另核，本事件只提供一条“被冤枉”的入口。',
+    common: false, priority: 100, maxPerLife: 1, stages: ['young', 'middle', 'elder'],
+    requires: { flag: 'official-case' },
     title: '一只不属于你的钱袋',
-    text: '里正带人搜屋，从柴堆下翻出一只钱袋。失主说那是他丢的，你说不清它怎么会在这里。',
+    text: '你替一个面生的客人看了半日行李。傍晚他带着里正找上门，说袋里的钱少了。里正把手伸向你的行李。',
     options: [
       { id: 'explain', title: '跟他们去县里，把经过说清楚', days: 1, outcome: '你被带到县里。失主咬定是你拿的，里正说，先听官人怎么问。', effects: [effect('flag', { key: 'official-case' }), effect('flag', { key: 'framed' }), effect('schedule', { eventId: 'common-magistrate-hearing', inDays: 2, reason: '县里问话' })] },
       { id: 'pay', title: '赔钱了事，不想把事闹大', requires: { minResource: { money: 3 } }, days: 2, outcome: '你赔了钱，失主收了，里正不再追问。钱袋的事没有人再提。', effects: [effect('resource', { key: 'money', delta: -3 }), effect('flag', { key: 'official-case' }), effect('flag', { key: 'official-property-settled' }), effect('reputation', { delta: -1 })] },
