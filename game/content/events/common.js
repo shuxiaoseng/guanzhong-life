@@ -377,7 +377,7 @@ export const commonEvents = [
     title: '中举之后，等一个缺', text: '榜帖在手，官缺还没有下来。眼下可以继续读书，也可以教书、做幕职，或者去吏部问一问。',
     options: [
       { id: 'study', title: '继续读书，等下一次机会', days: 2, outcome: '你把榜帖收好，继续读经史和策论。', effects: [effect('stat', { key: 'learning', delta: 3 })] },
-      { id: 'teach', title: '先教书或接文书活，养住家计', days: 2, outcome: '你在乡里教几个学生，也替人写文书。', effects: [effect('resource', { key: 'money', delta: 2 }), effect('stat', { key: 'ties', delta: 2 }), effect('role', { id: '塾师', tags: ['learning', 'service'] })] },
+      { id: 'teach', title: '先教书或接文书活，养住家计', days: 2, outcome: '你在乡里教几个学生，也替人写文书。', effects: [effect('resource', { key: 'money', delta: 2 }), effect('stat', { key: 'ties', delta: 2 }), effect('role', { id: 'teacher', tags: ['learning', 'service'] })] },
       { id: 'seek', title: '去吏部递状，问一个缺', days: 3, outcome: '你把榜帖和家状递上去，吏部的人让你回去等消息。', effects: [effect('flag', { key: 'office-seeking' }), effect('stat', { key: 'learning', delta: 1 })] },
     ],
   },
@@ -389,7 +389,7 @@ export const commonEvents = [
     historyNote: '吏部选授为制度背景；具体官缺、品秩和入官情节为游戏推演。',
     title: '吏部传你去注拟', text: '吏部传话，说有一个低阶文官的缺，问你愿不愿意去。去了要守选、听差，也可能外放。',
     options: [
-      { id: 'take', title: '接下这个缺，先入官场', days: 3, outcome: '你领了告身，成了低阶文官。往后要按官场的规矩过日子。', effects: [effect('role', { id: '低阶文官', tags: ['learning', 'official'] }), effect('flag', { key: 'office-entry' }), effect('office', { value: { status: 'serving', title: '县尉', rank: '从九品下', grade: 9, since: 0 } }), effect('reputation', { delta: 3 }), effect('stat', { key: 'ties', delta: 2 }), effect('schedule', { eventId: 'official-evaluation', inDays: 360, reason: '岁终考课' })] },
+      { id: 'take', title: '接下这个缺，先入官场', days: 3, outcome: '你领了告身，成了低阶文官。往后要按官场的规矩过日子。', effects: [effect('role', { id: 'official', tags: ['learning', 'official'] }), effect('flag', { key: 'office-entry' }), effect('office', { value: { status: 'serving', title: '县尉', rank: '从九品下', grade: 9, since: 0 } }), effect('reputation', { delta: 3 }), effect('stat', { key: 'ties', delta: 2 }), effect('schedule', { eventId: 'official-evaluation', inDays: 360, reason: '岁终考课' })] },
       { id: 'wait', title: '再等一任更好的缺', days: 2, outcome: '你没有接这个缺，继续等下一轮。', effects: [effect('stat', { key: 'learning', delta: 2 })] },
     ],
   },

@@ -55,7 +55,7 @@ function engineDate(state) {
 
 function engineView() {
   if (!engineLife) {
-    const homes = Object.values(roleProfiles).map(profile =>
+    const homes = Object.values(roleProfiles).filter(profile => profile.startable).map(profile =>
       '<button type="button" class="action" data-engine-start="' + html(profile.id) + '">' + html(profile.label) + '</button>').join('')
     return '<section class="paper engine-start"><h1>你生在哪户人家？</h1>' +
       '<label>起点 <select id="engine-origin"><option value="739">739 年出生 · 到 755 年满十六岁</option>' +

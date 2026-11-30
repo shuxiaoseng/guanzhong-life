@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { events } from '../game/content/index.js'
+import { events, roleProfile, roleProfiles } from '../game/content/index.js'
 import { advance, choose, createGame, eligibleEvents, openNextEvent } from '../game/engine.js'
 import { availableOptions } from '../game/events.js'
 import { setAge } from '../game/model.js'
@@ -115,7 +115,7 @@ test('after passing, waiting and office entry become a separate life stage', () 
   assert.equal(waiting.world.flags['office-seeking'], true)
   const office = choose(pending(waiting, 'common-office-entry'), 'common-office-entry', 'take')
   assert.equal(office.world.flags['office-entry'], true)
-  assert.equal(office.character.role, '低阶文官')
+  assert.equal(office.character.role, 'official')
 })
 
 test('mourning pauses the exam and ends with a separate recovery event', () => {
@@ -173,6 +173,17 @@ test('an official serves, is evaluated, and may be promoted after three years of
   const transfer = choose(pending(office, 'official-transfer'), 'official-transfer', 'promote')
   assert.equal(transfer.character.office.title, '县丞')
   assert.equal(transfer.character.office.evaluations, 0)
+})
+
+test('a graduate can take the teacher identity without losing the common events', () => {
+  const state = adult()
+  state.character.exam = { track: 'jinshi', stage: 'passed', attempts: 1, result: 'pass' }
+  const taught = choose(pending(state, 'common-exam-waiting'), 'common-exam-waiting', 'teach')
+  assert.equal(taught.character.role, 'teacher')
+  assert.equal(roleProfile('teacher').label, '塾师')
+  assert.ok(eligibleEvents(taught).length > 0)
+  assert.equal(roleProfiles.farmer.startable, true)
+  assert.equal(roleProfiles.teacher.startable, undefined)
 })
 
 test('an official who loses a parent leaves office and later returns', () => {
