@@ -1,0 +1,64 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { choose, createGame, eligibleEvents, openNextEvent } from '../game/engine.js'
+import { getEvent } from '../game/content/index.js'
+import { setAge } from '../game/model.js'
+
+const adult = (seed = 161) => setAge(createGame({ seed, year: 755, roleId: 'farmer' }), 20)
+const pending = (state, eventId) => ({ ...state, pending: { eventId, openedDay: state.clock.day } })
+const step = (state, eventId, optionId) => choose(pending(state, eventId), eventId, optionId)
+
+test('the market entry moves the character from home to market', () => {
+  const state = adult(161)
+  assert.ok(eligibleEvents(state).some(item => item.event.id === 'common-go-market'))
+  const market = step(state, 'common-go-market', 'go')
+  assert.equal(market.world.location, 'market')
+  assert.ok(!eligibleEvents(market).some(item => item.event.id === 'common-go-market'))
+  assert.ok(eligibleEvents(market).some(item => item.event.id === 'common-market-day'))
+  const opened = openNextEvent(market)
+  assert.equal(opened.pending.eventId, 'common-market-day')
+})
+
+test('market-day can return home or go through the county gate placeholder', () => {
+  let state = adult(162)
+  state.world.location = 'market'
+  const home = step(state, 'common-market-day', 'home-exit')
+  assert.equal(home.world.location, 'home')
+
+  const county = step(state, 'common-market-day', 'county-exit')
+  assert.equal(county.world.location, 'county-gate')
+  const gate = openNextEvent(county)
+  assert.equal(gate.pending.eventId, 'market-county-gate')
+  const back = step(gate, 'market-county-gate', 'home')
+  assert.equal(back.world.location, 'home')
+})
+
+test('record and money change which market scene is available', () => {
+  const state = adult(163)
+  state.world.location = 'market'
+  const ids = eligibleEvents(state).map(item => item.event.id)
+  assert.ok(ids.includes('common-market-day'))
+  assert.ok(!ids.includes('common-record-bad-deal'))
+
+  const marked = { ...state, character: { ...state.character, record: ['wrongful-conviction'] } }
+  assert.ok(eligibleEvents(marked).some(item => item.event.id === 'common-record-bad-deal'))
+
+  const funded = { ...state, household: { ...state.household, resources: { ...state.household.resources, money: 7 } } }
+  assert.ok(eligibleEvents(funded).some(item => item.event.id === 'common-market-contract'))
+})
+
+test('the rain scene is a market fallback that can send the player home', () => {
+  const state = adult(164)
+  state.world.location = 'market'
+  assert.ok(eligibleEvents(state).some(item => item.event.id === 'market-rain'))
+  const home = step(state, 'market-rain', 'home')
+  assert.equal(home.world.location, 'home')
+})
+
+test('market-only events do not appear at home', () => {
+  const state = adult(165)
+  const ids = eligibleEvents(state).map(item => item.event.id)
+  assert.ok(!ids.includes('common-market-day'))
+  assert.ok(!ids.includes('common-official-property'))
+  assert.ok(!ids.includes('market-rain'))
+})

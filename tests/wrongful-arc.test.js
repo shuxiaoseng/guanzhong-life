@@ -29,11 +29,13 @@ test('speaking up earns a witness but makes 王五 hostile', () => {
 })
 
 test('walking away closes the thick arc and leaves the thin event available', () => {
-  const state = step(adult(123), 'wrongful-market-toll', 'leave')
-  assert.equal(state.world.flags['wrongful-toll-missed'], true)
-  assert.equal(state.scheduled.some(item => item.eventId === 'wrongful-warehouse-favor'), false)
-  assert.ok(!availableOptions(getEvent('common-market-day'), state).some(option => option.id === 'stay-toll'))
-  assert.ok(eligibleEvents(state).some(item => item.event.id === 'common-official-property'))
+  const state = adult(123)
+  state.world.location = 'market'
+  const left = step(state, 'wrongful-market-toll', 'leave')
+  assert.equal(left.world.flags['wrongful-toll-missed'], true)
+  assert.equal(left.scheduled.some(item => item.eventId === 'wrongful-warehouse-favor'), false)
+  assert.ok(!availableOptions(getEvent('common-market-day'), left).some(option => option.id === 'stay-toll'))
+  assert.ok(eligibleEvents(left).some(item => item.event.id === 'common-official-property'))
 })
 
 test('the warehouse favor creates a receipt and a date line', () => {
@@ -116,6 +118,7 @@ test('the thick arc hides the thin official-property entries', () => {
 
 test('the five acts can be reached through the real schedule', () => {
   let state = adult(131)
+  state.world.location = 'market'
   state = step(state, 'common-market-day', 'stay-toll')
   state = openNextEvent(state)
   assert.equal(state.pending.eventId, 'wrongful-market-toll')

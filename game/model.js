@@ -56,7 +56,7 @@ export function createInitialState({
       partnerId: null, children: [],
       resources: { money: 4, food: 5, seed: 3, debt: 0 },
     },
-    world: { place, year, season: seasonForMonth(month), flags: {}, public: [], events: [] },
+    world: { place, year, season: seasonForMonth(month), location: 'home', flags: {}, public: [], events: [] },
     people: {
       father: { id: 'father', name: '父亲', role: 'farmer', trust: 60, known: true, needs: [], facts: {} },
       mother: { id: 'mother', name: '母亲', role: 'weaver', trust: 60, known: true, needs: [], facts: {} },
@@ -139,6 +139,7 @@ export function migrateState(value) {
   state.household.partnerId ??= null
   state.household.children ??= []
   state.world ??= {}
+  state.world.location ??= 'home'
   state.world.public ??= []
   return state
 }

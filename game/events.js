@@ -15,6 +15,11 @@ export function matches(condition, state) {
   if (condition.roleTags && !condition.roleTags.some(tag => state.character.roleTags?.includes(tag))) return false
   if (condition.roles && !has(condition.roles, state.character.role)) return false
   if (condition.place && condition.place !== state.world.place) return false
+  if (condition.location) {
+    const location = state.world.location ?? 'home'
+    const expected = Array.isArray(condition.location) ? condition.location : [condition.location]
+    if (!expected.includes(location)) return false
+  }
   if (condition.season && !has(condition.season, state.world.season)) return false
   if (condition.legalStatus && condition.legalStatus !== state.household.legalStatus) return false
   if (condition.registrationStatus && condition.registrationStatus !== state.household.registration.status) return false
@@ -154,6 +159,9 @@ export function applyEffects(source, effects = []) {
         break
       case 'exam':
         state.character.exam = { ...(state.character.exam ?? {}), ...effect.value }
+        break
+      case 'location':
+        state.world.location = effect.value ?? 'home'
         break
       case 'study':
         state.character.study = { ...(state.character.study ?? {}), ...(effect.value ?? {}) }

@@ -46,6 +46,11 @@ function custodyAllows(event, state) {
 function eventAllowed(event, state, profile) {
   if (!event || !Array.isArray(event.options) || !event.options.length) return false
   if (!custodyAllows(event, state)) return false
+  if (event.location) {
+    const location = state.world.location ?? 'home'
+    const allowed = Array.isArray(event.location) ? event.location : [event.location]
+    if (!allowed.includes(location)) return false
+  }
   if (event.stages && !event.stages.includes(state.character.stage)) return false
   if (event.seasons && !event.seasons.includes(state.world.season)) return false
   if (event.places && !event.places.includes(state.world.place)) return false

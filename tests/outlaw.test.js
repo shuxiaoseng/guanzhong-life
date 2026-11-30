@@ -21,6 +21,7 @@ test('a framed commoner can be jailed without damaging any official property', (
 
 test('the market errand is an opt-in entry to the official-property case', () => {
   let state = adult(69)
+  state.world.location = 'market'
   assert.ok(availableOptions(getEvent('common-market-day'), state).some(option => option.id === 'county-errand'))
   state = step(state, 'common-market-day', 'county-errand')
   assert.ok(state.scheduled.some(item => item.eventId === 'common-official-property'))
@@ -29,6 +30,7 @@ test('the market errand is an opt-in entry to the official-property case', () =>
   assert.equal(state.pending.eventId, 'common-official-property')
 
   let watched = adult(68)
+  watched.world.location = 'market'
   assert.ok(availableOptions(getEvent('common-market-day'), watched).some(option => option.id === 'watch-goods'))
   watched = step(watched, 'common-market-day', 'watch-goods')
   assert.ok(watched.scheduled.some(item => item.eventId === 'common-false-accusation'))
@@ -39,6 +41,7 @@ test('the market errand is an opt-in entry to the official-property case', () =>
 
 test('the official-property case is available to a free adult in Guanzhong', () => {
   const state = adult(70)
+  state.world.location = 'market'
   assert.ok(eligibleEvents(state).some(item => item.event.id === 'common-official-property'))
 })
 
