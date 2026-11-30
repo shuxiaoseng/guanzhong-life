@@ -7,6 +7,7 @@ const conditionLabels = {
   firing: '烧过', covered: '已遮盖',
 }
 const objectLabels = { field: '田', kiln: '窑', ox: '牛' }
+const registrationLabels = { registered: '已登记', pending: '待附户', disputed: '有争' }
 
 // 终局只读已经落下的状态：不再新增事件，也不改写前面的选择。
 export function lifeEnding(state) {
@@ -29,6 +30,8 @@ export function lifeEnding(state) {
   const publicEvents = (state.world.public ?? []).map(item => item.title)
   const choices = state.journal.filter(entry => entry.eventId !== 'life-end').length
   const age = death.age ?? state.character.age
+  const office = state.character.office ?? { status: 'none' }
+  const officeFacts = office.status === 'none' ? [] : [['官职', (office.title ?? '在任') + (office.rank ? ` · ${office.rank}` : '')]]
 
   return {
     title: death.reason === 'age' ? '寿终' : '伤病没有再起来',
@@ -40,7 +43,8 @@ export function lifeEnding(state) {
       ['卒年', `公元 ${death.year ?? state.clock.year} 年 · ${seasonLabels[death.season] ?? '冬'}`],
       ['卒地', death.place ?? state.world.place],
       ['营生', profile?.label ?? state.character.role],
-      ['身份', `${state.household.legalStatus} · ${state.household.registration.status}`],
+      ['身份', `${state.household.legalStatus} · ${registrationLabels[state.household.registration.status] ?? state.household.registration.status}`],
+      ...officeFacts,
       ['名声', state.character.reputation],
       ['伴侣', partner],
       ['子女', children ? `${children} 个` : '无'],

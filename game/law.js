@@ -44,8 +44,8 @@ export function lawAction(state, action, context = {}) {
       return result(state, 'pending', { source: source.marriage178, reason: '纳妾与放良、生子等事实未定，不能默认' })
     }
     if (allowedMarriagePairs.has(key)) {
-      const sourceRule = [legalStatus, withStatus].includes('太常音声人') ? source.marriage192 : source.marriage192
-      return result(state, 'allowed', { source: sourceRule, reason: '同色婚/婚同百姓' })
+      // 同色为婚、太常音声人婚同百姓；良贱为婚的禁条不适用于这些组合。
+      return result(state, 'allowed', { source: source.marriage192, reason: '同色婚/婚同百姓' })
     }
     if (prohibitedMarriagePairs.has(key)) {
       return result(state, 'prohibited', { source: source.marriage192, reason: '良贱为婚有禁，须离正' })
