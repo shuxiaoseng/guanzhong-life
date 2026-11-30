@@ -15,6 +15,14 @@ const skillLabels = { farm: '农事', kiln: '窑火' }
 function legacyFor(state) {
   const flags = state.world.flags ?? {}
   const skills = state.character.skills ?? {}
+  const records = state.character.record ?? []
+  if (state.character.custody === 'bandit' || state.character.custody === 'escape') {
+    return '山寨与逃亡路上没有田契，只有分给同伙的旧账和一条回不去的路。'
+  }
+  if (state.character.custody === 'prison') return '狱中没有田契，只有一页没写完的供词。'
+  if (records.includes('banditry')) return '案底里记着盗案，田和窑都换不回从前。'
+  if (records.includes('wrongful-conviction')) return '案底跟着你，后来的人只记得你走过的弯路。'
+  if (records.includes('escape')) return '案底里记着越狱，走到哪里都要先看城门。'
   if (state.character.role === 'farmer') {
     if (flags['farmer-master']) return '把辨种、看水、养地的办法传给了后辈。'
     if (flags['farmer-handover']) return '田界、旧账和邻里的往来交给了孩子。'
