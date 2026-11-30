@@ -58,6 +58,7 @@ game/
 
 - `age`、`birthYear`、`stage`（幼年/孩童/少年/青年/中年/老年）
 - `health`、`energy`、`alive`、`death`（伤病或寿终后进入只读终局）
+- `custody`、`custodyPlace`（自由/在狱/逃亡/亡命）、`wanted`（通缉等级）、`record`（案底）
 - `stats.learning`、`stats.craft`、`stats.ties`、`stats.force`、`stats.intellect`
 - `reputation`
 - `traits`、`skills`
@@ -104,11 +105,11 @@ game/
 
 条件支持：
 
-`all`、`any`、`not`、`stage`、`roleTags`、`roles`、`place`、`season`、`legalStatus`、`registrationStatus`、`flag`、`notFlag`、`ageMin/Max`、`minHealth/maxHealth`、`minResource`、`maxResource`、`minStat`、`maxStat`、`minSkill/maxSkill`、`object`、`relation`、`obligation`、`law`。
+`all`、`any`、`not`、`stage`、`roleTags`、`roles`、`place`、`season`、`legalStatus`、`registrationStatus`、`flag`、`notFlag`、`trait`、`notTrait`、`record`、`notRecord`、`custody`、`notCustody`、`minWanted`、`maxWanted`、`minReputation`、`maxReputation`、`ageMin/Max`、`minHealth/maxHealth`、`minResource`、`maxResource`、`minStat`、`maxStat`、`minSkill/maxSkill`、`object`、`relation`、`obligation`、`law`。
 
 效果支持：
 
-`resource`、`stat`、`skill`、`health`、`reputation`、`flag`、`legalStatus`、`registration`、`role`、`object`、`person`、`obligation`、`schedule`、`trait`、`place`。
+`resource`、`stat`、`skill`、`health`、`reputation`、`custody`、`wanted`、`record`、`flag`、`legalStatus`、`registration`、`role`、`object`、`person`、`obligation`、`schedule`、`trait`、`place`。
 
 ## 唐律能力
 
@@ -181,12 +182,13 @@ requires: {
 - 唐律：婚配、应举、过所、市券按 `allowed/prohibited/pending` 过滤；私奴婢有放良、待附户、补登记流程。
 - 科举：进士、明经、明法、书、算五科可选（秀才贞观后已绝，不设应举）；州县试与省试两段；及第后有等待、入官、丁忧停仕；
 - 官场：入官后按年考课（上/中/下考，功过折分、考后清零），累计考第后可以迁转；另有俸禄、丁忧与起复；
-- 终局：康健归零或活到七十岁结束一生，显示享年、营生、家业、未了欠约、亲历大事，以及农事/窑业的本事和传下的东西。
+- 终局：康健归零或活到七十岁结束一生，显示享年、营生、家业、未了欠约、亲历大事，以及农事/窑业的本事和传下的东西；在狱、逃亡、亡命会另记境况、通缉和案底。
 
 ## 当前限制
 
 - 新引擎已有基础试玩页 `#engine`，内容仍在扩充；
 - 新引擎的终局只做结算清单，还没有旧线那样的长篇结局文字；
+- 在狱/逃亡/亡命目前只做了状态、过滤和终局展示，**还没有冤狱、官物、绿林的具体事件内容**；
 - 公共事件已有范阳起兵、两税法、泾原兵变、蝗灾、关辅大旱、江淮河朔水灾与赈抚等示例；
 - 婚配、应举、过所已有示例剧情，但还不是完整制度模拟；
 - 尚无可视化内容编辑器；
@@ -196,6 +198,7 @@ requires: {
 
 - [状态模型与事件模板](docs/状态模型与事件模板.md)
 - [职业线：农户与陶工](docs/职业线-农户与陶工.md)
+- [人生岔路与案底](docs/人生岔路与案底.md)
 - [唐代出身职业与婚配组合](docs/唐代史料与律法/唐代出身职业与婚配组合.md)
 - [唐代户籍制度与出生附籍](docs/唐代史料与律法/唐代户籍制度与出生附籍.md)
 
