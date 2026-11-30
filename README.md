@@ -110,11 +110,11 @@ game/
 
 条件支持：
 
-`all`、`any`、`not`、`stage`、`roleTags`、`roles`、`place`、`season`、`legalStatus`、`registrationStatus`、`flag`、`notFlag`、`trait`、`notTrait`、`record`、`notRecord`、`custody`、`notCustody`、`hasRecord`、`minWanted`、`maxWanted`、`minReputation`、`maxReputation`、`ageMin/Max`、`minHealth/maxHealth`、`minResource`、`maxResource`、`minStat`、`maxStat`、`minSkill/maxSkill`、`object`、`relation`、`obligation`、`law`。
+`all`、`any`、`not`、`stage`、`roleTags`、`roles`、`place`、`season`、`legalStatus`、`registrationStatus`、`flag`、`notFlag`、`trait`、`notTrait`、`record`、`notRecord`、`custody`、`notCustody`、`hasRecord`、`studyStage`、`studyTrack`、`minStudyTeacher`、`minStudyBooks`、`minWanted`、`maxWanted`、`minReputation`、`maxReputation`、`ageMin/Max`、`minHealth/maxHealth`、`minResource`、`maxResource`、`minStat`、`maxStat`、`minSkill/maxSkill`、`object`、`relation`、`obligation`、`law`。
 
 效果支持：
 
-`resource`、`stat`、`skill`、`health`、`reputation`、`custody`、`wanted`、`record`、`flag`、`legalStatus`、`registration`、`role`、`object`、`person`、`obligation`、`schedule`、`trait`、`place`。
+`resource`、`stat`、`skill`、`health`、`reputation`、`study`、`custody`、`wanted`、`record`、`flag`、`legalStatus`、`registration`、`role`、`object`、`person`、`obligation`、`schedule`、`trait`、`place`。
 
 ## 唐律能力
 
@@ -184,7 +184,7 @@ requires: {
 - 农户：少年学农、选种、春播（粟/豆）、锄草追肥、渠水、秋收、入仓、卖粮、借牛、秋税、田租、春荒、冬闲、晚年传田；
 - 陶工：少年学艺、练泥、制坯（碗盏/缸瓮/砖瓦）、装窑烧火、出窑交货、长期客商、修窑/建窑、燃料、学徒、晚年传火；
 - 人生岔路：14 岁后一次选择——去私塾、去县里找门路、留在本行；读书进入私塾事件，去县里可选择送货/看行李/短工；
-- 读书线：窗外听书→借书抄书→入塾→选经→文会→州县试准备→州县试→赴省试→省试→落第/入官；
+- 读书线：窗外听书→借书抄书→入塾→选经→文会→州县试准备→州县试→赴省试→省试→落第/入官；选经会限制可考科目，中途可退学/去铺子，李砚关系影响赴京。
 - 冤案厚版：集市收摊钱→货栈托付→漆匣碎了→县里问话（货单/证人/两者并用）→清白出县门；前两幕决定第三幕有没有凭据；
 - 冤狱/绿林薄版：集市日可替人往县里送货、替客人看行李，或被栽赃/碰坏官物→县里问话→收监→提堂（认罪/受拷/证人/行贿/越狱）→取保或遇赦→出狱→投山寨→下山劫掠→招安/自首/转移；
 - 案底日常：背后议论、商人把最差的货推给你、雇工被拒，也有老邻人/老主顾仍肯作保；
