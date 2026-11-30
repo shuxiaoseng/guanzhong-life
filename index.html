@@ -1,14 +1,28 @@
 <!doctype html>
 <html lang="zh-CN">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#f6eddf" />
-    <link rel="icon" href="/art/seal.svg" type="image/svg+xml" />
-    <title>重生之我在古代当皇帝</title>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
-  </body>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f5f1e7">
+  <title>关中一生</title>
+  <link rel="preload" as="image" href="./assets/guanzhong.jpg">
+  <link rel="stylesheet" href="./game/style.css">
+  <script type="module" src="./game/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="top-inner">
+      <a href="#life" class="brand" aria-label="关中一生，返回人生"><span class="seal" aria-hidden="true">田</span><span>关中一生<span class="brand-caption">唐代人生</span></span></a>
+      <nav aria-label="主导航">
+        <a href="#life" data-tab="life">人生</a>
+        <a href="#engine" data-tab="engine">新人生</a>
+        <a href="#journal" data-tab="journal">手记</a>
+        <a href="#sources" data-tab="sources">史料</a>
+      </nav>
+    </div>
+  </header>
+  <main id="app"></main>
+  <footer class="footer"><span>关中一生</span><span>大唐 · 京兆府</span></footer>
+  <noscript>请启用 JavaScript，以继续这段人生。</noscript>
+</body>
 </html>

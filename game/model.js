@@ -1,0 +1,142 @@
+// 状态模型：单角色、单家户、可序列化。没有数据库；存档就是这份 JSON。
+export const SCHEMA_VERSION = 1
+
+export const STAGES = [
+  { id: 'infant', label: '幼年', fromAge: 0, toAge: 2, agency: 'carer' },
+  { id: 'child', label: '孩童', fromAge: 3, toAge: 7, agency: 'guided' },
+  { id: 'youth', label: '少年', fromAge: 8, toAge: 14, agency: 'trying' },
+  { id: 'young', label: '青年', fromAge: 15, toAge: 29, agency: 'adult' },
+  { id: 'middle', label: '中年', fromAge: 30, toAge: 59, agency: 'adult' },
+  { id: 'elder', label: '老年', fromAge: 60, toAge: 200, agency: 'elder' },
+]
+
+export const stageForAge = age => STAGES.find(stage => age >= stage.fromAge && age <= stage.toAge) ?? STAGES.at(-1)
+
+export const seasonForMonth = month => month <= 2 ? 'spring' : month <= 5 ? 'summer' : month <= 8 ? 'autumn' : 'winter'
+
+export const clone = value => {
+  if (typeof structuredClone === 'function') return structuredClone(value)
+  return JSON.parse(JSON.stringify(value))
+}
+
+export function createInitialState({
+  seed = 1,
+  year = 755,
+  month = 1,
+  place = '关中',
+  legalStatus = '良人',
+  registrationStatus = 'registered',
+  registrationBasis = 'father-household-game-default',
+  householdId = 'h-father',
+  roleId = 'farmer',
+  roleTags = ['farm', 'land'],
+} = {}) {
+  const dayOfMonth = 1
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    seed: seed >>> 0,
+    clock: { day: 0, year, month, dayOfMonth, season: seasonForMonth(month) },
+    character: {
+      id: 'player', name: '无名', age: 0, birthYear: year, stage: 'infant', health: 70, energy: 100, reputation: 30,
+      stats: { learning: 20, craft: 0, ties: 50, force: 40, intellect: 40 },
+      traits: [], interests: [], conditions: [], skills: {}, role: roleId, roleTags: [...roleTags],
+      exam: { track: null, stage: 'none', attempts: 0, result: null },
+      office: { status: 'none', title: null, rank: null, grade: null, merit: 0, evaluations: 0, since: null },
+    },
+    household: {
+      id: householdId, place, legalStatus,
+      registration: { householdId, status: registrationStatus, basis: registrationBasis },
+      members: ['player', 'father', 'mother'],
+      partnerId: null, children: [],
+      resources: { money: 4, food: 5, seed: 3, debt: 0 },
+    },
+    world: { place, year, season: seasonForMonth(month), flags: {}, public: [], events: [] },
+    people: {
+      father: { id: 'father', name: '父亲', role: 'farmer', trust: 60, known: true, needs: [], facts: {} },
+      mother: { id: 'mother', name: '母亲', role: 'weaver', trust: 60, known: true, needs: [], facts: {} },
+    },
+    objects: {
+      field: { id: 'field', kind: 'field', condition: 'in-hand', stock: 0, tags: ['farm', 'land'] },
+      home: { id: 'home', kind: 'house', condition: 'standing', tags: ['home'] },
+    },
+    obligations: {},
+    scheduled: [],
+    eventState: { counts: {}, lastDay: {}, seen: [] },
+    pending: null,
+    journal: [],
+    contentVersion: '0.1.0',
+  }
+}
+
+export function advanceClock(clock, days = 1) {
+  let { day, year, month, dayOfMonth } = clock
+  day += Math.max(0, Math.floor(days))
+  dayOfMonth += Math.max(0, Math.floor(days))
+  while (dayOfMonth > 30) { dayOfMonth -= 30; month += 1 }
+  while (month > 12) { month -= 12; year += 1 }
+  return { day, year, month, dayOfMonth, season: seasonForMonth(month) }
+}
+
+export function setAge(state, age) {
+  const next = clone(state)
+  next.character.age = Math.max(0, Math.floor(age))
+  next.character.birthYear = next.clock.year - next.character.age
+  next.character.stage = stageForAge(next.character.age).id
+  return next
+}
+
+export function validateState(state) {
+  const errors = []
+  if (!state || typeof state !== 'object') return ['state must be an object']
+  if (state.schemaVersion !== SCHEMA_VERSION) errors.push('schemaVersion mismatch')
+  if (!Number.isInteger(state.seed)) errors.push('seed must be an integer')
+  if (!state.clock || !Number.isInteger(state.clock.day)) errors.push('clock.day missing')
+  if (!state.character || !state.character.stage) errors.push('character.stage missing')
+  if (!Number.isInteger(state.character?.birthYear)) errors.push('character.birthYear missing')
+  if (!state.household?.registration) errors.push('household.registration missing')
+  if (!state.household?.legalStatus) errors.push('household.legalStatus missing')
+  if (!Array.isArray(state.journal)) errors.push('journal must be an array')
+  return errors
+}
+
+export function serializeState(state) {
+  return JSON.stringify(state)
+}
+
+export function migrateState(value) {
+  const state = clone(value)
+  state.household ??= {}
+  state.character ??= {}
+  state.character.interests ??= []
+  state.character.conditions ??= []
+  state.character.energy ??= 100
+  state.character.reputation ??= 30
+  state.character.stats ??= {}
+  state.character.stats.craft ??= 0
+  state.character.exam ??= { track: null, stage: 'none', attempts: 0, result: null }
+  state.character.office ??= { status: 'none', title: null, rank: null, grade: null, merit: 0, evaluations: 0, since: null }
+  state.household.partnerId ??= null
+  state.household.children ??= []
+  state.world ??= {}
+  state.world.public ??= []
+  return state
+}
+
+export function deserializeState(text) {
+  const parsed = typeof text === 'string' ? JSON.parse(text) : clone(text)
+  const state = migrateState(parsed)
+  const errors = validateState(state)
+  if (errors.length) throw new Error(`invalid save: ${errors.join(', ')}`)
+  return state
+}
+
+// 人缘只展示真正打过交道的人，不画一张无限扩张的关系网。
+export function relationshipRoster(state, limit = 8) {
+  return Object.values(state.people ?? {})
+    .filter(person => person.known !== false)
+    .sort((a, b) => (b.trust ?? 0) - (a.trust ?? 0))
+    .slice(0, limit)
+}
+
+export const resourceOf = (state, key) => state.household?.resources?.[key] ?? 0
+export const statOf = (state, key) => state.character?.stats?.[key] ?? 0

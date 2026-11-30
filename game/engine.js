@@ -1,0 +1,156 @@
+import { advanceClock, clone, createInitialState, stageForAge } from './model.js'
+import { applyEffects, availableOptions, matches, resolveEvent } from './events.js'
+import { events, getEvent, roleProfile, roleProfiles } from './content/index.js'
+import { publicEvents } from './content/world/index.js'
+
+// FNV-1a：同一存档、同一天、同一事件得到同一个抽签，方便复现。
+function randomFor(seed, key) {
+  let hash = 2166136261 ^ seed
+  for (let index = 0; index < key.length; index++) {
+    hash ^= key.charCodeAt(index)
+    hash = Math.imul(hash, 16777619)
+  }
+  return ((hash >>> 0) % 100000) / 100000
+}
+
+function eventAllowed(event, state, profile) {
+  if (!event || !Array.isArray(event.options) || !event.options.length) return false
+  if (event.stages && !event.stages.includes(state.character.stage)) return false
+  if (event.seasons && !event.seasons.includes(state.world.season)) return false
+  if (event.places && !event.places.includes(state.world.place)) return false
+  if (event.roles && !event.roles.includes(state.character.role)) return false
+  if (event.roleTags && !event.roleTags.some(tag => (state.character.roleTags ?? []).includes(tag))) return false
+  if (!matches(event.requires, state)) return false
+  if (!availableOptions(event, state).length) return false
+  const count = state.eventState.counts[event.id] ?? 0
+  if (count >= (event.maxPerLife ?? Infinity)) return false
+  const last = state.eventState.lastDay[event.id]
+  if (last != null && state.clock.day - last < (event.cooldownDays ?? 0)) return false
+  return true
+}
+
+export function eligibleEvents(state, content = { library: { events, roleProfiles } }) {
+  const library = content.library ?? content
+  const profile = (library.roleProfiles ?? roleProfiles)[state.character.role] ?? null
+  const candidates = []
+  for (const item of state.scheduled ?? []) {
+    if (item.dueDay > state.clock.day) continue
+    const event = (library.getEvent ?? getEvent)(item.eventId)
+    if (eventAllowed(event, state, profile)) candidates.push({ event, scheduled: item, priority: 100 })
+  }
+  const ids = new Set(profile?.dailyEvents ?? [])
+  for (const event of library.events ?? events) {
+    if (event.roles?.length) {
+      if (!ids.has(event.id)) continue
+    } else if (event.common === false) continue
+    if (!eventAllowed(event, state, profile)) continue
+    candidates.push({ event, priority: event.priority ?? 10 })
+  }
+  const seen = new Set()
+  return candidates.filter(candidate => {
+    if (seen.has(candidate.event.id)) return false
+    seen.add(candidate.event.id)
+    return true
+  })
+}
+
+export function pickEvent(state, content) {
+  const candidates = eligibleEvents(state, content)
+  if (!candidates.length) return null
+  const maxPriority = Math.max(...candidates.map(candidate => candidate.priority))
+  const pool = candidates.filter(candidate => candidate.priority === maxPriority)
+  const total = pool.reduce((sum, candidate) => sum + (candidate.event.weight ?? 1), 0)
+  let draw = randomFor(state.seed + state.clock.day, `event:${state.clock.day}:${pool.map(candidate => candidate.event.id).join(',')}`) * total
+  return pool.find(candidate => (draw -= (candidate.event.weight ?? 1)) < 0)?.event ?? pool.at(-1)?.event ?? null
+}
+
+export function currentEvent(state, content) {
+  if (!state.pending) return null
+  const event = (content?.library ?? content ?? { events }).events?.find(item => item.id === state.pending.eventId) ?? getEvent(state.pending.eventId)
+  return event ? resolveEvent(event, state) : null
+}
+
+export function openNextEvent(state, content) {
+  if (state.pending) return currentEvent(state, content) ? state : { ...state, pending: null }
+  const event = pickEvent(state, content)
+  if (!event) return state
+  const next = clone(state)
+  next.scheduled = next.scheduled.filter(item => !(item.eventId === event.id && item.dueDay <= next.clock.day))
+  next.pending = { eventId: event.id, openedDay: next.clock.day, scheduled: true }
+  next.eventState.counts[event.id] = (next.eventState.counts[event.id] ?? 0) + 1
+  next.eventState.lastDay[event.id] = next.clock.day
+  return next
+}
+
+export function choose(state, eventId, optionId, content) {
+  if (!state.pending || state.pending.eventId !== eventId) return null
+  const event = (content?.library ?? content ?? { events }).events?.find(item => item.id === eventId) ?? getEvent(eventId)
+  if (!event) return null
+  const option = availableOptions(event, state).find(item => item.id === optionId)
+  if (!option) return null
+  let next = applyEffects(state, option.effects ?? [])
+  next = { ...next, pending: null }
+  updateClock(next, option.days ?? 1)
+  if (next.clock.year > state.clock.year) next = applyPublicEvents(next, state.clock.year + 1)
+  next.journal = [...next.journal, {
+    day: state.clock.day, year: state.clock.year, season: state.clock.season, eventId, optionId, title: resolveEvent(event, state).title,
+    outcome: typeof option.outcome === 'function' ? option.outcome(next) : option.outcome,
+    deltas: option.days ?? 1,
+  }]
+  return next
+}
+
+function appliedPublic(state, id) {
+  return (state.world.public ?? []).some(item => item.id === id)
+}
+
+function applyPublicEvents(source, previousYear) {
+  let state = source
+  for (const event of publicEvents) {
+    if (event.year < previousYear || event.year > state.clock.year) continue
+    if (event.regions && !event.regions.includes(state.world.place)) continue
+    if (appliedPublic(state, event.id)) continue
+    const effects = [...(event.effects ?? []), ...(event.localEffects?.[state.world.place] ?? []), ...(event.roleEffects?.[state.character.role] ?? [])]
+    state = applyEffects(state, effects)
+    state.world.public = [...(state.world.public ?? []), { id: event.id, title: event.title, year: event.year, tags: event.tags ?? [] }]
+  }
+  return state
+}
+
+function updateClock(next, days) {
+  next.clock = advanceClock(next.clock, days)
+  next.character.age = Math.max(0, next.clock.year - next.character.birthYear)
+  next.character.stage = stageForAge(next.character.age).id
+  next.world.year = next.clock.year
+  next.world.season = next.clock.season
+}
+
+export function advance(state, days = 1) {
+  const next = clone(state)
+  updateClock(next, days)
+  return applyPublicEvents(next, state.clock.year)
+}
+
+export function advanceUntilEvent(state, content, maxDays = 30) {
+  let next = state
+  for (let days = 0; days < maxDays; days += 1) {
+    if (next.pending) return next
+    next = advance(next, 1)
+    next = openNextEvent(next, content)
+    if (next.pending) return next
+  }
+  return next
+}
+
+export function createGame(options = {}) {
+  const state = createInitialState(options)
+  const profile = roleProfile(state.character.role)
+  if (profile) {
+    state.character.roleTags = [...profile.tags]
+    state.people.father.role = profile.id
+    for (const id of profile.objects) state.objects[id] ??= { id, kind: id, condition: 'new', tags: [] }
+  }
+  return state
+}
+
+export { randomFor }

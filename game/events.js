@@ -1,0 +1,193 @@
+// 事件模板与条件/效果解释器。模板是内容；状态永远只有一份普通 JSON。
+import { lawAction } from './law.js'
+const has = (list, value) => Array.isArray(list) && list.includes(value)
+
+export function matches(condition, state) {
+  if (!condition) return true
+  if (Array.isArray(condition)) return condition.every(item => matches(item, state))
+  if (condition.all && !condition.all.every(item => matches(item, state))) return false
+  if (condition.any && !condition.any.some(item => matches(item, state))) return false
+  if (condition.not && matches(condition.not, state)) return false
+  if (condition.year != null && condition.year !== state.clock.year) return false
+  if (condition.interest && !has(state.character.interests, condition.interest)) return false
+  if (condition.healthCondition && !has(state.character.conditions, condition.healthCondition)) return false
+  if (condition.stage && !has(condition.stage, state.character.stage)) return false
+  if (condition.roleTags && !condition.roleTags.some(tag => state.character.roleTags?.includes(tag))) return false
+  if (condition.roles && !has(condition.roles, state.character.role)) return false
+  if (condition.place && condition.place !== state.world.place) return false
+  if (condition.season && !has(condition.season, state.world.season)) return false
+  if (condition.legalStatus && condition.legalStatus !== state.household.legalStatus) return false
+  if (condition.registrationStatus && condition.registrationStatus !== state.household.registration.status) return false
+  if (condition.law) {
+    const { action, result = 'allowed', with: withStatus, form } = condition.law
+    const actual = lawAction(state, action, { with: withStatus, form })
+    if (actual.result !== result) return false
+  }
+  if (condition.flag && !state.world.flags[condition.flag]) return false
+  if (condition.notFlag && state.world.flags[condition.notFlag]) return false
+  if (condition.examStage && (state.character.exam?.stage ?? 'none') !== condition.examStage) return false
+  if (condition.examTrack && (state.character.exam?.track ?? null) !== condition.examTrack) return false
+  if (condition.officeStatus && (state.character.office?.status ?? 'none') !== condition.officeStatus) return false
+  if (condition.minOfficeMerit != null && (state.character.office?.merit ?? 0) < condition.minOfficeMerit) return false
+  if (condition.maxOfficeMerit != null && (state.character.office?.merit ?? 0) > condition.maxOfficeMerit) return false
+  if (condition.minEvaluations != null && (state.character.office?.evaluations ?? 0) < condition.minEvaluations) return false
+  if (condition.ageMin != null && state.character.age < condition.ageMin) return false
+  if (condition.ageMax != null && state.character.age > condition.ageMax) return false
+  if (condition.minResource && Object.entries(condition.minResource).some(([key, value]) => (state.household.resources[key] ?? 0) < value)) return false
+  if (condition.maxResource && Object.entries(condition.maxResource).some(([key, value]) => (state.household.resources[key] ?? 0) > value)) return false
+  if (condition.minStat && Object.entries(condition.minStat).some(([key, value]) => (state.character.stats[key] ?? 0) < value)) return false
+  if (condition.maxStat && Object.entries(condition.maxStat).some(([key, value]) => (state.character.stats[key] ?? 0) > value)) return false
+  if (condition.object) {
+    const object = state.objects[condition.object.id]
+    if (condition.object.exists === false && object) return false
+    if (condition.object.exists !== false && !object) return false
+    if (condition.object.condition && object?.condition !== condition.object.condition) return false
+  }
+  if (condition.relation) {
+    const person = state.people[condition.relation.id]
+    if (!person || (condition.relation.minTrust != null && person.trust < condition.relation.minTrust)) return false
+  }
+  if (condition.obligation) {
+    const found = Object.values(state.obligations).some(item =>
+      (!condition.obligation.kind || item.kind === condition.obligation.kind)
+      && (!condition.obligation.status || item.status === condition.obligation.status))
+    if (!found) return false
+  }
+  return true
+}
+
+function clamp(value, min, max) {
+  return Math.max(min, Math.min(max, value))
+}
+
+function addObligation(next, effect) {
+  const id = effect.id ?? `obligation-${Object.keys(next.obligations).length + 1}`
+  next.obligations[id] = {
+    id, kind: effect.kind ?? 'promise', status: effect.status ?? 'open',
+    creditor: effect.creditor ?? null, debtor: effect.debtor ?? 'player',
+    amount: effect.amount ?? 0, item: effect.item ?? '', dueDay: effect.dueDay ?? null,
+    note: effect.note ?? '',
+  }
+}
+
+export function applyEffects(source, effects = []) {
+  const state = JSON.parse(JSON.stringify(source))
+  for (const effect of effects) {
+    if (!effect || !effect.type) continue
+    switch (effect.type) {
+      case 'resource': {
+        const key = effect.key
+        const delta = Number(effect.delta ?? 0)
+        state.household.resources[key] = Math.max(0, (state.household.resources[key] ?? 0) + delta)
+        break
+      }
+      case 'stat': {
+        const key = effect.key
+        state.character.stats[key] = clamp((state.character.stats[key] ?? 0) + Number(effect.delta ?? 0), 0, 100)
+        break
+      }
+      case 'health':
+        state.character.health = clamp(state.character.health + Number(effect.delta ?? 0), 0, 100)
+        break
+      case 'reputation':
+        state.character.reputation = clamp((state.character.reputation ?? 0) + Number(effect.delta ?? 0), 0, 100)
+        break
+      case 'flag':
+        state.world.flags[effect.key] = effect.value ?? true
+        break
+      case 'legalStatus':
+        state.household.legalStatus = effect.value
+        break
+      case 'registration':
+        state.household.registration = { ...state.household.registration, ...effect.value }
+        break
+      case 'household':
+        state.household = { ...state.household, ...effect.value }
+        break
+      case 'exam':
+        state.character.exam = { ...(state.character.exam ?? {}), ...effect.value }
+        break
+      case 'office': {
+        const office = state.character.office ?? { status: 'none', merit: 0, evaluations: 0 }
+        const patch = { ...(effect.value ?? {}) }
+        if (typeof effect.merit === 'number') patch.merit = Math.max(0, (office.merit ?? 0) + effect.merit)
+        if (typeof effect.evaluations === 'number') patch.evaluations = Math.max(0, (office.evaluations ?? 0) + effect.evaluations)
+        state.character.office = { ...office, ...patch }
+        break
+      }
+      case 'role':
+        state.character.role = effect.id
+        state.character.roleTags = [...(effect.tags ?? state.character.roleTags ?? [])]
+        break
+      case 'object':
+        state.objects[effect.id] = { ...(state.objects[effect.id] ?? { id: effect.id }), ...effect.value }
+        break
+      case 'person':
+        state.people[effect.id] = { known: true, ...(state.people[effect.id] ?? { id: effect.id }), ...effect.value }
+        break
+      case 'obligation':
+        addObligation(state, effect)
+        break
+      case 'schedule':
+        state.scheduled.push({ eventId: effect.eventId, dueDay: state.clock.day + Math.max(0, effect.inDays ?? 1), reason: effect.reason ?? '' })
+        break
+      case 'interest':
+      case 'healthCondition': {
+        const field = effect.type === 'interest' ? 'interests' : 'conditions'
+        const records = state.character[field] ??= []
+        if (!records.includes(effect.id)) records.push(effect.id)
+        break
+      }
+      case 'trait':
+        if (!state.character.traits.includes(effect.id)) state.character.traits.push(effect.id)
+        break
+      case 'place':
+        state.world.place = effect.value
+        state.household.place = effect.value
+        break
+      default:
+        throw new Error(`unknown effect type: ${effect.type}`)
+    }
+  }
+  return state
+}
+
+export const valueFor = (value, state) => typeof value === 'function' ? value(state) : value
+export const textFor = (event, state) => {
+  const value = event.text
+  if (typeof value !== 'object' || value === null) return valueFor(value, state)
+  const tags = [state.character.role, ...(state.character.roleTags ?? [])]
+  const key = tags.find(tag => value[tag] != null)
+  return valueFor(value[key] ?? value.default ?? '', state)
+}
+export const titleFor = (event, state) => typeof event.title === 'object'
+  ? textFor({ text: event.title }, state)
+  : valueFor(event.title, state)
+
+export function availableOptions(event, state) {
+  return (event.options ?? []).filter(option => matches(option.requires, state))
+}
+
+export function resolveEvent(event, state) {
+  return { ...event, title: titleFor(event, state), text: textFor(event, state), options: availableOptions(event, state) }
+}
+
+export function validateEvent(event) {
+  const errors = []
+  if (!event || typeof event !== 'object') return ['event must be an object']
+  if (!event.id) errors.push('event.id missing')
+  if (!event.title) errors.push(`${event.id}.title missing`)
+  if (!event.text) errors.push(`${event.id}.text missing`)
+  if (!Array.isArray(event.options) || !event.options.length) errors.push(`${event.id}.options empty`)
+  const ids = new Set()
+  for (const option of event.options ?? []) {
+    if (!option.id) errors.push(`${event.id}: option.id missing`)
+    if (ids.has(option.id)) errors.push(`${event.id}: duplicate option ${option.id}`)
+    ids.add(option.id)
+    if (!option.title) errors.push(`${event.id}.${option.id}.title missing`)
+    if (!option.outcome) errors.push(`${event.id}.${option.id}.outcome missing`)
+    if (option.days != null && (!Number.isInteger(option.days) || option.days < 0)) errors.push(`${event.id}.${option.id}.days invalid`)
+    if (option.effects && !Array.isArray(option.effects)) errors.push(`${event.id}.${option.id}.effects must be an array`)
+  }
+  return errors
+}

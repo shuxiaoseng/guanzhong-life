@@ -1,58 +1,210 @@
-# 重生之我在古代当皇帝
+# 关中一生
 
-随机投生，从孩子长大后再走自己的路。唐、明投生簿列出完整的年号，包含武周及南明。原有家庭与新增的宗室、富商、行乞、收养等出身一起进入投生簿，实际可抽到的家庭随年代变化。
+唐代普通人一生模拟。当前是从零重做的早期原型：旧玩法已归档，现行内容以唐代史料、律法笔记和农户试玩线为基础。
 
-## 怎么玩
-
-1. 选择朝代、开局年号和出身范围。出生卡会揭晓出生地、家境、已知的生父母情况和实际照养你的人。
-2. 可以手动过一天，或用 1×、5×、10× 连续过日子。每天抽一条与家境、年龄、职业和属性相关的日常。用「快进到抉择」直达下一处需要选择的地方，也可以快进到跨日剧情的下一个抉择。
-3. 史实沿用公元年份，玩家在当年收到消息或碰上变故的日期为推演。人生手记记个人遭遇，风物志附史料和相关的 5000 言故事。
-4. 疾病、意外、战事可能导致伤残或死亡，选项里的概率用于游戏。晚年也可能自然离世。存档保留已生成的遭遇及结果。
-5. 投生簿可以续玩不同年号或出身范围的存档。旧版人生在「续玩存档」继续。
-
-## 网页版
+## 快速开始
 
 ```sh
-npm ci
-npm run dev
+npm run dev     # 本地服务，默认 http://127.0.0.1:5173/
+npm test        # 运行回归测试
 ```
 
-打开终端显示的本地地址。运行 `npm run build` 生成 `dist` 静态站点。
+没有数据库。存档是浏览器本地 JSON，内容是可版本管理的 JS 文件。
 
-## 微信小游戏
+## 先分清两套东西
 
-```sh
-npm run build:wechat
+| 目录/入口 | 用途 | 状态 |
+| --- | --- | --- |
+| `game/story.js` + `game/life.js` + `game/app.js` | 当前可玩的固定农户线 | 试玩原型，只补农户内容 |
+| `game/app.js#engine` | 新引擎试玩入口 | 已接入基础 UI，农户/陶工 |
+| `game/model.js` + `game/events.js` + `game/engine.js` | 新状态/事件底座 | 已可用，已接 `#engine` 基础 UI |
+| `game/content/` | 新底座的角色、事件、公共事件内容 | 后续扩展入口 |
+| `game/law.js` | 唐律身份能力表 | 已接事件条件 |
+| `game/event-library.js` | 兼容旧导入 | 新代码不要直接加内容 |
+
+**长期扩展不要继续往 `game/story.js` 里堆职业。** 新职业、新事件加到 `game/content/`，新引擎 UI 入口是 `#engine`。
+
+## 新底座结构
+
+```text
+game/
+  model.js          单角色/单家户状态，JSON 可序列化
+  events.js         条件、效果、事件 schema
+  engine.js         候选过滤、抽签、结算、排期
+  law.js            唐律能力：allowed/prohibited/pending
+  content/
+    index.js        唯一内容总入口
+    effect.js       effect() 简写
+    roles/
+      farmer.js
+      potter.js
+      index.js      roleProfiles 注册
+    events/
+      common.js     共通日常
+      roles/
+        farmer.js
+        potter.js
+        index.js    roleEvents 注册
+      index.js      events 总注册
+    world/
+      README.md     公共事件层说明
 ```
 
-在微信开发者工具选择「导入项目」，项目目录选择 `dist-wechat`，使用小游戏测试号或自己的小游戏 AppID，再点「编译」。如需手机试跑，用自己的 AppID 点击「预览」。网页和微信各自存档。
+## 状态模型
 
-## 调整概率和日常文字
+见 `game/model.js` 和 [状态模型与事件模板](docs/状态模型与事件模板.md)。
 
-网页和微信共用 [src/data/life-config.js](src/data/life-config.js)。这里逐项配置人生事件、史事遭遇及选择后的结果。比例用百分数填写，例如 `0.8` 表示 0.8%。完整的字段和计算方式见[事件概率算法](docs/事件概率算法.md)。
+人物：
 
-修改后重新构建对应版本。新投生直接使用新配置。已有存档保留已经走过的年份和正在处理的事件，下一年开始用新配置。
+- `age`、`birthYear`、`stage`（幼年/孩童/少年/青年/中年/老年）
+- `health`、`energy`
+- `stats.learning`、`stats.craft`、`stats.ties`、`stats.force`、`stats.intellect`
+- `reputation`
+- `traits`、`skills`
+- `role`、`roleTags`
 
-## 添加内容
+家户：
 
-角色剧情按题材拆成独立配置，可以指定职业、出身、地区以及前置选择。详见[角色事件模块](docs/角色事件模块.md)。
+- `household.legalStatus`
+- `household.registration`：`householdId`、`status`、`basis`
+- `resources`：钱、粮、种、债
 
-[逐日日常](src/data/daily-scenes.js) 按条配置权重和适用条件。[跨日剧情](src/data/events/episodes.js) 配置各节点的日程、文案和分支。逐日推进与旧存档迁移可运行 `node --test tests/daily-life.test.js` 验证。
+关系与约束：
 
-原有家庭见 [出身角色与人生事件名册](docs/出身角色与人生事件名册.md)。新增家庭及其童年、少年和成年分支写在 [出身家庭配置](src/data/origin-households.js)。两端共用 [开局年号和史实](src/data/calendar.js)、[人生事件](src/life-events.js) 以及 [时间推进](src/timeline.js)。史实写明公元年份与出处。新投生保存生成后的家庭快照，旧存档继续用原家庭、事件、选项 ID 和随机种子复原。
+- `people`：known、trust、needs、facts；人缘只显示 8 人以内的小名单
+- `objects`：田、窑、犁、工具、库存
+- `obligations`：债务、订单、税、约定
+- `scheduled`：排期的后续事件
+- `pending`、`journal`、`eventState`
 
-[唐明出身系统设计](docs/唐明出身系统设计.md) 记录家庭关系、随机投生规则、首批剧情和存档兼容方案。
+**归户和法律身份分开。** “随父”是游戏默认，标为 `father-household-game-default`；史料不足用 `pending`，不能默认成确定身份。
 
-[唐明古代人生玩法与开发路线](docs/唐明古代人生玩法与开发路线.md) 记录出身以后的玩法、开发顺序和每轮试玩验收。
+## 事件模板
 
-[唐明职业与人物分岔史料](docs/唐明职业与人物分岔史料.md) 收录分时期职业路线、战争与灾害的职业对照，以及家庭变故后的流亡、误认、入伙和归业剧情参考。
+事件是模板，不是固定剧情：
 
-[唐明历史人物传记玩法](docs/唐明历史人物传记玩法.md) 记录随机投生中的隐藏身世、成长线索和死亡后揭晓的剧情设计。
+```js
+{
+  id,
+  stages: ['young', 'middle'],
+  seasons: ['summer'],
+  roles: ['farmer'],
+  weight: 8,
+  priority: 30,
+  cooldownDays: 10,
+  maxPerLife: 3,
+  requires: { ... },
+  title,
+  text,        // 字符串，或按角色标签的变体
+  options: [{
+    id, title, requires, days, outcome, effects
+  }]
+}
+```
 
-[唐、明年号与公元对照表](docs/唐明年号表.md)随游戏年号数据更新。
+条件支持：
 
-## 战争时间与横幅
+`all`、`any`、`not`、`stage`、`roleTags`、`roles`、`place`、`season`、`legalStatus`、`registrationStatus`、`flag`、`notFlag`、`ageMin/Max`、`minResource`、`maxResource`、`minStat`、`maxStat`、`object`、`relation`、`obligation`、`law`。
 
-[战争时段](src/data/war-periods.js) 为每场战事记录全局起止、地区阶段及出处。间接受影响的地区也可能遇到粮价、商路或书信变化，相关概率在 `lifeChances.wartime`。风物志显示已经开始的战事，顶部横幅按人物当前时期挑选。
+效果支持：
 
-[横幅素材](public/art) 中的五张过渡时期插画由内置 imagegen 生成。提词分别以武周洛水城墙、五代渡口、宋初汴河木桥、南明山城河港和清初北方城门为场景，统一使用旧纸纹理、写实历史绘画、下方留字幕空间、无题字的横幅构图。场景为插画式推演。
+`resource`、`stat`、`health`、`reputation`、`flag`、`legalStatus`、`registration`、`role`、`object`、`person`、`obligation`、`schedule`、`trait`、`place`。
+
+## 唐律能力
+
+`game/law.js` 只回答“能不能做”，不模拟刑罚：
+
+- `allowed`：有依据可做；
+- `prohibited`：有禁止依据；
+- `pending`：依据不足，**待核不等于允许**。
+
+已覆盖应举、婚配、过所、市券四类接口。事件库已有议亲、添子、夜读、应举/放榜、过所、市券的示例内容；完整的唐律细则仍按条文逐步补。
+
+示例：
+
+```js
+requires: {
+  roleTags: ['potter'],
+  law: { action: 'market', result: 'allowed' }
+}
+```
+
+## 内容怎么加
+
+### 新职业
+
+1. 在 `game/content/roles/<id>.js` 写 `id/label/tags/dailyEvents/objects`；
+2. 在 `game/content/roles/index.js` 注册；
+3. 在 `game/content/events/roles/<id>.js` 只写 2–4 个真正独有的工序事件；
+4. 在 `game/content/events/roles/index.js` 注册；
+5. 共通市场、天气、邻里、税吏自动复用。
+
+### 新共通事件
+
+加到 `game/content/events/common.js`，或者按题材拆成独立文件后由 `events/index.js` 汇入。
+
+要求：
+
+- 不写职业名，写标签和物件条件；
+- 有阶段、季节、权重、冷却、上限；
+- 结果落到具体的人、物、约定或 flag；
+- 同一事件尽量能服务多个职业。
+
+### 新公共事件
+
+预留 `game/content/world/`，见 `game/content/world/README.md`。
+
+公共事件只描述“发生了什么”（年份、地区、灾害/战乱/政策）；个人事件引用它的 flag，不复制成每个职业各一套主线。当前已接范阳起兵、两税法、泾原兵变、蝗灾、关辅大旱、江淮河朔水灾与赈抚。
+
+### 新法律限制
+
+加到 `game/law.js` 的能力表，并同步加测试。不要把律法判断散落在每个事件里。
+
+## 开发约定
+
+- 内容库只读、Git 管理；玩家状态是 JSON 存档；
+- 同种子、同日、同候选集合必须得到同一结果；
+- 角色/事件/法律身份分离，别把三者混成一个 `role` 字段；
+- `pending` 显示“待核”，不能静默允许；
+- 新增事件必须通过 `validateEvent`；
+- 新增职业必须通过内容注册测试；
+- 临时剧情可继续写在 `story.js`，正式内容写进 `content/`。
+
+## 当前可玩内容
+
+当前内容量：**2 个职业、58 个事件模板**（共通 32、职业 16、年龄段 10）、**7 个公共事件**。
+
+- 共通：集日、连雨、邻人借粮、路边粮袋、议亲、添子、夜读、应举/放榜、过所、市券；
+- 农户：选种、借牛、渠水、秋收、秋税、战后生计；
+- 陶工：选泥、修窑、烧窑、出窑、掺次货、客商退货；
+- 公共事件：755 范阳起兵、780 两税法、783 泾原兵变、784 蝗灾、790 关辅大旱、792 江淮河朔大水与赈抚；会按地区/职业产生不同后果；
+- 唐律：婚配、应举、过所、市券按 `allowed/prohibited/pending` 过滤；私奴婢有放良、待附户、补登记流程。
+- 科举：进士、明经、明法、书、算五科可选（秀才贞观后已绝，不设应举）；州县试与省试两段；及第后有等待、入官、丁忧停仕。
+
+## 当前限制
+
+- 新引擎已有基础试玩页 `#engine`，内容仍在扩充；
+- 公共事件已有范阳起兵、两税法、泾原兵变、蝗灾、关辅大旱、江淮河朔水灾与赈抚等示例；
+- 婚配、应举、过所已有示例剧情，但还不是完整制度模拟；
+- 尚无可视化内容编辑器；
+- 没有数据库，暂时也不需要。
+
+## 相关文档
+
+- [状态模型与事件模板](docs/状态模型与事件模板.md)
+- [唐代出身职业与婚配组合](docs/唐代史料与律法/唐代出身职业与婚配组合.md)
+- [唐代户籍制度与出生附籍](docs/唐代史料与律法/唐代户籍制度与出生附籍.md)
+
+## 历史内容规范
+
+所有涉及唐代人物、事件、职业、制度、婚配、律法或公共事件的任务，**先加载项目 skill**：
+
+`.dsh/skills/tang-history-source/SKILL.md`
+
+要求：
+
+- 先核项目内的两《唐书》《资治通鉴》《唐六典》《唐会要》《唐律疏议》等原文；
+- 区分 `史实 / 推断 / 虚构`；
+- 新增内容尽量带 `basis`、`source`、`historyNote`；
+- 找不到原文就标“待核”，不把游戏默认或推测写成史实；
+- 公共事件只把年份、地区、事件骨架标史实，职业差异和数值标推演。

@@ -1,0 +1,319 @@
+import { choose, currentScene, ending, phases, places, replay, resources, world } from './life.js'
+import { advance, advanceUntilEvent, choose as chooseEngine, createGame, currentEvent, openNextEvent } from './engine.js'
+import { deserializeState, relationshipRoster, setAge, stageForAge } from './model.js'
+import { roleProfile, roleProfiles } from './content/index.js'
+
+const storageKey = 'guanzhong-life-v1'
+const root = document.querySelector('#app')
+const stageTabs = ['life', 'engine', 'engine-journal', 'journal', 'sources', 'comparison']
+const engineStorageKey = 'guanzhong-engine-v1'
+let life = read()
+let feedback = null
+let engineLife = readEngine()
+
+function read() {
+  try {
+    return replay(JSON.parse(localStorage.getItem(storageKey) ?? '[]'))
+  } catch {
+    return replay()
+  }
+}
+
+function write() {
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(life.journal.map(({ event, choice }) => ({ event, choice }))))
+    return true
+  } catch {
+    return false
+  }
+}
+
+function readEngine() {
+  try {
+    const saved = localStorage.getItem(engineStorageKey)
+    return saved ? deserializeState(saved) : null
+  } catch {
+    return null
+  }
+}
+
+function writeEngine() {
+  try {
+    localStorage.setItem(engineStorageKey, JSON.stringify(engineLife))
+    return true
+  } catch {
+    return false
+  }
+}
+
+const seasonLabels = { spring: '春', summer: '夏', autumn: '秋', winter: '冬' }
+
+function engineDate(state) {
+  return '公元 ' + state.clock.year + ' 年 · ' + state.clock.month + ' 月 · ' + (seasonLabels[state.world.season] ?? state.world.season)
+}
+
+function engineView() {
+  if (!engineLife) {
+    const homes = Object.values(roleProfiles).map(profile =>
+      '<button type="button" class="action" data-engine-start="' + html(profile.id) + '">' + html(profile.label) + '</button>').join('')
+    return '<section class="paper engine-start"><h1>你生在哪户人家？</h1>' +
+      '<label>起点 <select id="engine-origin"><option value="739">739 年出生 · 到 755 年满十六岁</option>' +
+      '<option value="789">789 年出生 · 次年关辅大旱</option><option value="adult">755 年 · 直接从十六岁开始</option></select></label>' +
+      '<div class="engine-actions">' + homes + '</div></section>'
+  }
+  const profile = roleProfile(engineLife.character.role)
+  const stage = stageForAge(engineLife.character.age).label
+  const exam = engineLife.character.exam ?? { track: null, stage: 'none' }
+  const examName = { jinshi: '进士科', mingjing: '明经科', mingfa: '明法科', shu: '书科', suan: '算科' }
+  const examLabel = exam.stage === 'passed' ? '及第·待选' : exam.stage === 'failed' ? '落第' : exam.track ? (examName[exam.track] ?? '应举') : '未应举'
+  const office = engineLife.character.office ?? { status: 'none' }
+  const officeLabel = office.status === 'serving' ? (office.title ?? '在任') + ' · ' + (office.rank ?? '') + ' · 考第 ' + office.evaluations : office.status === 'mourning' ? '守制中' : '未入官'
+  const event = currentEvent(engineLife)
+  const last = engineLife.journal.at(-1)
+  const basisLabel = { historical: '史实', inference: '推演', fiction: '虚构' }
+  const eventMeta = event?.historyNote ? '<p class="history-tag">' + (basisLabel[event.basis] ?? '说明') + ' · ' + html(event.historyNote) + (event.source?.url ? ' <a href="' + html(event.source.url) + '" target="_blank" rel="noopener noreferrer">原文</a>' : '') + '</p>' : ''
+  const people = relationshipRoster(engineLife).map(person =>
+    '<li><b>' + html(person.name || person.id) + '</b><span>' + (person.trust ?? 0) + ' · ' + html(person.facts?.helped ? '帮过忙' : person.facts?.suspected ? '起过疑' : '认识') + '</span></li>').join('')
+  const objects = Object.values(engineLife.objects).filter(object => object.id !== 'home').map(object =>
+    '<li><b>' + html(object.kind) + '</b><span>' + html(object.condition) + '</span></li>').join('')
+  const debts = Object.values(engineLife.obligations).map(item =>
+    '<li><b>' + html(item.kind) + '</b><span>' + html(item.note || item.amount) + '</span></li>').join('')
+  const publicEvents = (engineLife.world.public ?? []).map(item => '<li><b>' + html(item.title) + '</b><span>' + item.year + ' 年</span></li>').join('')
+  const recentJournal = engineLife.journal.slice(-5).reverse().map(entry => '<li><b>' + html(entry.title) + '</b><span>' + html(entry.outcome) + '</span></li>').join('')
+  const stats = [
+    ['康健', engineLife.character.health], ['精力', engineLife.character.energy], ['名声', engineLife.character.reputation],
+    ['识字', engineLife.character.stats.learning], ['手艺', engineLife.character.stats.craft],
+    ['人缘', engineLife.character.stats.ties], ['武力', engineLife.character.stats.force], ['智力', engineLife.character.stats.intellect],
+  ].map(([label, value]) => '<div class="stat"><span class="stat-seal" aria-hidden="true">' + label[0] + '</span><div><p>' + label + '</p><b>' + value + '</b></div></div>').join('')
+  const choices = event ? '<div class="choices" aria-label="可选行动">' + event.options.map((item, index) =>
+    '<button type="button" class="choice' + (index === 0 ? ' choice-first' : '') + '" data-engine-choice="' + html(item.id) + '">' +
+    '<span class="choice-letter" aria-hidden="true">' + optionLetters[index] + '</span><span class="choice-body"><strong>' + html(item.title) +
+    '</strong><span>' + html(item.detail || item.outcome) + '</span></span><span class="choice-arrow" aria-hidden="true">↗</span></button>').join('') + '</div>'
+    : '<div class="engine-idle"><p>眼下没有必须停下的事。</p><div class="engine-actions"><button type="button" class="action" data-engine-day>过一日</button><button type="button" class="outline" data-engine-year>' + (engineLife.character.age < 8 ? '长大些 · 遇事停下' : '过一年') + '</button></div></div>'
+  return '<div class="game-layout"><div class="narrative"><section class="hero"><div class="hero-copy"><p class="hero-meta"><span>' + html(stage) +
+    '</span><span>' + engineDate(engineLife) + '</span></p><h1>' + html(profile?.label ?? '新人生') + '</h1><p class="hero-place">' +
+    html(engineLife.household.place) + ' · ' + html(profile?.label ?? engineLife.character.role) + '</p></div><span class="hero-seal" aria-hidden="true">新</span></section>' +
+    '<section class="paper"><div class="section-label"><span>事件库</span><span>' + engineLife.clock.day + ' 日</span></div>' +
+    (last ? '<div class="feedback" role="status"><strong>上回抉择</strong><div>' + html(last.outcome) + '</div></div>' : '') +
+    (event ? '<h2>' + html(event.title) + '</h2><p class="story-text">' + html(event.text) + '</p>' + eventMeta + choices : choices) + '</section></div>' +
+    '<aside class="sidebar"><section class="side-card"><div class="side-heading"><h2>人物</h2><span>' + html(engineLife.household.legalStatus) + '</span></div>' +
+    '<div class="house-name"><strong>' + html(profile?.label ?? '未定营生') + '</strong><span>' + html(engineLife.household.registration.status) + ' · ' + html(engineLife.household.registration.basis) + '</span></div>' +
+    '<dl class="household"><div><dt>年龄</dt><dd>' + engineLife.character.age + ' 岁</dd></div><div><dt>归户</dt><dd>' + html(engineLife.household.registration.householdId) + '</dd></div><div><dt>科举</dt><dd>' + examLabel + '</dd></div><div><dt>官职</dt><dd>' + officeLabel + '</dd></div><div><dt>伴侣</dt><dd>' + (engineLife.household.partnerId ? html(engineLife.people[engineLife.household.partnerId]?.name ?? '已成家') : '未成家') + '</dd></div><div><dt>孩子</dt><dd>' + (engineLife.household.children?.length ? engineLife.household.children.length + ' 个' : '无') + '</dd></div><div><dt>现钱</dt><dd>' + engineLife.household.resources.money + '</dd></div><div><dt>口粮</dt><dd>' + engineLife.household.resources.food + '</dd></div><div><dt>粮债</dt><dd>' + engineLife.household.resources.debt + '</dd></div></dl>' +
+    (engineLife.character.interests?.length ? '<p>兴趣 · ' + html(engineLife.character.interests.join('、')) + '</p>' : '') +
+    (engineLife.character.conditions?.length ? '<p>身体近况 · ' + html(engineLife.character.conditions.join('、')) + '</p>' : '') +
+    '<div class="stats">' + stats + '</div></section><section class="side-card"><div class="side-heading"><h2>人缘</h2><span>' + engineLife.character.stats.ties + '</span></div><ul class="relations">' + (people || '<li><span>还没有真正来往的人。</span></li>') + '</ul>' +
+    '<div class="relations"><h3>物件</h3><ul>' + (objects || '<li><span>暂无</span></li>') + '</ul></div>' +
+    '<div class="relations"><h3>世道</h3><ul>' + (publicEvents || '<li><span>暂无大事</span></li>') + '</ul></div>' + '<div class="relations"><h3>近事</h3><ul>' + (recentJournal || '<li><span>还没有记下抉择。</span></li>') + '</ul></div>' + '<div class="relations"><h3>欠约</h3><ul>' + (debts || '<li><span>暂无</span></li>') + '</ul></div>' +
+    '<div class="engine-actions"><button type="button" class="outline" data-engine-journal>全部手记</button><button type="button" class="outline" data-engine-export>导出存档</button><button type="button" class="outline" data-engine-import>导入存档</button><button type="button" class="quiet" data-engine-reset>重开</button><input type="file" id="engine-import-file" accept="application/json,.json" hidden></div></section></aside></div>'
+}
+
+const html = (value) => String(value ?? '').replace(/[&<>"']/g, (symbol) => (
+  { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[symbol]
+))
+const numbers = ['一', '二', '三', '四']
+const optionLetters = ['甲', '乙', '丙', '丁']
+
+function sourceCard(record) {
+  return '<article class="source-item"><time>' + record.year + ' 年</time><div><h3>' + record.title +
+    '</h3><p>' + record.fact + '</p><a href="' + record.url + '" target="_blank" rel="noopener noreferrer">读《资治通鉴》原文 <span aria-hidden="true">↗</span></a></div></article>'
+}
+
+function hero(scene, result) {
+  const date = scene ?? { year: 800, era: '贞元十六年', season: '秋', category: '人生结局' }
+  const start = scene?.id === 'birth'
+  const title = scene?.title ?? result.title
+  return '<section class="hero' + (start ? ' hero-opening' : '') + '"><div class="hero-copy">' +
+    '<p class="hero-meta"><span>' + date.era + '</span><span>' + date.year + ' 年 · ' + date.season + '</span></p>' +
+    '<h1 tabindex="-1">' + html(title) + '</h1>' + (start ? '<p class="hero-place">京兆府 · 关中乡里</p>' : '<p class="hero-place">' + html(places[life.place]) + '</p>') +
+    '</div><span class="hero-seal" aria-hidden="true">關中</span></section>'
+}
+
+function sidebar(scene) {
+  const currentPhase = phases.findIndex((phase) => phase.id === scene?.phase)
+  const status = Object.entries(resources).map(([key, item]) => (
+    '<div class="stat"><span class="stat-seal" aria-hidden="true">' + item.symbol + '</span><div><p>' + item.label +
+    '</p><b>' + life[key] + '</b><small> ' + item.unit + '</small></div></div>'
+  )).join('') + '<div class="stat"><span class="stat-seal" aria-hidden="true">名</span><div><p>名声</p><b>' + life.reputation + '</b></div></div>'
+  const timeline = phases.map((phase, index) => {
+    const active = currentPhase === index
+    const past = !scene || index < currentPhase
+    return '<li class="' + (active ? 'active' : past ? 'past' : '') + '"' + (active ? ' aria-current="step"' : '') +
+      '><span class="timeline-dot">' + (past ? '✓' : numbers[index]) + '</span><div><b>' + phase.label + '</b><small>' + phase.years + '</small></div></li>'
+  }).join('')
+
+  const relations = []
+  if (life.spouse || life.zhouFavor || life.zhouDebt) relations.push(['周家', life.zhouDebt ? '种粮债未清' : life.zhouFavor > 0 ? '肯搭手' : '姻亲'])
+  if (life.neighborFavor || life.neighborLoan || life.neighborShortchanged) relations.push(['周老六', life.neighborLoan ? '借粮未还' : life.neighborShortchanged ? '借过掺陈粮的粮' : life.neighborFavor > 0 ? '肯搭手' : '少来往'])
+  if (life.child) relations.push(['孩子', life.heir ? '接了田界与旧账' : life.childCare || '已能自立'])
+  const relationList = relations.length ? '<div class="relations"><h3>人缘</h3><ul>' + relations.map(([name, note]) => '<li><b>' + html(name) + '</b><span>' + html(note) + '</span></li>').join('') + '</ul></div>' : ''
+
+  return '<aside class="sidebar" aria-label="家户与进度"><section class="side-card"><div class="side-heading"><h2>家户簿</h2><span>京兆府</span></div>' +
+    '<div class="house-name"><strong>关中自耕农家</strong><span>良人 · ' + life.register + '</span></div>' +
+    '<dl class="household"><div><dt>父亲</dt><dd>种粟</dd></div><div><dt>母亲</dt><dd>养蚕缫丝</dd></div><div><dt>当前营生</dt><dd>' + html(life.work) +
+    '</dd></div><div><dt>所在</dt><dd>' + html(places[life.place]) + '</dd></div>' +
+    (life.childRegister ? '<div><dt>子女归户</dt><dd>' + html(life.childRegister.status + ' · ' + life.childRegister.register) + '</dd></div>' : '') +
+    '</dl>' + relationList + '<div class="stats">' + status + '</div></section><section class="side-card time-card"><div class="side-heading"><h2>这一生</h2></div><ol class="timeline">' + timeline + '</ol></section></aside>'
+}
+
+function choiceItems(scene) {
+  return scene.choices.map((item, index) => (
+    '<button type="button" class="choice' + (index === 0 ? ' choice-first' : '') + '" data-choice="' + html(item.id) + '"' +
+    (item.reason ? ' disabled' : '') + '><span class="choice-letter" aria-hidden="true">' + optionLetters[index] + '</span>' +
+    '<span class="choice-body"><strong>' + html(item.title) + '</strong><span>' + html(item.reason || item.detail) +
+    '</span></span><span class="choice-arrow" aria-hidden="true">↗</span></button>'
+  )).join('')
+}
+
+function lifeView() {
+  const scene = currentScene(life)
+  const result = ending(life)
+  let main
+  if (result) {
+    const facts = result.facts.map(([key, value]) => '<div><dt>' + key + '</dt><dd>' + html(value) + '</dd></div>').join('')
+    main = '<section class="paper ending"><div class="section-label">人生结局</div><p>' + result.text + '</p><dl>' + facts + '</dl>' +
+      '<div class="actions"><a class="action" href="#comparison">打开同年异乡 <span aria-hidden="true">↗</span></a><button type="button" class="quiet" data-restart>重走这一生</button></div></section>'
+  } else {
+    const changes = Object.entries(life.journal.at(-1)?.deltas ?? {}).filter(([, amount]) => amount)
+      .map(([key, amount]) => resources[key].label + ' ' + (amount > 0 ? '+' : '') + amount).join(' · ')
+    const update = feedback
+      ? '<div class="feedback" role="status"><strong>上回抉择</strong><div>' + html(feedback) +
+        (changes ? '<small>' + html(changes) + '</small>' : '') + '</div></div>'
+      : ''
+    const history = scene.history ? '<details class="story-source"><summary>此时的史料</summary>' + sourceCard(world[scene.history]) + '</details>' : ''
+    const age = scene.year === 730 ? '' : '<span>' + (scene.year - 730) + ' 岁</span>'
+    main = '<section class="paper"><div class="section-label"><span>' + scene.category + '</span>' + age +
+      '</div><p class="story-text">' + html(scene.text) + '</p>' + update +
+      '<section class="choices" aria-label="可选行动">' + choiceItems(scene) + '</section>' + history + '</section>'
+  }
+  return '<div class="game-layout"><div class="narrative">' + hero(scene, result) + main + '</div>' + sidebar(scene) + '</div>'
+}
+
+function journalRows(entries) {
+  return entries.map((entry) => (
+    '<li><time>' + entry.year + '</time><div><h3>' + html(entry.decision) + '</h3><p>' + html(entry.result) +
+    '</p><small>' + html(entry.location) + '</small></div></li>'
+  )).join('')
+}
+
+function engineJournalView() {
+  if (!engineLife) return '<div class="secondary paper"><h1 tabindex="-1">新人生手记</h1><p class="intro">还没有开始新人生。</p><a class="quiet" href="#engine">去新人生</a></div>'
+  const rows = engineLife.journal.slice().reverse().map(entry =>
+    '<li><time>' + entry.year + ' 年 · ' + (seasonLabels[entry.season] ?? entry.season) + '</time><div><h3>' + html(entry.title) + '</h3><p>' + html(entry.outcome) + '</p><small>' + entry.eventId + '</small></div></li>').join('')
+  return '<div class="secondary paper"><h1 tabindex="-1">新人生手记</h1><p class="intro">共 ' + engineLife.journal.length + ' 次抉择。</p>' +
+    (rows ? '<ol class="journal">' + rows + '</ol>' : '<p class="intro">还没有记下抉择。</p>') +
+    '<a class="quiet" href="#engine">返回新人生</a></div>'
+}
+
+function laterView(tab) {
+  if (tab === 'sources') return '<div class="secondary paper"><h1 tabindex="-1">史料</h1>' +
+    '<p class="intro">这些是这一生经过的历史节点。家庭和各次抉择为游戏剧情。</p>' +
+    Object.values(world).map(sourceCard).join('') + '</div>'
+
+  if (tab === 'comparison' && ending(life)) {
+    const turningPoints = ['reserve', 'fall', 'rebuild', 'tax', 'old']
+    const entries = life.journal.filter((entry) => turningPoints.includes(entry.event))
+    const encountered = life.journal.filter((entry) => entry.history)
+    const history = encountered.map((entry) => '<li><strong>' + world[entry.history].title + '</strong><p>' +
+      html(world[entry.history].fact) + '</p><small>本局 · ' + html(entry.location + ' · ' + entry.title) + '</small></li>').join('')
+    const result = ending(life)
+    return '<div class="secondary paper"><h1 tabindex="-1">同年异乡</h1><p class="intro">关中农户 · 已完成人生</p>' +
+      '<h2>关键选择</h2><ol class="journal">' + journalRows(entries) + '</ol>' +
+      '<h2>结局</h2><p>' + result.title + '。' + result.text + '</p>' +
+      '<h2>史料与本局经历</h2><ul class="history-list">' + history + '</ul><a class="quiet" href="#life">返回结局</a></div>'
+  }
+
+  return '<div class="secondary paper"><h1 tabindex="-1">人生手记</h1>' +
+    (life.journal.length ? '<ol class="journal">' + journalRows(life.journal) + '</ol>' : '<p class="intro">尚未记下抉择。</p>') +
+    '<a class="quiet" href="#life">返回人生</a></div>'
+}
+
+function render(moveFocus = false) {
+  let tab = location.hash.slice(1)
+  if (tab === 'comparison' && !ending(life)) {
+    history.replaceState(null, '', '#life')
+    tab = 'life'
+  }
+  if (!stageTabs.includes(tab)) tab = 'life'
+  root.innerHTML = tab === 'engine' ? engineView() : tab === 'engine-journal' ? engineJournalView() : tab === 'life' ? lifeView() : laterView(tab)
+  for (const link of document.querySelectorAll('[data-tab]')) {
+    if (link.dataset.tab === tab) link.setAttribute('aria-current', 'page')
+    else link.removeAttribute('aria-current')
+  }
+  if (moveFocus) root.querySelector('h1')?.focus()
+}
+
+root.addEventListener('click', (event) => {
+  const button = event.target.closest('button')
+  if (!button) return
+  if (button.matches('[data-restart]')) {
+    if (!window.confirm('重走会覆盖本机的这份人生记录，确定重来吗？')) return
+    life = replay()
+    feedback = write() ? null : '本机存档不可用，刷新后会丢失进度。'
+    render(true)
+  } else if (button.dataset.engineStart) {
+    const origin = document.querySelector('#engine-origin').value
+    const year = origin === 'adult' ? 755 : Number(origin)
+    const newborn = createGame({ seed: Date.now() & 0xffff, year, roleId: button.dataset.engineStart })
+    engineLife = origin === 'adult' ? setAge(newborn, 16) : openNextEvent(newborn)
+    writeEngine()
+    render(true)
+  } else if (button.dataset.engineChoice) {
+    const event = currentEvent(engineLife)
+    if (!event) return
+    const next = chooseEngine(engineLife, event.id, button.dataset.engineChoice)
+    if (!next) return
+    engineLife = openNextEvent(next)
+    writeEngine()
+    render(true)
+  } else if (button.hasAttribute('data-engine-day') || button.hasAttribute('data-engine-year')) {
+    const days = button.hasAttribute('data-engine-year') ? 360 : 1
+    engineLife = engineLife.character.age < 8
+      ? advanceUntilEvent(engineLife, undefined, days)
+      : openNextEvent(advance(engineLife, days))
+    writeEngine()
+    render(true)
+  } else if (button.hasAttribute('data-engine-journal')) {
+    location.hash = '#engine-journal'
+  } else if (button.hasAttribute('data-engine-export')) {
+    if (!engineLife) return
+    const blob = new Blob([JSON.stringify(engineLife, null, 2)], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = 'guanzhong-engine-save.json'
+    link.click()
+    URL.revokeObjectURL(url)
+  } else if (button.hasAttribute('data-engine-import')) {
+    document.querySelector('#engine-import-file')?.click()
+  } else if (button.hasAttribute('data-engine-reset')) {
+    if (!window.confirm('重开新人生会覆盖本机的新内容库存档，确定吗？')) return
+    engineLife = null
+    localStorage.removeItem(engineStorageKey)
+    render(true)
+  } else if (button.dataset.choice) {
+    const scene = currentScene(life)
+    const next = scene && choose(life, scene.id, button.dataset.choice)
+    if (!next) return
+    life = next
+    const saved = write()
+    feedback = life.journal.at(-1).result + (saved ? '' : ' 本机存档不可用，刷新后会丢失进度。')
+    render(true)
+  }
+})
+document.addEventListener('change', async (event) => {
+  if (event.target.id !== 'engine-import-file') return
+  const file = event.target.files?.[0]
+  if (!file) return
+  try {
+    const imported = deserializeState(await file.text())
+    engineLife = imported
+    writeEngine()
+    location.hash = '#engine'
+    render(true)
+  } catch {
+    window.alert('这份存档无法读取：字段缺失或版本不匹配。')
+  }
+})
+
+window.addEventListener('hashchange', () => render(true))
+render()
