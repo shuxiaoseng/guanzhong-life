@@ -2,6 +2,7 @@ import { choose, currentScene, ending, phases, places, replay, resources, world 
 import { advance, advanceUntilEvent, choose as chooseEngine, createGame, currentEvent, openNextEvent } from './engine.js'
 import { deserializeState, relationshipRoster, setAge, stageForAge } from './model.js'
 import { roleProfile, roleProfiles } from './content/index.js'
+import { lifeEnding } from './ending.js'
 
 const storageKey = 'guanzhong-life-v1'
 const root = document.querySelector('#app')
@@ -70,6 +71,7 @@ function engineView() {
   const officeLabel = office.status === 'serving' ? (office.title ?? '在任') + ' · ' + (office.rank ?? '') + ' · 考第 ' + office.evaluations : office.status === 'mourning' ? '守制中' : '未入官'
   const event = currentEvent(engineLife)
   const last = engineLife.journal.at(-1)
+  const finale = lifeEnding(engineLife)
   const basisLabel = { historical: '史实', inference: '推演', fiction: '虚构' }
   const eventMeta = event?.historyNote ? '<p class="history-tag">' + (basisLabel[event.basis] ?? '说明') + ' · ' + html(event.historyNote) + (event.source?.url ? ' <a href="' + html(event.source.url) + '" target="_blank" rel="noopener noreferrer">原文</a>' : '') + '</p>' : ''
   const people = relationshipRoster(engineLife).map(person =>
@@ -85,16 +87,23 @@ function engineView() {
     ['识字', engineLife.character.stats.learning], ['手艺', engineLife.character.stats.craft],
     ['人缘', engineLife.character.stats.ties], ['武力', engineLife.character.stats.force], ['智力', engineLife.character.stats.intellect],
   ].map(([label, value]) => '<div class="stat"><span class="stat-seal" aria-hidden="true">' + label[0] + '</span><div><p>' + label + '</p><b>' + value + '</b></div></div>').join('')
-  const choices = event ? '<div class="choices" aria-label="可选行动">' + event.options.map((item, index) =>
+  const endingBlock = finale
+    ? '<div class="ending"><p>' + html(finale.text) + '</p><dl>' + finale.facts.map(([key, value]) =>
+      '<div><dt>' + html(key) + '</dt><dd>' + html(value) + '</dd></div>').join('') +
+      '</dl><div class="engine-actions"><button type="button" class="outline" data-engine-journal>全部手记</button>' +
+      '<button type="button" class="outline" data-engine-export>导出存档</button>' +
+      '<button type="button" class="quiet" data-engine-reset>重开一生</button></div></div>'
+    : ''
+  const choices = finale ? endingBlock : event ? '<div class="choices" aria-label="可选行动">' + event.options.map((item, index) =>
     '<button type="button" class="choice' + (index === 0 ? ' choice-first' : '') + '" data-engine-choice="' + html(item.id) + '">' +
     '<span class="choice-letter" aria-hidden="true">' + optionLetters[index] + '</span><span class="choice-body"><strong>' + html(item.title) +
     '</strong><span>' + html(item.detail || item.outcome) + '</span></span><span class="choice-arrow" aria-hidden="true">↗</span></button>').join('') + '</div>'
     : '<div class="engine-idle"><p>眼下没有必须停下的事。</p><div class="engine-actions"><button type="button" class="action" data-engine-day>过一日</button><button type="button" class="outline" data-engine-year>' + (engineLife.character.age < 8 ? '长大些 · 遇事停下' : '过一年') + '</button></div></div>'
   return '<div class="game-layout"><div class="narrative"><section class="hero"><div class="hero-copy"><p class="hero-meta"><span>' + html(stage) +
-    '</span><span>' + engineDate(engineLife) + '</span></p><h1>' + html(profile?.label ?? '新人生') + '</h1><p class="hero-place">' +
-    html(engineLife.household.place) + ' · ' + html(profile?.label ?? engineLife.character.role) + '</p></div><span class="hero-seal" aria-hidden="true">新</span></section>' +
-    '<section class="paper"><div class="section-label"><span>事件库</span><span>' + engineLife.clock.day + ' 日</span></div>' +
-    (last ? '<div class="feedback" role="status"><strong>上回抉择</strong><div>' + html(last.outcome) + '</div></div>' : '') +
+    '</span><span>' + engineDate(engineLife) + '</span></p><h1>' + html(finale?.title ?? profile?.label ?? '新人生') + '</h1><p class="hero-place">' +
+    html(engineLife.household.place) + ' · ' + html(profile?.label ?? engineLife.character.role) + '</p></div><span class="hero-seal" aria-hidden="true">' + (finale ? '終' : '新') + '</span></section>' +
+    '<section class="paper"><div class="section-label"><span>' + (finale ? '人生结局' : '事件库') + '</span><span>' + engineLife.clock.day + ' 日</span></div>' +
+    (last && !finale ? '<div class="feedback" role="status"><strong>上回抉择</strong><div>' + html(last.outcome) + '</div></div>' : '') +
     (event ? '<h2>' + html(event.title) + '</h2><p class="story-text">' + html(event.text) + '</p>' + eventMeta + choices : choices) + '</section></div>' +
     '<aside class="sidebar"><section class="side-card"><div class="side-heading"><h2>人物</h2><span>' + html(engineLife.household.legalStatus) + '</span></div>' +
     '<div class="house-name"><strong>' + html(profile?.label ?? '未定营生') + '</strong><span>' + html(engineLife.household.registration.status) + ' · ' + html(engineLife.household.registration.basis) + '</span></div>' +

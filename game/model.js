@@ -10,6 +10,9 @@ export const STAGES = [
   { id: 'elder', label: '老年', fromAge: 60, toAge: 200, agency: 'elder' },
 ]
 
+// 首版把七十岁作为寿终节点（设计稿“约七十岁”，可按试玩调整）。伤病会让人更早离世。
+export const MAX_AGE = 70
+
 export const stageForAge = age => STAGES.find(stage => age >= stage.fromAge && age <= stage.toAge) ?? STAGES.at(-1)
 
 export const seasonForMonth = month => month <= 2 ? 'spring' : month <= 5 ? 'summer' : month <= 8 ? 'autumn' : 'winter'
@@ -38,6 +41,7 @@ export function createInitialState({
     clock: { day: 0, year, month, dayOfMonth, season: seasonForMonth(month) },
     character: {
       id: 'player', name: '无名', age: 0, birthYear: year, stage: 'infant', health: 70, energy: 100, reputation: 30,
+      alive: true, death: null,
       stats: { learning: 20, craft: 0, ties: 50, force: 40, intellect: 40 },
       traits: [], interests: [], conditions: [], skills: {}, role: roleId, roleTags: [...roleTags],
       exam: { track: null, stage: 'none', attempts: 0, result: null },
@@ -110,6 +114,8 @@ export function migrateState(value) {
   state.character.interests ??= []
   state.character.conditions ??= []
   state.character.energy ??= 100
+  state.character.alive ??= true
+  state.character.death ??= null
   state.character.reputation ??= 30
   state.character.stats ??= {}
   state.character.stats.craft ??= 0

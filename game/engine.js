@@ -1,4 +1,4 @@
-import { advanceClock, clone, createInitialState, stageForAge } from './model.js'
+import { advanceClock, clone, createInitialState, MAX_AGE, stageForAge } from './model.js'
 import { applyEffects, availableOptions, matches, resolveEvent } from './events.js'
 import { events, getEvent, roleProfile, roleProfiles } from './content/index.js'
 import { publicEvents } from './content/world/index.js'
@@ -13,8 +13,30 @@ function randomFor(seed, key) {
   return ((hash >>> 0) % 100000) / 100000
 }
 
-function eventAllowed(event, state, profile) {
-  if (!event || !Array.isArray(event.options) || !event.options.length) return false
+// 一生只会结束一次：伤病把康健耗到零，或活到寿终年龄。
+export function checkDeath(state) {
+  if (state.character.alive === false) return state
+  const age = state.character.age
+  const reason = state.character.health <= 0 ? 'illness' : age >= MAX_AGE ? 'age' : null
+  if (!reason) return state
+  const season = state.clock.season
+  const death = { reason, year: state.clock.year, age, place: state.world.place, season }
+  state.character.alive = false
+  state.character.death = death
+  state.pending = null
+  state.journal = [...state.journal, {
+    day: state.clock.day, year: death.year, season,
+    eventId: 'life-end', optionId: reason,
+    title: reason === 'age' ? '寿终' : '伤病不起',
+    outcome: reason === 'age'
+      ? `你活到 ${age} 岁，在${state.world.place}走完了一生。`
+      : `伤病拖到 ${age} 岁这一年，终究没能再起来。`,
+    deltas: 0,
+  }]
+  return state
+}
+
+function eventAllowed(event, state, profile) {  if (!event || !Array.isArray(event.options) || !event.options.length) return false
   if (event.stages && !event.stages.includes(state.character.stage)) return false
   if (event.seasons && !event.seasons.includes(state.world.season)) return false
   if (event.places && !event.places.includes(state.world.place)) return false
@@ -30,6 +52,7 @@ function eventAllowed(event, state, profile) {
 }
 
 export function eligibleEvents(state, content = { library: { events, roleProfiles } }) {
+  if (state.character?.alive === false) return []
   const library = content.library ?? content
   const profile = (library.roleProfiles ?? roleProfiles)[state.character.role] ?? null
   const candidates = []
@@ -65,12 +88,15 @@ export function pickEvent(state, content) {
 }
 
 export function currentEvent(state, content) {
+  if (state.character?.alive === false) return null
   if (!state.pending) return null
   const event = (content?.library ?? content ?? { events }).events?.find(item => item.id === state.pending.eventId) ?? getEvent(state.pending.eventId)
   return event ? resolveEvent(event, state) : null
 }
 
 export function openNextEvent(state, content) {
+  if (state.character?.alive === false) return state.pending ? { ...state, pending: null } : state
+  if (state.character.health <= 0 || state.character.age >= MAX_AGE) return checkDeath(clone(state))
   if (state.pending) return currentEvent(state, content) ? state : { ...state, pending: null }
   const event = pickEvent(state, content)
   if (!event) return state
@@ -83,6 +109,7 @@ export function openNextEvent(state, content) {
 }
 
 export function choose(state, eventId, optionId, content) {
+  if (state.character?.alive === false) return null
   if (!state.pending || state.pending.eventId !== eventId) return null
   const event = (content?.library ?? content ?? { events }).events?.find(item => item.id === eventId) ?? getEvent(eventId)
   if (!event) return null
@@ -97,7 +124,7 @@ export function choose(state, eventId, optionId, content) {
     outcome: typeof option.outcome === 'function' ? option.outcome(next) : option.outcome,
     deltas: option.days ?? 1,
   }]
-  return next
+  return checkDeath(next)
 }
 
 function appliedPublic(state, id) {
@@ -126,9 +153,11 @@ function updateClock(next, days) {
 }
 
 export function advance(state, days = 1) {
+  if (state.character?.alive === false) return clone(state)
   const next = clone(state)
   updateClock(next, days)
-  return applyPublicEvents(next, state.clock.year)
+  const applied = applyPublicEvents(next, state.clock.year)
+  return checkDeath(applied)
 }
 
 export function advanceUntilEvent(state, content, maxDays = 30) {
@@ -136,8 +165,9 @@ export function advanceUntilEvent(state, content, maxDays = 30) {
   for (let days = 0; days < maxDays; days += 1) {
     if (next.pending) return next
     next = advance(next, 1)
+    if (next.character.alive === false) return next
     next = openNextEvent(next, content)
-    if (next.pending) return next
+    if (next.pending || next.character.alive === false) return next
   }
   return next
 }
