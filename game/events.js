@@ -29,6 +29,7 @@ export function matches(condition, state) {
   if (condition.notTrait && has(state.character.traits, condition.notTrait)) return false
   if (condition.record && !has(state.character.record, condition.record)) return false
   if (condition.notRecord && has(state.character.record, condition.notRecord)) return false
+  if (condition.hasRecord != null && Boolean(state.character.record?.length) !== condition.hasRecord) return false
   if (condition.custody) {
     const custody = state.character.custody ?? 'free'
     const expected = Array.isArray(condition.custody) ? condition.custody : [condition.custody]
