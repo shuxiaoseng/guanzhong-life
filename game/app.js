@@ -50,7 +50,9 @@ function writeEngine() {
 const seasonLabels = { spring: '春', summer: '夏', autumn: '秋', winter: '冬' }
 const registrationLabels = { registered: '已登记', pending: '待附户', disputed: '有争' }
 const custodyLabels = { free: '自由身', prison: '在狱', escape: '逃亡', bandit: '亡命' }
-const personRoleLabels = { farmer: '农户', weaver: '织作', neighbor: '邻人', clerk: '差役', shopkeeper: '货栈掌柜', scribe: '书吏', spouse: '配偶', child: '孩子', merchant: '客商', apprentice: '学徒', aunt: '姨母' }
+const personRoleLabels = { farmer: '农户', weaver: '织作', neighbor: '邻人', clerk: '差役', shopkeeper: '货栈掌柜', scribe: '书吏', teacher: '塾师', classmate: '同窗', bookseller: '书铺', father: '父亲', mother: '母亲', spouse: '配偶', child: '孩子', merchant: '客商', apprentice: '学徒', aunt: '姨母' }
+const studyLabels = { none: '未入学', curious: '蒙学', school: '入塾', classics: '举业', prefectural: '待州县试', capital: '待省试', failed: '落第', done: '结业' }
+const studyTrackLabels = { classic: '经', law: '律', scribe: '书算', mixed: '杂览' }
 const recordLabels = { 'wrongful-conviction': '冤狱', banditry: '盗案', escape: '越狱' }
 const objectKindLabels = { field: '田', kiln: '窑', ox: '牛', home: '屋' }
 const objectConditionLabels = {
@@ -76,6 +78,8 @@ function engineView() {
   const exam = engineLife.character.exam ?? { track: null, stage: 'none' }
   const examName = { jinshi: '进士科', mingjing: '明经科', mingfa: '明法科', shu: '书科', suan: '算科' }
   const examLabel = exam.stage === 'passed' ? '及第·待选' : exam.stage === 'failed' ? '落第' : exam.track ? (examName[exam.track] ?? '应举') : '未应举'
+  const study = engineLife.character.study ?? { stage: 'none', track: null }
+  const studyLabel = (studyLabels[study.stage] ?? study.stage) + (study.track ? ' · ' + (studyTrackLabels[study.track] ?? study.track) : '')
   const office = engineLife.character.office ?? { status: 'none' }
   const officeLabel = office.status === 'serving' ? (office.title ?? '在任') + ' · ' + (office.rank ?? '') + ' · 考第 ' + office.evaluations : office.status === 'mourning' ? '守制中' : '未入官'
   const event = currentEvent(engineLife)
@@ -97,14 +101,24 @@ function engineView() {
   ].filter(Boolean)
   const people = relationshipRoster(engineLife).map(person => {
     const facts = person.facts ?? {}
-    const attitude = facts.grudge ? '看你不顺眼'
+    const attitude = person.role === 'teacher' && (person.trust ?? 0) >= 50 ? '肯教你'
+      : person.role === 'classmate' && facts.friendly ? '较着劲'
+        : person.role === 'classmate' && facts.rival ? '有隔阂'
+          : person.role === 'bookseller' && (person.trust ?? 0) >= 50 ? '肯赊账'
+            : facts.grudge ? '看你不顺眼'
       : facts.bribed ? '收过你的钱'
         : facts.trusted ? '信你'
           : facts.helped ? '肯搭手'
             : facts.paidToll ? '收过你的摊钱'
               : facts.refused ? '没交情'
                 : (person.trust ?? 0) >= 60 ? '肯搭手' : (person.trust ?? 0) >= 40 ? '一般' : '冷淡'
-    const memory = facts.grudge ? '你在集市上顶撞过他'
+    const memory = facts.lent ? '他借过书给你'
+      : facts.bought ? '你买过他的纸墨'
+        : facts.paid ? '你交过束脩'
+      : facts.worked ? '你替先生扫过院子'
+        : facts.friendly ? '文会上与你切磋'
+          : facts.rival ? '文会上你藏了私'
+            : facts.grudge ? '你在集市上顶撞过他'
       : facts.trusted ? '你替他送过货'
         : facts.helped ? '你替他说过话'
           : facts.bribed ? '你递过钱'
@@ -145,7 +159,7 @@ function engineView() {
     (event ? '<h2>' + html(event.title) + '</h2><p class="story-text">' + html(event.text) + '</p>' + eventMeta + choices : choices) + '</section></div>' +
     '<aside class="sidebar"><section class="side-card"><div class="side-heading"><h2>人物</h2><span>' + html(engineLife.household.legalStatus) + '</span></div>' +
     '<div class="house-name"><strong>' + html(profile?.label ?? '未定营生') + '</strong><span>' + html(registrationLabels[engineLife.household.registration.status] ?? engineLife.household.registration.status) + ' · ' + html(engineLife.household.registration.basis) + '</span></div>' +
-    '<dl class="household"><div><dt>年龄</dt><dd>' + engineLife.character.age + ' 岁</dd></div><div><dt>归户</dt><dd>' + html(engineLife.household.registration.householdId) + '</dd></div><div><dt>科举</dt><dd>' + examLabel + '</dd></div><div><dt>官职</dt><dd>' + officeLabel + '</dd></div><div><dt>伴侣</dt><dd>' + (engineLife.household.partnerId ? html(engineLife.people[engineLife.household.partnerId]?.name ?? '已成家') : '未成家') + '</dd></div><div><dt>孩子</dt><dd>' + (engineLife.household.children?.length ? engineLife.household.children.length + ' 个' : '无') + '</dd></div><div><dt>现钱</dt><dd>' + engineLife.household.resources.money + '</dd></div><div><dt>口粮</dt><dd>' + engineLife.household.resources.food + '</dd></div><div><dt>粮债</dt><dd>' + engineLife.household.resources.debt + '</dd></div></dl>' +
+    '<dl class="household"><div><dt>年龄</dt><dd>' + engineLife.character.age + ' 岁</dd></div><div><dt>归户</dt><dd>' + html(engineLife.household.registration.householdId) + '</dd></div><div><dt>科举</dt><dd>' + examLabel + '</dd></div><div><dt>学业</dt><dd>' + html(studyLabel) + '</dd></div><div><dt>官职</dt><dd>' + officeLabel + '</dd></div><div><dt>伴侣</dt><dd>' + (engineLife.household.partnerId ? html(engineLife.people[engineLife.household.partnerId]?.name ?? '已成家') : '未成家') + '</dd></div><div><dt>孩子</dt><dd>' + (engineLife.household.children?.length ? engineLife.household.children.length + ' 个' : '无') + '</dd></div><div><dt>现钱</dt><dd>' + engineLife.household.resources.money + '</dd></div><div><dt>口粮</dt><dd>' + engineLife.household.resources.food + '</dd></div><div><dt>粮债</dt><dd>' + engineLife.household.resources.debt + '</dd></div></dl>' +
     (engineLife.character.interests?.length ? '<p>兴趣 · ' + html(engineLife.character.interests.join('、')) + '</p>' : '') +
     (engineLife.character.conditions?.length ? '<p>身体近况 · ' + html(engineLife.character.conditions.join('、')) + '</p>' : '') +
     (skills.length ? '<p>本事 · ' + html(skills.join('、')) + '</p>' : '') +

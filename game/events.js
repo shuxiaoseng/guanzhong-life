@@ -58,6 +58,13 @@ export function matches(condition, state) {
   if (condition.maxResource && Object.entries(condition.maxResource).some(([key, value]) => (state.household.resources[key] ?? 0) > value)) return false
   if (condition.minStat && Object.entries(condition.minStat).some(([key, value]) => (state.character.stats[key] ?? 0) < value)) return false
   if (condition.maxStat && Object.entries(condition.maxStat).some(([key, value]) => (state.character.stats[key] ?? 0) > value)) return false
+  if (condition.studyStage) {
+    const stage = state.character.study?.stage ?? 'none'
+    const expected = Array.isArray(condition.studyStage) ? condition.studyStage : [condition.studyStage]
+    if (!expected.includes(stage)) return false
+  }
+  if (condition.minStudyTeacher != null && (state.character.study?.teacherTrust ?? 0) < condition.minStudyTeacher) return false
+  if (condition.minStudyBooks != null && (state.character.study?.books ?? 0) < condition.minStudyBooks) return false
   if (condition.minSkill && Object.entries(condition.minSkill).some(([key, value]) => (state.character.skills?.[key] ?? 0) < value)) return false
   if (condition.maxSkill && Object.entries(condition.maxSkill).some(([key, value]) => (state.character.skills?.[key] ?? 0) > value)) return false
   if (condition.object) {
@@ -142,6 +149,9 @@ export function applyEffects(source, effects = []) {
         break
       case 'exam':
         state.character.exam = { ...(state.character.exam ?? {}), ...effect.value }
+        break
+      case 'study':
+        state.character.study = { ...(state.character.study ?? {}), ...(effect.value ?? {}) }
         break
       case 'office': {
         const office = state.character.office ?? { status: 'none', merit: 0, evaluations: 0 }

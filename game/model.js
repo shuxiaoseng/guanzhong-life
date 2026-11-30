@@ -46,6 +46,7 @@ export function createInitialState({
       stats: { learning: 20, craft: 0, ties: 50, force: 40, intellect: 40 },
       traits: [], interests: [], conditions: [], skills: {}, role: roleId, roleTags: [...roleTags],
       exam: { track: null, stage: 'none', attempts: 0, result: null },
+      study: { stage: 'none', track: null, books: 0, teacherTrust: 0, patron: null, failCount: 0 },
       office: { status: 'none', title: null, rank: null, grade: null, merit: 0, evaluations: 0, since: null },
     },
     household: {
@@ -101,6 +102,7 @@ export function validateState(state) {
   if (typeof state.character?.custody !== 'string') errors.push('character.custody missing')
   if (!Number.isInteger(state.character?.wanted)) errors.push('character.wanted missing')
   if (!Array.isArray(state.character?.record)) errors.push('character.record must be an array')
+  if (!state.character?.study || typeof state.character.study !== 'object') errors.push('character.study missing')
   if (!state.household?.registration) errors.push('household.registration missing')
   if (!state.household?.legalStatus) errors.push('household.legalStatus missing')
   if (!Array.isArray(state.journal)) errors.push('journal must be an array')
@@ -132,6 +134,7 @@ export function migrateState(value) {
   state.character.stats ??= {}
   state.character.stats.craft ??= 0
   state.character.exam ??= { track: null, stage: 'none', attempts: 0, result: null }
+  state.character.study ??= { stage: 'none', track: null, books: 0, teacherTrust: 0, patron: null, failCount: 0 }
   state.character.office ??= { status: 'none', title: null, rank: null, grade: null, merit: 0, evaluations: 0, since: null }
   state.household.partnerId ??= null
   state.household.children ??= []

@@ -20,14 +20,15 @@ test('the crossroads appears at fourteen and closes after a path is chosen', () 
 
 test('the study path charges money and leads to a school entry', () => {
   let state = step(teen(112), 'common-life-crossroads', 'study')
-  assert.equal(state.household.resources.money, 2)
+  assert.equal(state.household.resources.money, 4)
   assert.equal(state.world.flags['path-study'], true)
-  assert.ok(state.scheduled.some(item => item.eventId === 'common-school-entry'))
+  assert.ok(state.scheduled.some(item => item.eventId === 'study-school'))
 
-  state = step(state, 'common-school-entry', 'pay')
-  assert.equal(state.character.stats.learning, 25)
-  assert.equal(state.world.flags.schooled, true)
-  assert.equal(state.household.resources.money, 0)
+  state = step(state, 'study-school', 'pay')
+  assert.equal(state.character.stats.learning, 28)
+  assert.equal(state.character.study.stage, 'school')
+  assert.equal(state.world.flags['study-schooled'], true)
+  assert.equal(state.household.resources.money, 2)
 })
 
 test('the county path can lead to the official-property case', () => {

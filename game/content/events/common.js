@@ -136,7 +136,7 @@ export const commonEvents = [
     id: 'common-study',
     basis: 'fiction',
     historyNote: '夜读生活场景为虚构；识字与应举制度背景见项目律法/科举资料。', stages: ['youth', 'young', 'middle'], seasons: ['autumn', 'winter'],
-    priority: 20, weight: 5, cooldownDays: 12, maxPerLife: 5, requires: { maxStat: { learning: 70 } },
+    priority: 20, weight: 5, cooldownDays: 12, maxPerLife: 5, requires: { maxStat: { learning: 90 } },
     title: '夜里还有一点空', text: '手边的活做完了。识字的熟人愿意借你一本旧书，只是灯油和时间都要自己出。',
     options: [
       { id: 'study', title: '借书读几页，记下不认识的字', days: 2, outcome: '你把几个字反复写了几遍，读文书时少了一处卡顿。', effects: [effect('stat', { key: 'learning', delta: 3 }), effect('health', { delta: -1 })] },
@@ -148,7 +148,7 @@ export const commonEvents = [
     basis: 'inference',
     source: { title: '《唐六典》卷四·礼部', quote: '凡举试之制，每岁仲冬，率与计偕。其科有六：一曰秀才，二曰明经，三曰进士，四曰明法，五曰书，六曰算。', url: 'https://zh.wikisource.org/zh-hans/唐六典/卷004' },
     historyNote: '应举制度骨架为史实；识字门槛、盘缠和放榜情节为游戏推演。', stages: ['young'], priority: 40, weight: 5,
-    cooldownDays: 240, maxPerLife: 1, requires: { minStat: { learning: 55 }, law: { action: 'exam', result: 'allowed' }, examStage: 'none' },
+    cooldownDays: 120, maxPerLife: 3, requires: { minStat: { learning: 55 }, law: { action: 'exam', result: 'allowed' }, examStage: 'none' },
     title: '县里传下应举的文书', text: '县里传出乡贡应举的消息。唐制有秀才、明经、进士、明法、书、算六科；秀才贞观以后渐绝，本局只开明经、进士、明法、书、算。',
     options: [
       { id: 'jinshi', title: '以进士科应举：帖经、杂文、策', requires: { minResource: { money: 2 }, minStat: { learning: 55, intellect: 45 } }, days: 3, outcome: '你把帖经、杂文和策的卷子收好，带着盘缠去应试。', effects: [effect('resource', { key: 'money', delta: -2 }), effect('flag', { key: 'exam-registered' }), effect('flag', { key: 'exam-track-jinshi' }), effect('exam', { value: { track: 'jinshi', stage: 'registered', attempts: 1 } }), effect('schedule', { eventId: 'common-exam-pass', inDays: 12, reason: '放榜' }), effect('schedule', { eventId: 'common-exam-fail', inDays: 12, reason: '放榜' })] },
@@ -163,21 +163,21 @@ export const commonEvents = [
     id: 'common-exam-pass',
     basis: 'inference',
     historyNote: '放榜结果用识字阈值模拟；不是完整科举流程。', stages: ['young'], priority: 100, weight: 0, common: false,
-    maxPerLife: 1, requires: { flag: 'exam-registered', minStat: { learning: 65 } },
+    maxPerLife: 3, requires: { flag: 'exam-registered', minStat: { learning: 65 } },
     title: (state) => '州县' + examTrackName(state) + '榜上有你的名字',
     text: (state) => '州县放榜，你的' + examTrackName(state) + '卷子中了榜。这只是第一道门，往后还要看省试。',
     options: [
-      { id: 'accept', title: '收下州县榜帖，准备省试', days: 1, outcome: '你把榜帖带回家。家里人知道这只是第一关，往后还要再备盘缠。', effects: [effect('reputation', { delta: 3 }), effect('trait', { id: 'exam-prefectural' }), effect('flag', { key: 'exam-prefectural' }), effect('exam', { value: { stage: 'prefectural', result: 'pass' } })] },
+      { id: 'accept', title: '收下州县榜帖，准备省试', days: 1, outcome: '你把榜帖带回家。家里人知道这只是第一关，往后还要再备盘缠。', effects: [effect('reputation', { delta: 3 }), effect('trait', { id: 'exam-prefectural' }), effect('flag', { key: 'exam-prefectural' }), effect('exam', { value: { stage: 'prefectural', result: 'pass' } }), effect('study', { value: { stage: 'capital' } })] },
     ],
   },
   {
     id: 'common-exam-fail',
     basis: 'inference',
     historyNote: '落榜后的处理为游戏推演；具体举子去向未展开。', stages: ['young'], priority: 100, weight: 0, common: false,
-    maxPerLife: 1, requires: { flag: 'exam-registered', maxStat: { learning: 64 } },
+    maxPerLife: 3, requires: { flag: 'exam-registered', maxStat: { learning: 64 } },
     title: '榜上没有你的名字', text: '你把榜从头看到尾，没有找到自己的名字。回乡的路上，同行的人也没有多问。',
     options: [
-      { id: 'return', title: '收起卷子，先回乡', days: 2, outcome: '你把卷子收进箱底，回去继续做活。下一回还去不去，等以后再说。', effects: [effect('stat', { key: 'learning', delta: 2 }), effect('trait', { id: 'exam-failed' }), effect('flag', { key: 'exam-failed' }), effect('exam', { value: { stage: 'failed', result: 'fail' } })] },
+      { id: 'return', title: '收起卷子，先回乡', days: 2, outcome: '你把卷子收进箱底，回去继续做活。下一回还去不去，等以后再说。', effects: [effect('stat', { key: 'learning', delta: 2 }), effect('trait', { id: 'exam-failed' }), effect('flag', { key: 'exam-failed' }), effect('exam', { value: { stage: 'failed', result: 'fail' } }), effect('study', { value: { stage: 'failed' } }), effect('schedule', { eventId: 'study-after-fail', inDays: 2, reason: '落第以后' })] },
     ],
   },
 
@@ -337,7 +337,7 @@ export const commonEvents = [
 
   {
     id: 'common-exam-capital', stages: ['young'], priority: 40, weight: 5,
-    cooldownDays: 240, maxPerLife: 1, requires: { flag: 'exam-prefectural', notFlag: 'exam-capital-registered' },
+    cooldownDays: 120, maxPerLife: 2, requires: { flag: 'exam-prefectural', notFlag: 'exam-capital-registered' },
     basis: 'inference',
     source: { title: '《唐六典》礼部 / 《唐会要》贡举', quote: '州县举送之后，再赴省试；具体科目与年份随时变化。', url: 'https://zh.wikisource.org/zh-hans/唐六典/卷004' },
     historyNote: '州县—省试的两级骨架为制度背景；具体考试、盘缠和放榜为游戏推演。',
@@ -350,24 +350,24 @@ export const commonEvents = [
   },
   {
     id: 'common-exam-final-pass', stages: ['young'], priority: 100, weight: 0, common: false,
-    maxPerLife: 1, requires: { flag: 'exam-capital-registered', minStat: { learning: 75 } },
+    maxPerLife: 2, requires: { flag: 'exam-capital-registered', minStat: { learning: 75 } },
     basis: 'inference',
     historyNote: '省试中榜为游戏结果；用识字阈值模拟，不是完整科举。',
     title: (state) => examTrackName(state) + '省试榜上有你的名字',
     text: (state) => '省试放榜，你的' + examTrackName(state) + '卷子中了榜。你站在人群里，先想到的是家里的旧账。',
     options: [
-      { id: 'accept', title: '收下榜帖，回乡报信', days: 2, outcome: '你把省试榜帖带回家。这一回，名字真的留在了榜上。', effects: [effect('reputation', { delta: 6 }), effect('trait', { id: 'exam-passed' }), effect('flag', { key: 'exam-passed' }), effect('exam', { value: { stage: 'passed', result: 'pass' } })] },
+      { id: 'accept', title: '收下榜帖，回乡报信', days: 2, outcome: '你把省试榜帖带回家。这一回，名字真的留在了榜上。', effects: [effect('reputation', { delta: 6 }), effect('trait', { id: 'exam-passed' }), effect('flag', { key: 'exam-passed' }), effect('exam', { value: { stage: 'passed', result: 'pass' } }), effect('study', { value: { stage: 'done' } })] },
     ],
   },
   {
     id: 'common-exam-final-fail', stages: ['young'], priority: 100, weight: 0, common: false,
-    maxPerLife: 1, requires: { flag: 'exam-capital-registered', maxStat: { learning: 74 } },
+    maxPerLife: 2, requires: { flag: 'exam-capital-registered', maxStat: { learning: 74 } },
     basis: 'inference',
     historyNote: '省试落榜后的处理为游戏推演；具体举子去向未展开。',
     title: (state) => examTrackName(state) + '省试榜上没有你',
     text: (state) => '省试放榜，你从头看到尾，没有找到自己的名字。' + examTrackName(state) + '这一科还要再练。',
     options: [
-      { id: 'return', title: '收起卷子，先回乡', days: 2, outcome: '你把卷子收进箱底，回去继续做活。', effects: [effect('stat', { key: 'learning', delta: 2 }), effect('trait', { id: 'exam-final-failed' }), effect('flag', { key: 'exam-final-failed' })] },
+      { id: 'return', title: '收起卷子，先回乡', days: 2, outcome: '你把卷子收进箱底，回去继续做活。', effects: [effect('stat', { key: 'learning', delta: 2 }), effect('trait', { id: 'exam-final-failed' }), effect('flag', { key: 'exam-final-failed' }), effect('study', { value: { stage: 'failed' } }), effect('schedule', { eventId: 'study-after-fail', inDays: 2, reason: '落第以后' })] },
     ],
   },
 
