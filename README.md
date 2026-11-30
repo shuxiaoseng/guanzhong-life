@@ -104,11 +104,11 @@ game/
 
 条件支持：
 
-`all`、`any`、`not`、`stage`、`roleTags`、`roles`、`place`、`season`、`legalStatus`、`registrationStatus`、`flag`、`notFlag`、`ageMin/Max`、`minResource`、`maxResource`、`minStat`、`maxStat`、`object`、`relation`、`obligation`、`law`。
+`all`、`any`、`not`、`stage`、`roleTags`、`roles`、`place`、`season`、`legalStatus`、`registrationStatus`、`flag`、`notFlag`、`ageMin/Max`、`minHealth/maxHealth`、`minResource`、`maxResource`、`minStat`、`maxStat`、`minSkill/maxSkill`、`object`、`relation`、`obligation`、`law`。
 
 效果支持：
 
-`resource`、`stat`、`health`、`reputation`、`flag`、`legalStatus`、`registration`、`role`、`object`、`person`、`obligation`、`schedule`、`trait`、`place`。
+`resource`、`stat`、`skill`、`health`、`reputation`、`flag`、`legalStatus`、`registration`、`role`、`object`、`person`、`obligation`、`schedule`、`trait`、`place`。
 
 ## 唐律能力
 
@@ -172,16 +172,16 @@ requires: {
 
 ## 当前可玩内容
 
-当前内容量：**2 个起始职业、64 个事件模板**（共通 38、职业 16、年龄段 10）、**7 个公共事件**；另有塾师、低阶文官两个转职身份。
+当前内容量：**2 个起始职业、77 个事件模板**（共通 39、职业 28、年龄段 10）、**7 个公共事件**；另有塾师、低阶文官两个转职身份。
 
-- 共通：集日、连雨、邻人借粮、路边粮袋、议亲、添子、夜读、应举/放榜、过所、市券；
-- 农户：选种、借牛、渠水、秋收、秋税、战后生计；
-- 陶工：选泥、修窑、烧窑、出窑、掺次货、客商退货；
+- 共通：集日、连雨、邻人借粮、路边粮袋、议亲、添子、夜读、应举/放榜、过所、市券、歇工养身；
+- 农户：少年学农、选种、春播（粟/豆）、锄草追肥、渠水、秋收、入仓、卖粮、借牛、秋税、田租、春荒、冬闲、晚年传田；
+- 陶工：少年学艺、练泥、制坯（碗盏/缸瓮/砖瓦）、装窑烧火、出窑交货、长期客商、修窑/建窑、燃料、学徒、晚年传火；
 - 公共事件：755 范阳起兵、780 两税法、783 泾原兵变、784 蝗灾、790 关辅大旱、792 江淮河朔大水与赈抚；会按地区/职业产生不同后果；
 - 唐律：婚配、应举、过所、市券按 `allowed/prohibited/pending` 过滤；私奴婢有放良、待附户、补登记流程。
 - 科举：进士、明经、明法、书、算五科可选（秀才贞观后已绝，不设应举）；州县试与省试两段；及第后有等待、入官、丁忧停仕；
 - 官场：入官后按年考课（上/中/下考，功过折分、考后清零），累计考第后可以迁转；另有俸禄、丁忧与起复；
-- 终局：康健归零或活到七十岁结束一生，显示享年、营生、家业、未了欠约和亲历大事。
+- 终局：康健归零或活到七十岁结束一生，显示享年、营生、家业、未了欠约、亲历大事，以及农事/窑业的本事和传下的东西。
 
 ## 当前限制
 
@@ -195,6 +195,7 @@ requires: {
 ## 相关文档
 
 - [状态模型与事件模板](docs/状态模型与事件模板.md)
+- [职业线：农户与陶工](docs/职业线-农户与陶工.md)
 - [唐代出身职业与婚配组合](docs/唐代史料与律法/唐代出身职业与婚配组合.md)
 - [唐代户籍制度与出生附籍](docs/唐代史料与律法/唐代户籍制度与出生附籍.md)
 
