@@ -7,6 +7,7 @@
 ```sh
 npm run dev     # 本地服务，默认 http://127.0.0.1:5173/
 npm test        # 运行回归测试
+npm run playtest -- --lives=30  # 30 局可玩性基线
 ```
 
 没有数据库。存档是浏览器本地 JSON，内容是可版本管理的 JS 文件。

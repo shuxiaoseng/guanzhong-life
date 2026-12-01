@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "node server.js",
     "test": "node --test",
-    "story-map": "node scripts/story-map.mjs"
+    "story-map": "node scripts/story-map.mjs",
+    "playtest": "node scripts/playtest-metrics.mjs"
   }
 }

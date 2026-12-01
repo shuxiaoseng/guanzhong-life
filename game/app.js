@@ -3,6 +3,7 @@ import { publicEvents } from './content/world/index.js'
 import { deserializeState, relationshipRoster, setAge, STAGES, stageForAge } from './model.js'
 import { roleProfile, roleProfiles } from './content/index.js'
 import { lifeEnding } from './ending.js'
+import { optionHints } from './hints.js'
 import {
   seasonLabels, registrationLabels, custodyLabels, storyLineLabels, locationLabels,
   personRoleLabels, studyLabels, studyTrackLabels, recordLabels, objectKindLabels,
@@ -333,6 +334,7 @@ function engineView() {
           '<span class="choice-letter" aria-hidden="true">' + (optionLetters[index] ?? index + 1) + '</span>' +
           '<span class="choice-body"><strong>' + html(item.title) + '</strong>' +
           (item.detail ? '<span>' + html(item.detail) + '</span>' : '') +
+          (optionHints(item).length ? '<span class="choice-tags">' + optionHints(item).map(hint => '<i>' + html(hint) + '</i>').join('') + '</span>' : '') +
           '</span><span class="choice-arrow" aria-hidden="true">→</span></button>'
         ).join('') + '</div>'
       : '<div class="engine-idle"><p>眼下没有必须停下的事，岁月仍往前走。</p><div class="engine-actions">' +
