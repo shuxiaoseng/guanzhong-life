@@ -53,6 +53,9 @@ test('the rain scene is a market fallback that can send the player home', () => 
   assert.ok(eligibleEvents(state).some(item => item.event.id === 'market-rain'))
   const home = step(state, 'market-rain', 'home')
   assert.equal(home.world.location, 'home')
+  const waited = step(state, 'market-rain', 'wait')
+  assert.equal(waited.world.location, 'home')
+  assert.equal(waited.pending, null)
 })
 
 test('market-only events do not appear at home', () => {
@@ -94,7 +97,9 @@ test('market shopping, scheduled stories and rain are picked in context', () => 
   child.eventState.counts['market-rain'] = 20
   const rain = openNextEvent(child)
   assert.equal(rain.pending.eventId, 'market-rain')
-  assert.equal(openNextEvent(choose(rain, 'market-rain', 'wait')).pending.eventId, 'market-rain')
+  const waited = choose(rain, 'market-rain', 'wait')
+  assert.equal(waited.pending, null)
+  assert.equal(waited.world.location, 'home')
 })
 
 test('an existing official case blocks both new case openings at the market', () => {

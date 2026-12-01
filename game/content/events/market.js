@@ -38,7 +38,7 @@ export const marketEvents = [
     text: '雨来得急，摊子收了一半。地上都是烂菜叶和泥水，剩下的人挤在檐下等雨停。',
     options: [
       { id: 'home', title: '不等了，先回家', days: 1, outcome: '你把衣领竖起来，踩着泥水往家走。', effects: [effect('location', { value: 'home' })] },
-      { id: 'wait', title: '在檐下再等一会儿', days: 1, outcome: '雨没有停，檐下的人也没有散。你听了一耳朵闲话。', effects: [] },
+      { id: 'wait', title: '在檐下再等一会儿', days: 1, outcome: '雨没有全停，檐下的人渐渐散了。你趁着雨小了些，踩水回家。', effects: [effect('location', { value: 'home' })] },
     ],
   },
   {
