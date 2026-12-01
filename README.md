@@ -24,6 +24,7 @@ npm test        # 运行回归测试
 | `game/app.js` | 唯一 UI，入口 `#engine` |
 | `game/model.js` + `game/events.js` + `game/engine.js` | 状态/事件底座 |
 | `game/content/` | 角色、事件、公共事件、故事线内容 |
+| `game/labels.js` | 统一中文显示标签（UI/结局/日志） |
 | `game/law.js` | 唐律身份能力表 |
 | `game/content/story/` | 四条农户故事线 + 历史中断 |
 

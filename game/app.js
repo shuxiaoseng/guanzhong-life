@@ -3,6 +3,11 @@ import { publicEvents } from './content/world/index.js'
 import { deserializeState, relationshipRoster, setAge, STAGES, stageForAge } from './model.js'
 import { roleProfile, roleProfiles } from './content/index.js'
 import { lifeEnding } from './ending.js'
+import {
+  seasonLabels, registrationLabels, custodyLabels, storyLineLabels, locationLabels,
+  personRoleLabels, studyLabels, studyTrackLabels, recordLabels, objectKindLabels,
+  objectConditionLabels, obligationKindLabels, skillLabels,
+} from './labels.js'
 
 const engineStorageKey = 'guanzhong-engine-v1'
 const root = document.querySelector('#app')
@@ -42,39 +47,8 @@ const html = (value) => String(value ?? '').replace(/[&<>"']/g, (symbol) => (
 ))
 
 const optionLetters = ['甲', '乙', '丙', '丁', '戊', '己', '庚', '辛']
-const seasonLabels = { spring: '春', summer: '夏', autumn: '秋', winter: '冬' }
-const registrationLabels = { registered: '已入籍', pending: '待附户', disputed: '户籍有争' }
-const custodyLabels = { free: '自由身', prison: '在狱', escape: '逃亡', bandit: '亡命' }
-const storyLineLabels = { water: '水线', ox: '牛线', grain: '粮线', study: '学线' }
 const roleSeals = { farmer: '农', potter: '窑', teacher: '师', official: '官' }
-const locationLabels = {
-  home: '家中', market: '集市', 'county-gate': '县门', school: '学堂', warehouse: '货栈',
-  field: '田间', kiln: '窑上', road: '路上', prison: '狱中', camp: '山寨',
-}
-const personRoleLabels = {
-  farmer: '农户', weaver: '织作', neighbor: '邻人', clerk: '差役', shopkeeper: '货栈掌柜',
-  scribe: '书吏', 'tax-clerk': '里正', 'neighbor-east': '东邻', teacher: '塾师',
-  classmate: '同窗', bookseller: '书铺', father: '父亲', mother: '母亲', spouse: '配偶',
-  child: '孩子', merchant: '客商', apprentice: '学徒', aunt: '姨母',
-}
-const studyLabels = {
-  none: '未入学', curious: '蒙学', school: '入塾', classics: '治经举业',
-  prefectural: '待州县试', capital: '待省试', failed: '落第', dropped: '退学', done: '结业',
-}
-const studyTrackLabels = { classic: '经', law: '律', scribe: '书算', mixed: '杂览' }
-const recordLabels = { 'wrongful-conviction': '冤狱', banditry: '盗案', escape: '越狱' }
-const objectKindLabels = {
-  field: '田地', kiln: '窑口', ox: '耕牛', 'ox-calf': '牛犊', granary: '粮仓',
-  plough: '农犁', home: '屋舍', house: '屋舍', book: '书卷', cart: '木车', receipt: '字据',
-}
-const objectConditionLabels = {
-  'in-hand': '在手', standing: '完好', sown: '已下种', tended: '已锄草', watered: '有水',
-  drained: '已排水', ploughed: '已耕', drought: '受旱', flooded: '受淹', repaired: '已修',
-  new: '新置', firing: '烧过', loaded: '装窑', fired: '出窑', bought: '新买', covered: '已遮盖',
-}
-const obligationKindLabels = {
-  labor: '还工', grain: '粮债', money: '钱债', tax: '赋税', favor: '人情', rent: '租约',
-}
+
 const originPresets = [
   { id: '739', title: '开元二十七年（739）生', detail: '从垂髫长起，至天宝十四载（755）年满十六' },
   { id: '789', title: '贞元五年（789）生', detail: '生于关辅大旱前夕，幼年即逢旱荒' },
@@ -232,7 +206,6 @@ function engineView() {
       (event.source?.url ? ' <a href="' + html(event.source.url) + '" target="_blank" rel="noopener noreferrer">查阅原文 ↗</a>' : '') + '</div>'
     : ''
 
-  const skillLabels = { farm: '农事', kiln: '窑火' }
   const skills = Object.entries(engineLife.character.skills ?? {})
     .filter(([, value]) => value > 0)
     .map(([key, value]) => (skillLabels[key] ?? key) + ' ' + value)

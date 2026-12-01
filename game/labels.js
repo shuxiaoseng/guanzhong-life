@@ -1,0 +1,49 @@
+// 统一的显示标签：UI、结局、日志都从这里取，避免两份表漂移。
+export const seasonLabels = { spring: '春', summer: '夏', autumn: '秋', winter: '冬' }
+export const registrationLabels = { registered: '已登记', pending: '待附户', disputed: '有争' }
+export const custodyLabels = { free: '自由身', prison: '在狱', escape: '逃亡', bandit: '亡命' }
+export const lineLabels = { water: '水线', ox: '牛线', grain: '粮线', study: '学线' }
+export const storyLineLabels = lineLabels
+
+export const locationLabels = {
+  home: '家中', market: '集市', 'county-gate': '县门', school: '学堂', warehouse: '货栈',
+  field: '田间', kiln: '窑上', road: '路上', prison: '狱中', camp: '山寨',
+}
+
+export const personRoleLabels = {
+  farmer: '农户', potter: '陶工', weaver: '织作', neighbor: '邻人', clerk: '差役', shopkeeper: '货栈掌柜',
+  scribe: '书吏', 'tax-clerk': '里正', 'neighbor-east': '东邻', teacher: '塾师',
+  classmate: '同窗', bookseller: '书铺', father: '父亲', mother: '母亲', spouse: '配偶',
+  child: '孩子', merchant: '客商', apprentice: '学徒', aunt: '姨母', landlord: '田主',
+  broker: '牙人', guard: '狱吏', official: '官员', bandit: '绿林', cellmate: '同监',
+  kin: '亲戚',
+}
+
+export const studyLabels = {
+  none: '未入学', curious: '蒙学', school: '入塾', classics: '治经举业',
+  prefectural: '待州县试', capital: '待省试', failed: '落第', dropped: '退学', done: '结业',
+}
+export const studyTrackLabels = { classic: '经', law: '律', scribe: '书算', mixed: '杂览' }
+export const recordLabels = { 'wrongful-conviction': '冤狱', banditry: '盗案', escape: '越狱' }
+
+export const objectLabels = {
+  field: '田地', kiln: '窑口', ox: '耕牛', 'ox-calf': '牛犊', granary: '粮仓',
+  plough: '农犁', home: '屋舍', house: '屋舍', book: '书卷', books: '书卷',
+  cart: '木车', receipt: '字据', 'water-right': '水权凭据',
+}
+export const objectKindLabels = objectLabels
+
+export const objectConditionLabels = {
+  'in-hand': '在手', standing: '完好', sown: '已下种', tended: '已锄草', watered: '有水',
+  drained: '已排水', ploughed: '已耕', drought: '受旱', flooded: '受淹', repaired: '已修',
+  new: '新置', firing: '烧过', loaded: '装窑', fired: '出窑', bought: '新买', covered: '已遮盖',
+  sold: '已卖', leased: '已租', sick: '有病', recovering: '将好', remembered: '留作念想', shared: '共用',
+}
+export const conditionLabels = objectConditionLabels
+
+export const obligationKindLabels = {
+  labor: '还工', grain: '粮债', money: '钱债', tax: '赋税', favor: '人情', rent: '租约',
+  'grain-loan': '粮债', 'money-loan': '钱债', 'labor-loan': '还工',
+}
+
+export const skillLabels = { farm: '农事', kiln: '窑火', writing: '文书' }

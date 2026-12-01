@@ -1,17 +1,8 @@
 import { roleProfile } from './content/index.js'
-
-const seasonLabels = { spring: '春', summer: '夏', autumn: '秋', winter: '冬' }
-const conditionLabels = {
-  'in-hand': '在手', standing: '完好', new: '新置', bought: '新买', ploughed: '已耕',
-  watered: '有水', drained: '已排水', repaired: '已修', drought: '受旱', flooded: '受淹',
-  firing: '烧过', covered: '已遮盖',
-}
-const objectLabels = { field: '田', kiln: '窑', ox: '牛', 'ox-calf': '牛犊', granary: '仓', plough: '犁' }
-const registrationLabels = { registered: '已登记', pending: '待附户', disputed: '有争' }
-const custodyLabels = { free: '自由身', prison: '在狱', escape: '逃亡', bandit: '亡命' }
-const recordLabels = { 'wrongful-conviction': '冤狱', banditry: '盗案', escape: '越狱' }
-const skillLabels = { farm: '农事', kiln: '窑火' }
-const lineLabels = { water: '水线', ox: '牛线', grain: '粮线', study: '学线' }
+import {
+  seasonLabels, conditionLabels, objectLabels, registrationLabels, custodyLabels,
+  recordLabels, skillLabels, lineLabels,
+} from './labels.js'
 
 function legacyFor(state) {
   const flags = state.world.flags ?? {}
