@@ -11,7 +11,7 @@ export const adultStory = [
     options: [
       { id: 'stay', title: '留在本行，先把家业接稳', days: 1, next: 'story-adult-year', outcome: '你留下来，接过家里最熟的那份活。', effects: [effect('flag', { key: 'adult-stayed' }), effect('resource', { key: 'food', delta: 1 })] },
       { id: 'county', title: '去县里找一份短工', days: 2, next: 'story-adult-year', outcome: '你背着一小包干粮去了县里，先找能当天结钱的活。', effects: [effect('flag', { key: 'adult-county' }), effect('resource', { key: 'money', delta: 2 })] },
-      { id: 'study', title: '找先生问一问，能不能读书', days: 2, next: 'story-adult-year', outcome: '先生看了看你的手，说先来听几晚，束脩以后再算。', effects: [effect('flag', { key: 'adult-study' }), effect('stat', { key: 'learning', delta: 4 })] },
+      { id: 'study', title: '找先生问一问，能不能读书', days: 2, next: 'story-adult-year', outcome: '先生看了看你的手，说先来听几晚，束脩以后再算。', effects: [effect('flag', { key: 'adult-study' }), effect('stat', { key: 'learning', delta: 4 }), effect('study', { value: { stage: 'curious' } })] },
       { id: 'army', title: '去县门看看募兵的消息', days: 2, next: 'story-adult-year', outcome: '募兵的榜已经旧了，你还是把上面的字看了一遍。', effects: [effect('flag', { key: 'adult-army' }), effect('flag', { key: 'adult-study' })] },
     ],
   },
@@ -46,7 +46,7 @@ export const adultStory = [
     title: '这一段落了地',
     text: '你不再是刚接家里担子的那个十六岁。本行、县里、家里的人，都已经和你绑在一起。往后的日子还长，但这一程先有了一个说法。',
     options: [
-      { id: 'continue', title: '接着过下去', days: 2, next: null, outcome: '你把工具收好，明天照常起身。', effects: [effect('flag', { key: 'adult-line-done' })] },
+      { id: 'continue', title: '接着过下去', days: 2, next: null, outcome: '你把工具收好，明天照常起身。', effects: [effect('flag', { key: 'adult-line-done' }), effect('schedule', { eventId: 'common-adult-study', inDays: 1, reason: '成年后的夜读' })] },
     ],
   },
 ]
