@@ -7,6 +7,7 @@ import { setAge } from '../game/model.js'
 
 const storyGame = (seed = 401) => {
   const state = createGame({ seed, year: 739, roleId: 'farmer', story: 'farmer' })
+  state.story.interrupts = ['story-war-755','story-tax-780','story-jingyuan-783','story-locust-784','story-drought-790','story-flood-792']
   return openNextEvent(state)
 }
 const pending = (state, id) => ({ ...state, pending: { eventId: id, openedDay: state.clock.day } })

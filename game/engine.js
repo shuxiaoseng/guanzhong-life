@@ -126,6 +126,24 @@ export function currentEvent(state, content) {
   return resolveEvent(event, state)
 }
 
+function nextStoryInterruptYear(state, targetYear) {
+  if (!state.story?.scene || targetYear <= state.clock.year) return null
+  const seen = new Set(state.story.interrupts ?? [])
+  let next = null
+  for (const event of storyEvents) {
+    const eventYear = event.year ?? event.requires?.year
+    if (!event.interrupt || seen.has(event.id) || !eventYear) continue
+    if (eventYear <= state.clock.year || eventYear > targetYear) continue
+    if (event.places && !event.places.includes(state.world.place)) continue
+    if (event.chancePerLife != null && randomFor(state.seed, event.id) >= event.chancePerLife) continue
+    const age = eventYear - state.character.birthYear
+    if (event.requires?.ageMin != null && age < event.requires.ageMin) continue
+    if (event.requires?.ageMax != null && age > event.requires.ageMax) continue
+    if (next == null || eventYear < next) next = eventYear
+  }
+  return next
+}
+
 export function openNextEvent(state, content) {
   if (state.character?.alive === false) return state.pending ? { ...state, pending: null } : state
   if (state.character.health <= 0 || state.character.age >= MAX_AGE) return checkDeath(clone(state))
@@ -201,12 +219,21 @@ export function choose(state, eventId, optionId, content) {
       done: !option.next && !option.resume,
     }
   }
-  updateClock(next, option.days ?? 1)
+  let days = option.days ?? 1
+  if (event.story || event.interrupt) {
+    const targetYear = advanceClock(state.clock, days).year
+    const cutYear = nextStoryInterruptYear(state, targetYear)
+    if (cutYear != null && cutYear > state.clock.year) {
+      const offset = (state.clock.month - 1) * 30 + (state.clock.dayOfMonth - 1)
+      days = Math.max(0, (cutYear - state.clock.year) * 360 - offset)
+    }
+  }
+  updateClock(next, days)
   if (next.clock.year > state.clock.year) next = applyPublicEvents(next, state.clock.year + 1)
   next.journal = [...next.journal, {
     day: state.clock.day, year: state.clock.year, season: state.clock.season, eventId, optionId, title: resolveEvent(event, state).title,
     outcome,
-    deltas: option.days ?? 1,
+    deltas: days,
   }]
   return checkDeath(next)
 }
