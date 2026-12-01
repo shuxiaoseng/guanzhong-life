@@ -535,7 +535,7 @@ root.addEventListener('click', (event) => {
     render(true)
   } else if (button.hasAttribute('data-engine-continue')) {
     const prev = engineLife
-    engineLife = openNextEvent(advanceToNextEvent(engineLife, undefined, 10))
+    engineLife = openNextEvent(advanceToNextEvent(engineLife, undefined, 70))
     const diff = computeEngineDiff(prev, engineLife)
     lastEngineDeltas = diff.pills
     lastChangedKeys = diff.keys

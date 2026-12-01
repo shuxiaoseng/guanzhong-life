@@ -282,7 +282,7 @@ export function advance(state, days = 1) {
   return checkDeath(settleYears(applied, state.clock.year, applied.clock.year))
 }
 
-export function advanceToNextEvent(state, content, maxYears = 10) {
+export function advanceToNextEvent(state, content, maxYears = 70) {
   let next = state
   for (let year = 0; year < maxYears; year += 1) {
     next = advance(next, 360)

@@ -39,7 +39,7 @@ export const waterStory = [
   },
   {
     id: 'story-water-night', story: true, line: 'water', roles: ['farmer'],
-    requires: { ageMin: 12, ageMax: 15 }, basis: 'fiction',
+    requires: { ageMin: 12, ageMax: 20 }, basis: 'fiction',
     historyNote: '夜里守水、上游争水为游戏虚构；唐代渠长、斗门与轮灌制度需按《唐六典》及地方资料另核，本幕只写一次守夜的后果。',
     title: '渠口的后半夜',
     text: '后半夜，上游的人又来看了一次闸。他见你还在，没说什么，只把闸门往下压了半寸。水声小了。你浑身发冷，田里的苗刚喝到一点水。远处周老六的灯还亮着，像是在等这边的动静。',
@@ -50,7 +50,7 @@ export const waterStory = [
   },
   {
     id: 'story-water-neighbor', story: true, line: 'water', roles: ['farmer'],
-    requires: { ageMin: 12, ageMax: 15 }, basis: 'fiction',
+    requires: { ageMin: 12, ageMax: 20 }, basis: 'fiction',
     historyNote: '邻人让水、以后还工为游戏虚构；唐代村邻换工与渠水秩序需另核，本幕只写人情债的开始。',
     title: '周老六让了半夜水',
     text: '周老六把水让给你，自己家的田又干了一夜。第二天他扛着锄从你家门口过，没有提水的事，只问父亲的病好些没有。你知道这份人情不能当成白得的。',
@@ -61,7 +61,7 @@ export const waterStory = [
   },
   {
     id: 'story-water-official', story: true, line: 'water', roles: ['farmer'],
-    requires: { ageMin: 12, ageMax: 15 }, basis: 'fiction',
+    requires: { ageMin: 12, ageMax: 20 }, basis: 'fiction',
     historyNote: '里正按旧簿分水、立下水约为游戏虚构；唐代渠长、斗门与用水次序需按《唐六典》及地方资料另核，本幕只写一次分水凭据。',
     title: '旧簿上的轮次',
     text: '里正把旧簿摊在渠边，指着上面一行字说，你家该在明日午时。上游的人不服，说明日有雨，等不得。里正不看他，只问你：要不要把这一回写进簿子，往后都按这个来？',
@@ -72,7 +72,7 @@ export const waterStory = [
   },
   {
     id: 'story-water-giveup', story: true, line: 'water', roles: ['farmer'],
-    requires: { ageMin: 12, ageMax: 15 }, basis: 'fiction',
+    requires: { ageMin: 12, ageMax: 20 }, basis: 'fiction',
     historyNote: '旱年放弃争水、买水或离乡为游戏虚构；唐代农户抗灾方式需按史料另核，本幕只写一次退让的后果。',
     title: '田里裂了口',
     text: '你没有去争水。几日后，田里裂开的口子能塞进一根手指。父亲躺在床上，听见你进门，问水放到了没有。你没有答。母亲把最后一点粮倒进锅里，说先熬过这一阵。',
@@ -83,7 +83,7 @@ export const waterStory = [
   },
   {
     id: 'story-water-ox', story: true, line: 'water', roles: ['farmer'],
-    requires: { ageMin: 15, ageMax: 18 }, basis: 'fiction',
+    requires: { ageMin: 15, ageMax: 30 }, basis: 'fiction',
     historyNote: '春耕借牛、还工与雇牛为游戏虚构；唐代农户牛具与换工背景见《唐六典》卷三及项目农事资料，本幕只写一次借牛的因果。',
     title: '春耕时，牛从门口过',
     text: '又到春耕。旧犁翻不动板结的土，你蹲在田头看别人家的牛。周老六牵着牛从门口过，停了一下；上游的人也赶着牛过去，没有看你。父亲在屋里咳了一声。你知道，今天要么借牛，要么用手翻。',
@@ -95,7 +95,7 @@ export const waterStory = [
   },
   {
     id: 'story-water-harvest', story: true, line: 'water', roles: ['farmer'],
-    requires: { ageMin: 18, ageMax: 23 }, basis: 'fiction',
+    requires: { ageMin: 18, ageMax: 35 }, basis: 'fiction',
     historyNote: '秋收、还工与进城短工为游戏虚构；唐代农时、雇工与县城经济需另核，本幕只写一次“先还人情还是先挣钱”。',
     title: '秋收和县里的短工撞在一起',
     text: '田里的粟黄了，县里有人来招短工，当天结钱。周老六也托人带话，说今年他家人手紧，问你哪天能来还工。两件事撞在同一旬。你站在仓门口，手里捏着两张不同的口信。',

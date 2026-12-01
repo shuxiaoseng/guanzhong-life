@@ -28,13 +28,13 @@ function play(seed, mode) {
     state = openNextEvent(state)
     if (!state.pending) {
       idle += 1
-      state = advanceToNextEvent(state, undefined, 10)
+      state = advanceToNextEvent(state, undefined, 70)
       continue
     }
     const event = getEvent(state.pending.eventId)
     const options = availableOptions(event, state)
     if (!options.length) {
-      state = advanceToNextEvent(state, undefined, 10)
+      state = advanceToNextEvent(state, undefined, 70)
       continue
     }
     counts.set(event.id, (counts.get(event.id) ?? 0) + 1)
