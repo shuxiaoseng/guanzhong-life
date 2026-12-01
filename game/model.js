@@ -42,7 +42,7 @@ export function createInitialState({
     survival,
     clock: { day: 0, year, month, dayOfMonth, season: seasonForMonth(month) },
     character: {
-      id: 'player', name: '无名', age: 0, birthYear: year, stage: 'infant', health: 70, energy: 100, reputation: 30,
+      id: 'player', name: '无名', age: 0, birthYear: year, birthPlace: place, stage: 'infant', health: 70, energy: 100, reputation: 30,
       alive: true, death: null,
       custody: 'free', custodyPlace: null, wanted: 0, record: [],
       stats: { learning: 20, craft: 0, ties: 50, force: 40, intellect: 40 },
@@ -132,6 +132,7 @@ export function migrateState(value) {
   state.character.custodyPlace ??= null
   state.character.wanted ??= 0
   state.character.record ??= []
+  state.character.birthPlace ??= '关中'
   if (legacyRoleIds[state.character.role]) state.character.role = legacyRoleIds[state.character.role]
   state.character.reputation ??= 30
   state.character.stats ??= {}

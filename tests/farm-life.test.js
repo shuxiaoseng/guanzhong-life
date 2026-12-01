@@ -25,7 +25,7 @@ test('a quiet farmer life before the war still has ordinary decisions', () => {
   assert.ok(state.journal.length >= 6, `only ${state.journal.length} decisions`)
   assert.equal(state.world.public.length, 0)
   assert.equal(state.world.flags['wrongful-toll-seen'], undefined)
-  assert.equal(state.world.flags['wrongful-toll-missed'], undefined)
+  assert.equal(state.character.record.length, 0)
 })
 
 test('the two-tax scene is registered but only appears in some 780 lives', () => {

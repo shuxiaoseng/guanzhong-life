@@ -55,7 +55,7 @@ export const potterStory = [
     text: '你的手已经不稳，拉坯时要靠臂力补。窑棚里有人愿意接，也有人只想要这口窑的旧客商。你站在窑口，火光照着几十年的裂纹。',
     options: [
       { id: 'hand', title: '把手艺和窑一起交给学徒', days: 2, next: null, outcome: '你把火候、泥性和老客商一处处指给学徒。窑火没有灭。', effects: [effect('flag', { key: 'potter-story-handed' }), effect('stat', { key: 'craft', delta: 1 })] },
-      { id: 'sell', title: '卖掉窑，换养老的钱', days: 2, next: null, outcome: '买主量了窑，付了钱。你最后看一眼窑口，转身走了。', effects: [effect('resource', { key: 'money', delta: 3 }), effect('flag', { key: 'potter-story-sold' })] },
+      { id: 'sell', title: '卖掉窑，换养老的钱', days: 2, next: null, outcome: '买主量了窑，付了钱。你最后看一眼窑口，转身走了。', effects: [effect('resource', { key: 'money', delta: 3 }), effect('object', { id: 'kiln', value: { condition: 'sold' } }), effect('flag', { key: 'potter-story-sold' })] },
       { id: 'keep', title: '再烧最后一窑，自己留着', days: 2, next: null, outcome: '你烧了最后一窑，器物没有卖，摆在屋里。', effects: [effect('flag', { key: 'potter-story-kept' })] },
     ],
   },

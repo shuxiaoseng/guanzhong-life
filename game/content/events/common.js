@@ -227,7 +227,7 @@ export const commonEvents = [
     cooldownDays: 60, maxPerLife: 2, requires: { law: { action: 'pass', result: 'allowed' } },
     title: '要出一趟远门', text: '邻县有人捎来口信，说那边有一趟活。出关要申领过所，路上的盘缠和日子也得先算清。',
     options: [
-      { id: 'apply', title: '照实申领过所，走这一趟', requires: { minResource: { money: 1 }, law: { action: 'pass', result: 'allowed' } }, days: 3, outcome: '关司验过文书，你跟着商队出了关。', effects: [effect('resource', { key: 'money', delta: -1 }), effect('place', { value: '河西' }), effect('flag', { key: 'traveled' })] },
+      { id: 'apply', title: '照实申领过所，走这一趟', requires: { minResource: { money: 1 }, law: { action: 'pass', result: 'allowed' } }, days: 3, outcome: '关司验过文书，你跟着商队出了关。跑完这趟差事，你挣回盘缠和工钱，仍旧回到家里。', effects: [effect('resource', { key: 'money', delta: -1 }), effect('resource', { key: 'money', delta: 2 }), effect('stat', { key: 'ties', delta: 1 }), effect('flag', { key: 'traveled' })] },
       { id: 'stay', title: '留在本地，接别的活', requires: { law: { action: 'pass', result: 'allowed' } }, days: 1, outcome: '你没有出关，把邻县的活介绍给了别人。', effects: [effect('stat', { key: 'ties', delta: 1 })] },
     ],
   },

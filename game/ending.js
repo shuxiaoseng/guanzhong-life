@@ -120,16 +120,39 @@ function legacyFor(state) {
 }
 
 function originFor(state) {
-  const place = state.world.place ?? '关中'
-  if (state.character.role === 'official') return `你本是${place}的农家子，后来入了官`
-  if (state.character.role === 'teacher') return `你本是${place}的读书人，后来以教书为业`
-  if (state.character.role === 'potter') return `你生在${place}的窑户人家`
-  return `你生在${place}的农户人家`
+  const birthPlace = state.character.birthPlace ?? '关中'
+  const place = state.world.place ?? birthPlace
+  const moved = place !== birthPlace
+  if (state.character.role === 'official') {
+    return moved
+      ? `你本是${birthPlace}的农家子，后来落脚${place}，入了官`
+      : `你本是${birthPlace}的农家子，后来入了官`
+  }
+  if (state.character.role === 'teacher') {
+    return moved
+      ? `你本是${birthPlace}的读书人，后来落脚${place}，以教书为业`
+      : `你本是${birthPlace}的读书人，后来以教书为业`
+  }
+  if (state.character.role === 'potter') {
+    return moved
+      ? `你本是${birthPlace}的窑户人家，后来落脚${place}`
+      : `你生在${birthPlace}的窑户人家`
+  }
+  return moved
+    ? `你本是${birthPlace}的农户人家，后来落脚${place}`
+    : `你生在${birthPlace}的农户人家`
 }
 
 function mainLineFor(state) {
   const line = state.story?.line
-  if (line && line !== 'adult') return `这一生沿着${lineLabels[line] ?? line}走下来`
+  const lineText = {
+    water: '这一生围着渠水与田亩打转',
+    ox: '这一生与耕牛、农具相伴',
+    grain: '这一生守着仓门与种粮过活',
+    study: '这一生从私塾窗外读进考场',
+    potter: '这一生守着窑火与泥性',
+  }
+  if (lineText[line]) return lineText[line]
   if (state.character.role === 'official') return '一生在案牍、簿书和考课里'
   if (state.character.role === 'teacher') return '一生与书箱、学童为伴'
   if (state.character.role === 'potter') return '一生守着窑火与泥性'
@@ -158,20 +181,24 @@ function turningFor(state) {
   return ''
 }
 
+const childCountText = count => ({ 1: '一个', 2: '两个', 3: '三个' }[count] ?? `${count}个`)
+
 function familyFor(state, compact = false) {
   const partner = state.household.partnerId
     ? state.people[state.household.partnerId]?.name ?? '伴侣'
     : null
   const children = state.household.children?.length ?? 0
+  const genericPartner = partner === '配偶'
+  const childText = `${childCountText(children)}孩子`
   if (compact) {
-    if (partner && children) return `家里有${partner}和${children}个孩子送终。`
-    if (partner) return `${partner}一直陪你到晚年。`
-    if (children) return `${children}个孩子后来各自立了户。`
+    if (partner && children) return genericPartner ? `家里有老伴和${childText}送终。` : `家里有${partner}和${childText}送终。`
+    if (partner) return genericPartner ? '老伴一直陪你到晚年。' : `${partner}一直陪你到晚年。`
+    if (children) return `${childText}后来各自立了户。`
     return '没有成家，也没有子女送终。'
   }
-  if (partner && children) return `成家后，${partner}和你把${children}个孩子拉扯大。`
-  if (partner) return `成家后，${partner}一直陪你过到晚年。`
-  if (children) return `你独自把${children}个孩子带大。`
+  if (partner && children) return genericPartner ? `成家后，夫妻俩把${childText}拉扯大。` : `成家后，${partner}和你把${childText}拉扯大。`
+  if (partner) return genericPartner ? '成家后，夫妻俩一直过到晚年。' : `成家后，${partner}一直陪你过到晚年。`
+  if (children) return `你独自把${childText}带大。`
   return '成家的事始终没有落定，日子大多一个人过。'
 }
 
@@ -243,7 +270,7 @@ export function lifeEnding(state) {
         ['烧窑', `${counts['potter-firing'] ?? 0} 窑`],
         ['窑口', flags['potter-story-sold'] ? '已卖' : conditionLabels[state.objects.kiln?.condition] ?? '旧窑'],
         ['客商', flags['regular-buyer'] ? '有长期主顾' : '靠集市零卖'],
-        ['传艺', flags['potter-story-handed'] || flags['potter-master'] ? '有人接火' : flags['potter-story-sold'] ? '窑已易主' : '自己守火'],
+        ['传艺', flags['potter-story-sold'] ? '窑已易主' : flags['potter-story-handed'] || flags['potter-master'] ? '有人接火' : '自己守火'],
       ]
       : state.character.role === 'teacher'
         ? [
