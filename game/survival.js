@@ -10,9 +10,9 @@ function randomFor(seed, key) {
 
 const roleIncome = {
   farmer: { food: 3, money: 1 },
-  potter: { food: 0, money: 2 },
-  teacher: { food: 0, money: 1 },
-  official: { food: 0, money: 2 },
+  potter: { food: 0, money: 4 },
+  teacher: { food: 1, money: 3 },
+  official: { food: 2, money: 3 },
 }
 
 function yearNote(state, year, age, before, tax, flags) {
@@ -47,6 +47,7 @@ export function settleYear(state, year) {
   const goodHarvest = role === 'farmer' && randomFor(state.seed, `harvest:${year}`) < 0.35
   state.household.resources.food += income.food + (goodHarvest ? 1 : 0)
   state.household.resources.money += income.money + (state.story?.scene && role === 'farmer' ? 1 : 0)
+  if (state.story?.scene && role === 'farmer') state.household.resources.food += 1
 
   if (state.household.resources.food < need) {
     const short = need - state.household.resources.food
@@ -69,18 +70,20 @@ export function settleYear(state, year) {
     const unpaid = tax - state.household.resources.money
     state.household.resources.money = 0
     state.household.resources.debt += unpaid
-    state.character.health -= 1
     state.character.reputation = Math.max(0, state.character.reputation - 1)
     flags.push(`欠税 ${unpaid} 份`)
   }
 
+  if ((role === 'potter' || state.story?.line === 'potter') && age >= 30 && randomFor(state.seed, `kiln-hazard:${year}`) < 0.03) {
+    state.character.health -= 15
+    flags.push('窑烟伤肺')
+  }
   if (age >= 50) state.character.health -= 1
-  if (age >= 60) state.character.health -= 1
-  if (age >= 65) state.character.health -= 1
+  if (age >= 60 && randomFor(state.seed, `aging-60:${year}`) < 0.5) state.character.health -= 1
 
-  const illnessChance = age >= 60 ? 0.06 : age >= 40 ? 0.025 : 0.004
+  const illnessChance = age >= 60 ? 0.14 : age >= 40 ? 0.07 : 0.005
   if (randomFor(state.seed, `survival-illness:${year}`) < illnessChance) {
-    state.character.health -= 8
+    state.character.health -= 10
     flags.push('病了一冬')
   }
 
@@ -90,8 +93,7 @@ export function settleYear(state, year) {
   if (!flags.length) state.character.conditions = state.character.conditions.filter(condition => condition !== 'year-hardship')
 
   if (goodHarvest) flags.push('收成好')
-  state.household.resources.food = Math.min(6, Math.max(0, state.household.resources.food))
-  if (state.story?.scene && role === 'farmer') state.character.health = Math.min(100, state.character.health + 1)
+  state.household.resources.food = Math.min(12, Math.max(0, state.household.resources.food))
   yearNote(state, year, age, before, tax, flags)
   return state
 }

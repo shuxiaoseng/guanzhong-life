@@ -100,7 +100,7 @@ export const studyEvents = [
     basis: 'fiction',
     historyNote: '赴京盘缠、投亲、拜谒为游戏推演；唐代举子入京与省试程序需按项目科举资料另核，本事件只写路上的选择。',
     priority: 100, weight: 5, maxPerLife: 2, stages: ['young', 'middle'],
-    requires: { flag: 'exam-prefectural', flag: 'path-study', notFlag: 'exam-capital-registered', notFlag: 'study-capital-planned', ageMin: 20 },
+    requires: { all: [{ flag: 'exam-prefectural' }, { flag: 'path-study' }], not: { any: [{ flag: 'exam-capital-registered' }, { flag: 'study-capital-planned' }] }, ageMin: 20 },
     title: '去京城的路',
     text: '去京城的路比你想的长。同乡的商队可以捎你一段，但要替他们看货；投亲靠友能省住处，也要看人脸色。陈先生把一封旧信交给你，说城里有一位他当年的同窗，能不能见到，看你自己的运气。',
     options: [

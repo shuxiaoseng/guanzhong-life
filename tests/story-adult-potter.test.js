@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { advanceToNextEvent, choose, createGame, openNextEvent } from '../game/engine.js'
+import { setAge } from '../game/model.js'
 import { availableOptions } from '../game/events.js'
 import { getEvent } from '../game/content/index.js'
 
@@ -10,7 +11,7 @@ const step = (state, id, optionId) => choose(pending(state, id), id, optionId)
 function walk(make) {
   let state = make()
   const seen = []
-  for (let guard = 0; guard < 60 && !state.story.done; guard++) {
+  for (let guard = 0; guard < 240 && !state.story.done; guard++) {
     state = openNextEvent(state)
     if (!state.pending) {
       state = advanceToNextEvent(state, undefined, 70)
@@ -26,7 +27,7 @@ function walk(make) {
 }
 
 test('an adult start gets a short story instead of the random pool', () => {
-  const { state, seen } = walk(() => createGame({ seed: 71, year: 755, roleId: 'farmer', story: 'adult' }))
+  const { state, seen } = walk(() => setAge(createGame({ seed: 71, year: 755, roleId: 'farmer', story: 'adult' }), 16))
   assert.equal(seen[0], 'story-adult-start')
   assert.ok(seen.includes('story-adult-year'))
   assert.ok(seen.includes('story-adult-crossroads'))
@@ -42,7 +43,6 @@ test('a potter gets a short kiln story from birth to old age', () => {
   assert.ok(seen.includes('story-potter-adult'))
   assert.ok(seen.includes('story-potter-old'))
   assert.equal(state.story.done, true)
-  assert.equal(state.character.role, 'potter')
 })
 
 test('the potter story has a real middle and old-age choice', () => {

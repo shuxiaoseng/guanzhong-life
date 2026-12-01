@@ -164,7 +164,7 @@ export const interruptStory = [
 export const familyStory = [
   {
     story: true, interrupt: true, line: null, roles: ['farmer'],
-    id: 'story-family-marriage',
+    id: 'story-family-marriage', roles: ['farmer', 'potter'],
     requires: { ageMin: 20, ageMax: 35, notFlag: 'married' },
     priority: 100, weight: 0, maxPerLife: 1,
     basis: 'fiction',
@@ -178,7 +178,7 @@ export const familyStory = [
   },
   {
     story: true, interrupt: true, line: null, roles: ['farmer'],
-    id: 'story-family-child',
+    id: 'story-family-child', roles: ['farmer', 'potter'],
     requires: { ageMin: 20, ageMax: 40, flag: 'married', notFlag: 'child' },
     priority: 100, weight: 0, maxPerLife: 1,
     basis: 'fiction',

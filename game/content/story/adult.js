@@ -12,7 +12,7 @@ export const adultStory = [
       { id: 'stay', title: '留在本行，先把家业接稳', days: 1, next: 'story-adult-year', outcome: '你留下来，接过家里最熟的那份活。', effects: [effect('flag', { key: 'adult-stayed' }), effect('resource', { key: 'food', delta: 1 })] },
       { id: 'county', title: '去县里找一份短工', days: 2, next: 'story-adult-year', outcome: '你背着一小包干粮去了县里，先找能当天结钱的活。', effects: [effect('flag', { key: 'adult-county' }), effect('resource', { key: 'money', delta: 2 })] },
       { id: 'study', title: '找先生问一问，能不能读书', days: 2, next: 'story-adult-year', outcome: '先生看了看你的手，说先来听几晚，束脩以后再算。', effects: [effect('flag', { key: 'adult-study' }), effect('stat', { key: 'learning', delta: 4 }), effect('study', { value: { stage: 'curious' } })] },
-      { id: 'army', title: '去县门看看募兵的消息', days: 2, next: 'story-adult-year', outcome: '募兵的榜已经旧了，你还是把上面的字看了一遍。', effects: [effect('flag', { key: 'adult-army' }), effect('flag', { key: 'adult-study' })] },
+      { id: 'army', title: '去县门看看募兵的消息', days: 2, next: 'story-adult-year', outcome: '募兵的榜已经旧了，你还是把上面的字看了一遍。', effects: [effect('flag', { key: 'adult-army' })] },
     ],
   },
   {

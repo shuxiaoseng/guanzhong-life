@@ -177,12 +177,24 @@ export function openNextEvent(state, content) {
   }
   if (state.story?.scene) {
     const scene = getEvent(state.story.scene)
-    if (!scene || !eventAllowed(scene, state, null)) return state
-    const next = clone(state)
-    next.pending = { eventId: scene.id, openedDay: next.clock.day, story: true }
-    next.eventState.counts[scene.id] = (next.eventState.counts[scene.id] ?? 0) + 1
-    next.eventState.lastDay[scene.id] = next.clock.day
-    return next
+    const ageMin = scene?.requires?.ageMin
+    if (scene && (ageMin == null || state.character.age >= ageMin)) {
+      // 故事线被历史中断耽搁时，允许越过 ageMax；年龄未到 ageMin 则让位给普通日常。
+      const relaxed = {
+        ...scene,
+        roles: undefined,
+        requires: scene.requires?.ageMax == null
+          ? scene.requires
+          : { ...scene.requires, ageMax: undefined },
+      }
+      if (eventAllowed(relaxed, state, null)) {
+        const next = clone(state)
+        next.pending = { eventId: scene.id, openedDay: next.clock.day, story: true }
+        next.eventState.counts[scene.id] = (next.eventState.counts[scene.id] ?? 0) + 1
+        next.eventState.lastDay[scene.id] = next.clock.day
+        return next
+      }
+    }
   }
   const event = pickEvent(state, content)
   if (!event) return state

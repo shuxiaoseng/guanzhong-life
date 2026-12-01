@@ -132,8 +132,8 @@ test('从私塾窗外一路走到晚年书箱，最后 next: null 收束这条�
     ['story-study-classics', 'classic', 20],
     ['story-study-exam', 'subject-classic', 21],
     ['story-study-capital', 'classmate', 22],
-    ['story-study-result', 'teach', 23],
-    ['story-study-teach', 'village', 35],
+    ['story-study-result', 'office', 23],
+    ['story-study-office', 'county', 35],
     ['story-study-child-book', 'school', 60],
   ])
   assert.equal(beforeOld.story.scene, 'story-study-old')
@@ -245,8 +245,8 @@ test('赴京的四条门路各自留下关系、钱或欠约，晚年还能写�
 
   // 赴京的门路到晚年还能读回来：同窗/旧信留下一条“回信”选项。
   const late = walk(classmate, [
-    ['story-study-result', 'teach', 23],
-    ['story-study-teach', 'village', 35],
+    ['story-study-result', 'office', 23],
+    ['story-study-office', 'county', 35],
     ['story-study-child-book', 'field', 60],
   ])
   assert.ok(optionIds('story-study-old', late).includes('reply-letter'))

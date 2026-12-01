@@ -29,7 +29,7 @@ export const recordLabels = { 'wrongful-conviction': '冤狱', banditry: '盗案
 export const objectLabels = {
   field: '田地', kiln: '窑口', ox: '耕牛', 'ox-calf': '牛犊', granary: '粮仓',
   plough: '农犁', home: '屋舍', house: '屋舍', book: '书卷', books: '书卷',
-  cart: '木车', receipt: '字据', 'water-right': '水权凭据',
+  cart: '木车', receipt: '字据', 'water-right': '水权凭据', document: '凭据', store: '铺存',
 }
 export const objectKindLabels = objectLabels
 
@@ -44,6 +44,11 @@ export const conditionLabels = objectConditionLabels
 export const obligationKindLabels = {
   labor: '还工', grain: '粮债', money: '钱债', tax: '赋税', favor: '人情', rent: '租约',
   'grain-loan': '粮债', 'money-loan': '钱债', 'labor-loan': '还工',
+  'ox-loan': '借牛约', 'ox-share': '合养牛约', 'seed-loan': '借种约', 'ox-labor': '换工约', promise: '约定', 'care-grain': '照护粮',
 }
 
 export const skillLabels = { farm: '农事', kiln: '窑火', writing: '文书' }
+export const healthConditionLabels = {
+  'year-hardship': '年景吃紧', starvation: '饥饿', illness: '疾病', injured: '伤病',
+  'war-wound': '战伤', 'chronic-illness': '久病',
+}

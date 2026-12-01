@@ -7,7 +7,7 @@ import { optionHints } from './hints.js'
 import {
   seasonLabels, registrationLabels, custodyLabels, storyLineLabels, locationLabels,
   personRoleLabels, studyLabels, studyTrackLabels, recordLabels, objectKindLabels,
-  objectConditionLabels, obligationKindLabels, skillLabels,
+  objectConditionLabels, obligationKindLabels, skillLabels, healthConditionLabels,
 } from './labels.js'
 
 const engineStorageKey = 'guanzhong-engine-v1'
@@ -277,7 +277,7 @@ function engineView() {
   ).join('')
 
   const chips = [
-    ...skills.map(text => '<span class="tag-chip">' + html(text) + '</span>'),
+    ...skills.map(text => '<span class="tag-chip">' + html(healthConditionLabels[text] ?? text) + '</span>'),
     ...(engineLife.character.interests ?? []).map(text => '<span class="tag-chip">喜 · ' + html(text) + '</span>'),
     ...(engineLife.character.conditions ?? []).map(text => '<span class="tag-chip tag-chip-warn">' + html(text) + '</span>'),
   ]
@@ -515,7 +515,7 @@ root.addEventListener('click', (event) => {
     const story = roleId === 'farmer' ? (selectedOrigin === 'adult' ? 'adult' : 'farmer') : roleId === 'potter' ? 'potter' : undefined
     const newborn = createGame({ seed: Date.now() & 0xffff, year, roleId, story, survival: true })
     if (story === 'potter' && selectedOrigin === 'adult') newborn.story.scene = 'story-potter-teen'
-    engineLife = selectedOrigin === 'adult' ? setAge(newborn, 16) : openNextEvent(newborn)
+    engineLife = openNextEvent(selectedOrigin === 'adult' ? setAge(newborn, 16) : newborn)
     lastEngineDeltas = []
     lastChangedKeys = new Set()
     sidebarTab = 'character'

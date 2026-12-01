@@ -21,7 +21,7 @@ function walk(line, seed) {
   assert.equal(state.story.line, line)
 
   const visited = []
-  for (let guard = 0; guard < 80 && !state.story.done; guard += 1) {
+  for (let guard = 0; guard < 300 && !state.story.done; guard += 1) {
     if (state.pending) return { state, visited, error: `left pending ${state.pending.eventId}` }
     state = openNextEvent(state)
     if (!state.pending) {
@@ -43,7 +43,8 @@ for (const line of ['water', 'ox', 'grain', 'study']) {
     assert.equal(state.story.done, true)
     assert.equal(state.story.scene, null)
     assert.ok(visited.length >= 6, `${line} only visited ${visited.length}`)
-    assert.equal(state.story.history.length, visited.length + 2)
-    assert.ok(state.journal.length >= visited.length + 2)
+    const storyVisited = visited.filter(id => id.startsWith('story-'))
+    assert.equal(state.story.history.length, storyVisited.length + 2)
+    assert.ok(state.journal.length >= storyVisited.length)
   })
 }

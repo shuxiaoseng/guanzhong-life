@@ -124,17 +124,17 @@ export const studyStory = [
       {
         id: 'classic', title: '专读经，走进士与明经', days: 4 * 360, next: 'story-study-exam',
         outcome: '你把经书翻到起了毛边。先生说你的记性好，文章却还欠火候。',
-        effects: [stat('learning', 13), stat('intellect', 3), study({ stage: 'classics', track: 'classic' }), flag('study-story-track-classic')],
+        effects: [stat('learning', 22), stat('intellect', 3), study({ stage: 'classics', track: 'classic' }), flag('study-story-track-classic')],
       },
       {
         id: 'law', title: '兼读律令，走明法', days: 4 * 360, next: 'story-study-exam',
         outcome: '你把律条抄在旧纸上，遇到不懂的就问先生。律比经枯燥，却句句有用。',
-        effects: [stat('learning', 10), stat('intellect', 6), study({ stage: 'classics', track: 'law' }), flag('study-story-track-law')],
+        effects: [stat('learning', 19), stat('intellect', 6), study({ stage: 'classics', track: 'law' }), flag('study-story-track-law')],
       },
       {
         id: 'scribe', title: '读书算，走书科与算科', days: 4 * 360, next: 'story-study-exam',
         outcome: '你练字、学算，先生说你手稳，心也细。字与数不响亮，却处处用得上。',
-        effects: [stat('learning', 9), stat('intellect', 4), skill('writing', 1), study({ stage: 'classics', track: 'scribe' }), flag('study-story-track-scribe')],
+        effects: [stat('learning', 18), stat('intellect', 4), skill('writing', 1), study({ stage: 'classics', track: 'scribe' }), flag('study-story-track-scribe')],
       },
       {
         id: 'mixed', title: '杂览，不专一科', days: 4 * 360, next: 'story-study-exam',
@@ -157,7 +157,7 @@ export const studyStory = [
         id: 'subject-classic', title: '以经应州县试，秋收托给家里', days: 360, next: 'story-study-capital',
         requires: { studyTrack: 'classic' },
         outcome: '你把经卷和干粮一起捆好，天没亮就出了村。田里的粟交给父亲和邻人。',
-        effects: [stat('learning', 5), health(-1), resource('food', -1), study({ stage: 'prefectural' }), flag('study-story-sat'), flag('study-story-subject-jinshi')],
+        effects: [stat('learning', 8), health(-1), resource('food', -1), study({ stage: 'prefectural' }), flag('study-story-sat'), flag('study-story-subject-jinshi')],
       },
       {
         id: 'subject-law', title: '以律令应州县试，先收完自家那几亩', days: 360, next: 'story-study-capital',
@@ -191,7 +191,7 @@ export const studyStory = [
       {
         id: 'caravan', title: '随商队走，替人看货', days: 2 * 360, next: 'story-study-result',
         outcome: '你跟着商队上路，白天看货，夜里在驿边歇脚。到京城时，人瘦了一圈。',
-        effects: [health(-1), stat('learning', 4), resource('money', 1), study({ stage: 'capital', patron: 'caravan' }), flag('study-story-capital-caravan')],
+        effects: [health(-1), stat('learning', 6), resource('money', 1), study({ stage: 'capital', patron: 'caravan' }), flag('study-story-capital-caravan')],
       },
       {
         id: 'relative', title: '投亲靠友，先找一处住处', days: 2 * 360, next: 'story-study-result',
@@ -203,13 +203,13 @@ export const studyStory = [
         id: 'classmate', title: '找李砚同去，借他半间屋', days: 2 * 360, next: 'story-study-result',
         requires: { relation: { id: 'classmate', minTrust: 52 } },
         outcome: '李砚替你留了半间屋。你们白天各自读书，晚上互相问几句。',
-        effects: [stat('learning', 6), classmate({ trust: 56 }), study({ stage: 'capital', patron: 'classmate' }), flag('study-story-capital-classmate')],
+        effects: [stat('learning', 10), classmate({ trust: 56 }), study({ stage: 'capital', patron: 'classmate' }), flag('study-story-capital-classmate')],
       },
       {
         id: 'letter', title: '拿先生的旧信去拜谒', days: 2 * 360, next: 'story-study-result',
         requires: { relation: { id: 'teacher', minTrust: 56 } },
         outcome: '你找到信上的人。他看了信，留你吃了一顿饭，又指给你一处安静的住处。',
-        effects: [stat('learning', 7), stat('intellect', 2), teacher({ trust: 60 }), resource('money', -1), study({ stage: 'capital', patron: 'teacher-friend' }), flag('study-story-capital-letter')],
+        effects: [stat('learning', 12), stat('intellect', 2), teacher({ trust: 60 }), resource('money', -1), study({ stage: 'capital', patron: 'teacher-friend' }), flag('study-story-capital-letter')],
       },
     ],
   },
@@ -263,19 +263,19 @@ export const studyStory = [
         id: 'county', title: '去县里做佐官，从案卷学起', days: 12 * 360, next: 'story-study-child-book',
         requires: { flag: 'study-story-subject-jinshi' },
         outcome: '你被分到县里，头一件事是把积了三年的旧案卷按年排好。字终于有了用处。',
-        effects: [reputation(4), resource('money', 2), ties(1), skill('writing', 1), flag('study-story-office-county')],
+        effects: [reputation(4), resource('money', 2), ties(1), skill('writing', 1), effect('role', { id: 'official', tags: ['learning', 'official'] }), effect('office', { value: { status: 'serving', title: '县尉', rank: '从九品下', grade: 9, since: 0 } }), flag('study-story-office-county')],
       },
       {
         id: 'law-post', title: '去州里做律令相关的差事', days: 12 * 360, next: 'story-study-child-book',
         requires: { flag: 'study-story-subject-mingfa' },
         outcome: '州里让你管刑名文书。你把律条又抄了一遍，抄到夜里，灯芯结了花。',
-        effects: [reputation(3), resource('money', 2), stat('intellect', 2), flag('study-story-office-law')],
+        effects: [reputation(3), resource('money', 2), stat('intellect', 2), effect('role', { id: 'official', tags: ['learning', 'official'] }), effect('office', { value: { status: 'serving', title: '司法参军', rank: '从八品下', grade: 8, since: 0 } }), flag('study-story-office-law')],
       },
       {
         id: 'scribe-post', title: '留在京里抄写文书，等一个缺', days: 12 * 360, next: 'story-study-child-book',
         requires: { flag: 'study-story-subject-shu' },
         outcome: '你在衙门里抄了两年文书。字越写越稳，缺却一直没有轮到。',
-        effects: [resource('money', 2), stat('learning', 2), flag('study-story-office-scribe')],
+        effects: [resource('money', 2), stat('learning', 2), effect('role', { id: 'official', tags: ['learning', 'official'] }), effect('office', { value: { status: 'serving', title: '书吏', rank: '流外', grade: 9, since: 0 } }), flag('study-story-office-scribe')],
       },
       {
         id: 'wait', title: '候缺，先回乡等消息', days: 12 * 360, next: 'story-study-child-book',

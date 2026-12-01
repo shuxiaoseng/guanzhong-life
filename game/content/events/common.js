@@ -24,7 +24,7 @@ export const commonEvents = [
     id: 'common-market-day', family: 'market',
     basis: 'fiction',
     historyNote: '日常/灰色事件的具体人物与选择为游戏虚构；制度背景见公共事件与律法资料。', location: 'market', stages: ['young', 'middle'], seasons: ['spring', 'summer', 'autumn'],
-    weight: 8, cooldownDays: 4, maxPerLife: 12, priority: 50,
+    weight: 8, cooldownDays: 4, maxPerLife: 6, priority: 50,
     title: '集日开摊', text: state => marketDayTexts[(state.eventState?.counts?.['common-market-day'] ?? 0) % marketDayTexts.length],
     options: [
       { id: 'count-stock', title: '用石子对一遍带来的货数', requires: { interest: '点数记账' }, days: 1,
@@ -363,7 +363,7 @@ export const commonEvents = [
   },
 
   {
-    id: 'common-exam-capital', stages: ['young'], priority: 40, weight: 5,
+    id: 'common-exam-capital', stages: ['young', 'middle'], priority: 40, weight: 5,
     cooldownDays: 120, maxPerLife: 2, requires: { flag: 'exam-prefectural', notFlag: 'exam-capital-registered' },
     basis: 'inference',
     source: { title: '《唐六典》礼部 / 《唐会要》贡举', quote: '州县举送之后，再赴省试；具体科目与年份随时变化。', url: 'https://zh.wikisource.org/zh-hans/唐六典/卷004' },
@@ -376,7 +376,7 @@ export const commonEvents = [
     ],
   },
   {
-    id: 'common-exam-final-pass', stages: ['young'], priority: 100, weight: 0, common: false,
+    id: 'common-exam-final-pass', stages: ['young', 'middle'], priority: 100, weight: 0, common: false,
     maxPerLife: 2, requires: { flag: 'exam-capital-registered', minStat: { learning: 70 } },
     basis: 'inference',
     historyNote: '省试中榜为游戏结果；用识字阈值模拟，不是完整科举。',
@@ -387,8 +387,8 @@ export const commonEvents = [
     ],
   },
   {
-    id: 'common-exam-final-fail', stages: ['young'], priority: 100, weight: 0, common: false,
-    maxPerLife: 2, requires: { flag: 'exam-capital-registered', maxStat: { learning: 74 } },
+    id: 'common-exam-final-fail', stages: ['young', 'middle'], priority: 100, weight: 0, common: false,
+    maxPerLife: 2, requires: { flag: 'exam-capital-registered', maxStat: { learning: 69 } },
     basis: 'inference',
     historyNote: '省试落榜后的处理为游戏推演；具体举子去向未展开。',
     title: (state) => examTrackName(state) + '省试榜上没有你',
@@ -448,7 +448,7 @@ export const commonEvents = [
 
   {
     id: 'common-rest', stages: ['child', 'youth', 'young', 'middle', 'elder'], priority: 22, weight: 6,
-    cooldownDays: 40, maxPerLife: 10, requires: { maxHealth: 55 },
+    cooldownDays: 40, maxPerLife: 4, requires: { maxHealth: 55 },
     basis: 'fiction',
     historyNote: '家中歇工养身的选择为游戏虚构；唐代农户、工匠的劳作强度与就医条件见项目职业名册。',
     title: '身子有些撑不住',
@@ -461,7 +461,7 @@ export const commonEvents = [
   },
   {
     id: 'official-duties', stages: ['young', 'middle'], priority: 30, weight: 6,
-    cooldownDays: 8, maxPerLife: 12, requires: { officeStatus: 'serving' },
+    cooldownDays: 8, maxPerLife: 3, requires: { officeStatus: 'serving' },
     basis: 'inference',
     source: { title: '《唐六典》卷二·考功', quote: '凡应考之官，皆具录当年功过、行能，本司及本州长官对众读，议其优劣，定为九等考第。', url: 'https://zh.wikisource.org/zh-hans/唐六典/卷002' },
     historyNote: '考课以当年功过定等第为制度背景；“劝农、断案、催税”三种日常和具体数值为游戏推演。',
@@ -475,7 +475,7 @@ export const commonEvents = [
   },
   {
     id: 'official-evaluation', stages: ['young', 'middle', 'elder'], priority: 100, weight: 0, common: false,
-    maxPerLife: 12, requires: { officeStatus: 'serving' },
+    maxPerLife: 3, requires: { officeStatus: 'serving' },
     basis: 'inference',
     source: { title: '《唐六典》卷二·考功', quote: '凡考课之法有四善：一曰德义有闻，二曰清慎明著，三曰公平可称，四曰恪勤匪懈。', url: 'https://zh.wikisource.org/zh-hans/唐六典/卷002' },
     historyNote: '岁终考课、四善二十七最为制度背景；本局只分上考/中考/下考三等，并把当年功过折成分数，属于游戏简化。',
@@ -508,7 +508,7 @@ export const commonEvents = [
   },
   {
     id: 'official-salary', stages: ['young', 'middle', 'elder'], priority: 20, weight: 3,
-    cooldownDays: 300, maxPerLife: 12, requires: { officeStatus: 'serving' },
+    cooldownDays: 300, maxPerLife: 3, requires: { officeStatus: 'serving' },
     basis: 'inference',
     source: { title: '《唐六典》卷三·户部 / 卷十九·禄廪', quote: '京官正员及外官皆有禄；具体禄米、俸料随品秩和年份变化。', url: 'https://zh.wikisource.org/zh-hans/唐六典/卷003' },
     historyNote: '官员有俸禄为制度背景；本局按年发放固定钱粮，数额为游戏推演。',

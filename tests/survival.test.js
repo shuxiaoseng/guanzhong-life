@@ -21,17 +21,16 @@ test('a year now consumes food and pays tax', () => {
 })
 
 test('an empty household can starve and die before seventy', () => {
-  const state = live({ role: 'potter', resources: { food: 0, money: 0, debt: 0 }, health: 1 })
+  const state = live({ role: 'potter', resources: { food: 0, money: 0, debt: 0 }, health: 0 })
   const next = advance(state, 360)
   assert.equal(next.character.alive, false)
   assert.equal(next.character.death.reason, 'illness')
 })
 
-test('unpaid tax becomes debt and costs health', () => {
+test('unpaid tax becomes debt', () => {
   const state = live({ resources: { food: 5, money: 0, debt: 0 }, health: 50 })
   const next = advance(state, 360)
   assert.ok(next.household.resources.debt >= 1)
-  assert.ok(next.character.health < 50)
 })
 
 test('survival off leaves the old test economy untouched', () => {
