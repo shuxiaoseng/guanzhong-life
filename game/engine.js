@@ -1,6 +1,6 @@
 import { advanceClock, clone, createInitialState, MAX_AGE, stageForAge } from './model.js'
 import { applyEffects, availableOptions, matches, resolveEvent } from './events.js'
-import { events, getEvent, roleProfile, roleProfiles } from './content/index.js'
+import { events, getEvent, roleProfile, roleProfiles, storyEvents } from './content/index.js'
 import { publicEvents } from './content/world/index.js'
 
 // FNV-1a：同一存档、同一天、同一事件得到同一个抽签，方便复现。
@@ -130,6 +130,23 @@ export function openNextEvent(state, content) {
   if (state.character?.alive === false) return state.pending ? { ...state, pending: null } : state
   if (state.character.health <= 0 || state.character.age >= MAX_AGE) return checkDeath(clone(state))
   if (state.pending) return currentEvent(state, content) ? state : { ...state, pending: null }
+  if (state.story?.scene && !state.story.resume) {
+    const seen = new Set(state.story.interrupts ?? [])
+    const interrupt = storyEvents.find(event => event.interrupt && !seen.has(event.id) && eventAllowed(event, state, null))
+    if (interrupt) {
+      const next = clone(state)
+      next.story = {
+        ...next.story,
+        resume: next.story.scene,
+        scene: interrupt.id,
+        interrupts: [...(next.story.interrupts ?? []), interrupt.id],
+      }
+      next.pending = { eventId: interrupt.id, openedDay: next.clock.day, story: true }
+      next.eventState.counts[interrupt.id] = (next.eventState.counts[interrupt.id] ?? 0) + 1
+      next.eventState.lastDay[interrupt.id] = next.clock.day
+      return next
+    }
+  }
   if (state.story?.scene) {
     const scene = getEvent(state.story.scene)
     if (!scene || !eventAllowed(scene, state, null)) return state
@@ -159,7 +176,19 @@ export function choose(state, eventId, optionId, content) {
   let next = applyEffects(state, option.effects ?? [])
   next = { ...next, pending: null }
   const outcome = typeof option.outcome === 'function' ? option.outcome(next) : option.outcome
-  if (event.story) {
+  if (event.interrupt) {
+    const resume = next.story?.resume ?? null
+    next.story = {
+      ...(next.story ?? {}),
+      history: [...(next.story?.history ?? []), {
+        scene: event.id, title: resolveEvent(event, state).title, optionId,
+        option: option.title, outcome,
+      }],
+      scene: option.next ?? resume,
+      resume: option.next ? resume : null,
+    }
+  } else if (event.story) {
+    const resume = option.resume ? next.story?.resume ?? null : null
     next.story = {
       ...(next.story ?? {}),
       history: [...(next.story?.history ?? []), {
@@ -167,8 +196,9 @@ export function choose(state, eventId, optionId, content) {
         option: option.title, outcome,
       }],
       line: option.line ?? next.story?.line ?? null,
-      scene: option.next ?? null,
-      done: !option.next,
+      scene: option.next ?? resume,
+      resume: option.next ? next.story?.resume ?? null : null,
+      done: !option.next && !option.resume,
     }
   }
   updateClock(next, option.days ?? 1)
@@ -237,7 +267,7 @@ export function createGame(options = {}) {
   if (options.story) {
     state.story = {
       line: null, scene: 'story-farmer-birth', seeds: ['water', 'ox', 'grain', 'study'],
-      history: [], done: false,
+      history: [], done: false, resume: null, interrupts: [],
     }
   }
   return state

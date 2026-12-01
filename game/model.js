@@ -69,7 +69,7 @@ export function createInitialState({
     scheduled: [],
     eventState: { counts: {}, lastDay: {}, seen: [] },
     pending: null,
-    story: { line: null, scene: null, seeds: [], history: [], done: false },
+    story: { line: null, scene: null, seeds: [], history: [], done: false, resume: null, interrupts: [] },
     journal: [],
     contentVersion: '0.1.0',
   }
@@ -144,6 +144,8 @@ export function migrateState(value) {
   state.world.public ??= []
   state.story ??= { line: null, scene: null, seeds: [], history: [], done: false }
   state.story.history ??= []
+  state.story.resume ??= null
+  state.story.interrupts ??= []
   return state
 }
 

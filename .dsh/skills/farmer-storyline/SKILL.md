@@ -48,7 +48,15 @@ description: 《关中一生》项目的农户四线故事规范：写、改、�
 - 角色注册：`game/content/roles/farmer.js` 的 `dailyEvents`（故事事件必须登记，否则 content-structure 会失败；普通池仍会跳过 `story:true`）。
 - 测试：`tests/story-*.test.js`，至少有一个 `story-four-lines.test.js` 从出生走完四线。
 
-## 五、完成标准
+## 五、外部事件中断
+
+- 755/780/783/784/790/792 是 `interrupt` 场景，不是普通事件池。
+- 先判年份、地区、年龄、户籍、`chancePerLife`；不是每局必遇。
+- 中断用 `story.resume` 保存原线；选项可 `resume` 回原线，或 `next` 到短支线再回。
+- 历史细节必须引《通鉴》《通典》《唐会要》《新唐书》原文；个人后果标推演/虚构。
+- 中断留下的 flag/obligation 必须被后续故事线或结局读取。
+
+## 六、完成标准
 
 - 四线都能从出生走到晚年并 `next:null`；
 - 每条线至少一个分支会改变晚年选项/结局；
@@ -58,7 +66,7 @@ description: 《关中一生》项目的农户四线故事规范：写、改、�
 - `npm test` 全绿；
 - 结局读 `story.line` 和该线 flag，不把所有农户写成同一种晚年。
 
-## 六、禁止
+## 七、禁止
 
 - 不要为了补线往全局事件池继续加随机事件；
 - 不要让故事场景和普通事件共享优先级抽选；

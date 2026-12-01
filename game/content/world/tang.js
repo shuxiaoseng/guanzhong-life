@@ -80,7 +80,7 @@ publicEvents.push(
   {
     id: 'locust-784', year: 784, regions: ['关中', '北方'], tags: ['locust', 'famine'], severity: 2,
     basis: 'historical',
-    source: { title: '《资治通鉴》卷二二九', quote: '蝗灾涉及多地，关中谷价高、仓储吃紧。', url: 'https://ancient-china-books.github.io/zizhitongjian/OEBPS/Text/6375.html#p60' },
+    source: { title: '《资治通鉴》卷二三一', quote: '蝗徧远近，草木无遗，惟不食稻，大饥，道殣相望。', url: 'https://ancient-china-books.github.io/zizhitongjian/OEBPS/Text/6375.html#p64' },
     historyNote: '年份、蝗灾与关中饥荒为史实；具体粮价、庄户损失和选项为游戏推演。',
     title: '蝗灾与大饥',
     text: '蝗虫过境，关中谷价上涨，仓里存的粮也开始紧。',
