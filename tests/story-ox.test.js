@@ -12,7 +12,7 @@ const storyById = new Map(oxStory.map(event => [event.id, event]))
 
 const storyGame = (seed = 601) => {
   const base = createGame({ seed, year: 739, roleId: 'farmer' })
-  return { ...base, story: { line: 'ox', scene: 'story-ox-child', seeds: ['ox'], history: [], done: false, interrupts: ['story-war-755','story-tax-780','story-jingyuan-783','story-locust-784','story-drought-790','story-flood-792'] } }
+  return { ...base, story: { line: 'ox', scene: 'story-ox-child', seeds: ['ox'], history: [], done: false, interrupts: ['story-war-755','story-tax-780','story-jingyuan-783','story-locust-784','story-drought-790','story-flood-792','story-family-marriage','story-family-child'] } }
 }
 const openScene = (state, id) => ({ ...state, pending: { eventId: id, openedDay: state.clock.day } })
 const take = (state, id, optionId) => {

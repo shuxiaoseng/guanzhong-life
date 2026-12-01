@@ -159,3 +159,35 @@ export const interruptStory = [
     ],
   },
 ]
+
+// 故事线中的家庭插曲：让出生开局的农户不必等故事结束后才成家。
+export const familyStory = [
+  {
+    story: true, interrupt: true, line: null, roles: ['farmer'],
+    id: 'story-family-marriage',
+    requires: { ageMin: 20, ageMax: 35, notFlag: 'married' },
+    priority: 100, weight: 0, maxPerLife: 1,
+    basis: 'fiction',
+    historyNote: '故事线中的议亲为游戏虚构；唐代婚配禁令与良贱界限见《唐律疏议》户婚第191、192条，具体人家与礼钱为推演。',
+    title: '有人来问你的婚事',
+    text: '媒人坐在门槛上，说邻村有一户人家，儿女年纪相当，问你家愿不愿意先见一面。你手里有田/书/牛要照看，成家会多一双手，也会多一张嘴。',
+    options: [
+      { id: 'marry', title: '应下这门亲事，先见一面', days: 3, resume: true, outcome: '两家换了庚帖，量过用度，把婚事定了下来。', effects: [effect('person', { id: 'spouse', value: { name: '配偶', role: '良人', trust: 60, known: true } }), effect('household', { value: { partnerId: 'spouse', members: ['player', 'father', 'mother', 'spouse'] } }), effect('flag', { key: 'married' }), effect('flag', { key: 'story-married' })] },
+      { id: 'wait', title: '先缓一缓，等手头宽裕', days: 1, resume: true, outcome: '你让媒人先回话。门关上后，屋里安静了一会儿。', effects: [effect('flag', { key: 'marriage-deferred' })] },
+    ],
+  },
+  {
+    story: true, interrupt: true, line: null, roles: ['farmer'],
+    id: 'story-family-child',
+    requires: { ageMin: 20, ageMax: 40, flag: 'married', notFlag: 'child' },
+    priority: 100, weight: 0, maxPerLife: 1,
+    basis: 'fiction',
+    historyNote: '婚后添子为游戏虚构；唐代家庭生育、照护与户籍登记需另核，本幕只写家里多一口人。',
+    title: '家里添了一口人',
+    text: '孩子出生在秋后。屋里多了一张小床，粮袋和柴火都要重新算。你抱着孩子，第一次觉得自己的手这么笨。',
+    options: [
+      { id: 'care', title: '自己多照看，少接一点活', days: 3, resume: true, outcome: '你夜里起来几回，白天眼睛发涩，孩子却渐渐认得你的声音。', effects: [effect('resource', { key: 'money', delta: -1 }), effect('person', { id: 'child', value: { name: '孩子', role: '幼儿', trust: 70, known: true } }), effect('household', { value: { children: ['child'] } }), effect('flag', { key: 'child' })] },
+      { id: 'kin', title: '请亲族搭手，先把这一季熬过去', days: 2, resume: true, outcome: '亲族轮流来帮了几日，家里勉强周转。', effects: [effect('resource', { key: 'food', delta: 1 }), effect('person', { id: 'child', value: { name: '孩子', role: '幼儿', trust: 65, known: true } }), effect('household', { value: { children: ['child'] } }), effect('flag', { key: 'child' })] },
+    ],
+  },
+]

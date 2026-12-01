@@ -1,11 +1,12 @@
 // 30 局可玩性基线：node scripts/playtest-metrics.mjs
-import { advance, choose, createGame, openNextEvent } from '../game/engine.js'
+import { advance, advanceToNextEvent, choose, createGame, openNextEvent } from '../game/engine.js'
 import { setAge } from '../game/model.js'
 import { availableOptions } from '../game/events.js'
 import { getEvent } from '../game/content/index.js'
 
 const LIVES = Number(process.argv.find(arg => arg.startsWith('--lives='))?.slice(8) ?? 30)
 const GAP = 360
+const GOAL = process.argv.includes('--goal')
 
 function isOfficial(state) {
   return state.character.role === 'official' || state.character.office?.status !== 'none'
@@ -27,18 +28,24 @@ function play(seed, mode) {
     state = openNextEvent(state)
     if (!state.pending) {
       idle += 1
-      state = advance(state, GAP)
+      state = advanceToNextEvent(state, undefined, 10)
       continue
     }
     const event = getEvent(state.pending.eventId)
     const options = availableOptions(event, state)
     if (!options.length) {
-      state = advance(state, GAP)
+      state = advanceToNextEvent(state, undefined, 10)
       continue
     }
     counts.set(event.id, (counts.get(event.id) ?? 0) + 1)
     choices += 1
-    state = choose(state, event.id, options[0].id)
+    const preferred = GOAL
+      ? (event.id === 'common-exam-waiting'
+        ? ['seek', 'teach', 'study']
+        : ['night', 'study', 'mingjing', 'jinshi', 'accept', 'attempt', 'take'])
+      : []
+    const chosen = preferred.length ? options.find(option => preferred.includes(option.id)) ?? options[0] : options[0]
+    state = choose(state, event.id, chosen.id)
   }
   const top = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5)
   return {
@@ -67,7 +74,7 @@ const totalChoices = rows.reduce((sum, row) => sum + row.choices, 0)
 const totalIdle = rows.reduce((sum, row) => sum + row.idle, 0)
 const maxEvent = Math.max(...rows.flatMap(row => row.top.map(([, n]) => n)), 0)
 
-console.log('# 可玩性基线（30 局）')
+console.log(`# 可玩性基线（${GOAL ? '目标策略' : '首选项策略'}）`)
 console.log('')
 console.log('| 指标 | 结果 |')
 console.log('|---|---|')

@@ -24,7 +24,7 @@ export const commonEvents = [
     id: 'common-market-day', family: 'market',
     basis: 'fiction',
     historyNote: '日常/灰色事件的具体人物与选择为游戏虚构；制度背景见公共事件与律法资料。', location: 'market', stages: ['young', 'middle'], seasons: ['spring', 'summer', 'autumn'],
-    weight: 8, cooldownDays: 4, priority: 50,
+    weight: 8, cooldownDays: 4, maxPerLife: 12, priority: 50,
     title: '集日开摊', text: state => marketDayTexts[(state.eventState?.counts?.['common-market-day'] ?? 0) % marketDayTexts.length],
     options: [
       { id: 'count-stock', title: '用石子对一遍带来的货数', requires: { interest: '点数记账' }, days: 1,
@@ -406,9 +406,9 @@ export const commonEvents = [
     historyNote: '中举后待选、入官的制度骨架为史实；具体等待时间和生活选项为游戏推演。',
     title: '中举之后，等一个缺', text: '榜帖在手，官缺还没有下来。眼下可以继续读书，也可以教书、做幕职，或者去吏部问一问。',
     options: [
-      { id: 'study', title: '继续读书，等下一次机会', days: 2, outcome: '你把榜帖收好，继续读经史和策论。', effects: [effect('stat', { key: 'learning', delta: 3 })] },
-      { id: 'teach', title: '先教书或接文书活，养住家计', days: 2, outcome: '你在乡里教几个学生，也替人写文书。', effects: [effect('resource', { key: 'money', delta: 2 }), effect('stat', { key: 'ties', delta: 2 }), effect('role', { id: 'teacher', tags: ['learning', 'service'] })] },
       { id: 'seek', title: '去吏部递状，问一个缺', days: 3, outcome: '你把榜帖和家状递上去，吏部的人让你回去等消息。', effects: [effect('flag', { key: 'office-seeking' }), effect('stat', { key: 'learning', delta: 1 })] },
+      { id: 'teach', title: '先教书或接文书活，养住家计', days: 2, outcome: '你在乡里教几个学生，也替人写文书。', effects: [effect('resource', { key: 'money', delta: 2 }), effect('stat', { key: 'ties', delta: 2 }), effect('role', { id: 'teacher', tags: ['learning', 'service'] })] },
+      { id: 'study', title: '继续读书，等下一次机会', days: 2, outcome: '你把榜帖收好，继续读经史和策论。', effects: [effect('stat', { key: 'learning', delta: 3 })] },
     ],
   },
   {
@@ -448,7 +448,7 @@ export const commonEvents = [
 
   {
     id: 'common-rest', stages: ['child', 'youth', 'young', 'middle', 'elder'], priority: 22, weight: 6,
-    cooldownDays: 40, maxPerLife: 20, requires: { maxHealth: 55 },
+    cooldownDays: 40, maxPerLife: 10, requires: { maxHealth: 55 },
     basis: 'fiction',
     historyNote: '家中歇工养身的选择为游戏虚构；唐代农户、工匠的劳作强度与就医条件见项目职业名册。',
     title: '身子有些撑不住',
@@ -461,7 +461,7 @@ export const commonEvents = [
   },
   {
     id: 'official-duties', stages: ['young', 'middle'], priority: 30, weight: 6,
-    cooldownDays: 8, maxPerLife: 40, requires: { officeStatus: 'serving' },
+    cooldownDays: 8, maxPerLife: 12, requires: { officeStatus: 'serving' },
     basis: 'inference',
     source: { title: '《唐六典》卷二·考功', quote: '凡应考之官，皆具录当年功过、行能，本司及本州长官对众读，议其优劣，定为九等考第。', url: 'https://zh.wikisource.org/zh-hans/唐六典/卷002' },
     historyNote: '考课以当年功过定等第为制度背景；“劝农、断案、催税”三种日常和具体数值为游戏推演。',
@@ -475,7 +475,7 @@ export const commonEvents = [
   },
   {
     id: 'official-evaluation', stages: ['young', 'middle', 'elder'], priority: 100, weight: 0, common: false,
-    maxPerLife: 40, requires: { officeStatus: 'serving' },
+    maxPerLife: 12, requires: { officeStatus: 'serving' },
     basis: 'inference',
     source: { title: '《唐六典》卷二·考功', quote: '凡考课之法有四善：一曰德义有闻，二曰清慎明著，三曰公平可称，四曰恪勤匪懈。', url: 'https://zh.wikisource.org/zh-hans/唐六典/卷002' },
     historyNote: '岁终考课、四善二十七最为制度背景；本局只分上考/中考/下考三等，并把当年功过折成分数，属于游戏简化。',
@@ -508,7 +508,7 @@ export const commonEvents = [
   },
   {
     id: 'official-salary', stages: ['young', 'middle', 'elder'], priority: 20, weight: 3,
-    cooldownDays: 300, maxPerLife: 40, requires: { officeStatus: 'serving' },
+    cooldownDays: 300, maxPerLife: 12, requires: { officeStatus: 'serving' },
     basis: 'inference',
     source: { title: '《唐六典》卷三·户部 / 卷十九·禄廪', quote: '京官正员及外官皆有禄；具体禄米、俸料随品秩和年份变化。', url: 'https://zh.wikisource.org/zh-hans/唐六典/卷003' },
     historyNote: '官员有俸禄为制度背景；本局按年发放固定钱粮，数额为游戏推演。',

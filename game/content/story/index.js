@@ -4,7 +4,8 @@ import { oxStory } from './ox.js'
 import { grainStory } from './grain.js'
 import { studyStory } from './study.js'
 import { interruptStory } from './interrupts.js'
+import { familyStory } from './interrupts.js'
 
-export { sharedStory, waterStory, oxStory, grainStory, studyStory, interruptStory }
-export const storyEvents = [...sharedStory, ...waterStory, ...oxStory, ...grainStory, ...studyStory, ...interruptStory]
+export { sharedStory, waterStory, oxStory, grainStory, studyStory, interruptStory, familyStory }
+export const storyEvents = [...sharedStory, ...waterStory, ...oxStory, ...grainStory, ...studyStory, ...interruptStory, ...familyStory]
 export const storyStart = 'story-farmer-birth'

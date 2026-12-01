@@ -16,7 +16,7 @@ export const marketEvents = [
     id: 'common-go-market', family: 'travel',
     basis: 'fiction',
     historyNote: '“去不去集市”为游戏虚构的日常选择；唐代集市周期与里坊限制需另核，本事件只做地点入口。',
-    location: 'home', stages: ['youth', 'young', 'middle', 'elder'], priority: 30, weight: 4, cooldownDays: 10,
+    location: 'home', stages: ['youth', 'young', 'middle', 'elder'], priority: 30, weight: 4, cooldownDays: 10, maxPerLife: 12,
     requires: { ageMin: 8 },
     title: '去不去集市',
     text: state => goMarketTexts[(state.eventState?.counts?.['common-go-market'] ?? 0) % goMarketTexts.length],

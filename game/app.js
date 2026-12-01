@@ -1,4 +1,4 @@
-import { advance, advanceUntilEvent, choose as chooseEngine, createGame, currentEvent, openNextEvent } from './engine.js'
+import { advance, advanceToNextEvent, choose as chooseEngine, createGame, currentEvent, openNextEvent } from './engine.js'
 import { publicEvents } from './content/world/index.js'
 import { deserializeState, relationshipRoster, setAge, STAGES, stageForAge } from './model.js'
 import { roleProfile, roleProfiles } from './content/index.js'
@@ -337,9 +337,8 @@ function engineView() {
           (optionHints(item).length ? '<span class="choice-tags">' + optionHints(item).map(hint => '<i>' + html(hint) + '</i>').join('') + '</span>' : '') +
           '</span><span class="choice-arrow" aria-hidden="true">→</span></button>'
         ).join('') + '</div>'
-      : '<div class="engine-idle"><p>眼下没有必须停下的事，岁月仍往前走。</p><div class="engine-actions">' +
-        '<button type="button" class="action" data-engine-day>过一日</button>' +
-        '<button type="button" class="outline" data-engine-year>' + (engineLife.character.age < 8 ? '长大些 · 遇事停下' : '过一年') + '</button></div></div>'
+      : '<div class="engine-idle"><p>眼下没有必须停下的事。日子会自己往前走，遇到事情再停。</p><div class="engine-actions">' +
+        '<button type="button" class="action" data-engine-continue>继续过日子</button></div></div>'
 
   const purseItems = [
     ['money', '现钱', res.money, ''],
@@ -534,12 +533,9 @@ root.addEventListener('click', (event) => {
     shouldAnimateNarrative = true
     writeEngine()
     render(true)
-  } else if (button.hasAttribute('data-engine-day') || button.hasAttribute('data-engine-year')) {
+  } else if (button.hasAttribute('data-engine-continue')) {
     const prev = engineLife
-    const days = button.hasAttribute('data-engine-year') ? 360 : 1
-    engineLife = engineLife.character.age < 8
-      ? advanceUntilEvent(engineLife, undefined, days)
-      : openNextEvent(advance(engineLife, days))
+    engineLife = openNextEvent(advanceToNextEvent(engineLife, undefined, 10))
     const diff = computeEngineDiff(prev, engineLife)
     lastEngineDeltas = diff.pills
     lastChangedKeys = diff.keys

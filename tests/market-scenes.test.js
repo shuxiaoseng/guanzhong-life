@@ -68,7 +68,7 @@ test('market-only events do not appear at home', () => {
 
 test('ordinary visits in an old save do not consume the adult closing scene', () => {
   const teen = setAge(adult(), 16)
-  teen.eventState.counts['common-go-market'] = 30
+  teen.eventState.counts['common-go-market'] = 5
   teen.eventState.counts['common-market-day'] = 4
   assert.ok(eligibleEvents(teen).some(item => item.event.id === 'common-go-market'))
   teen.world.location = 'market'

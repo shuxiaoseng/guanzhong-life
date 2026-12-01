@@ -111,3 +111,24 @@ test('the 792 flood only interrupts households in the flooded regions', () => {
   assert.equal(relief.story.scene, 'story-study-old')
   assert.equal(relief.world.flags['relief-registered'], true)
 })
+
+test('a story-line farmer can marry and have a child without leaving the line', () => {
+  const state = base(2)
+  state.character.age = 22
+  state.clock.year = 761
+  state.world.year = 761
+  state.story.scene = 'story-water-middle'
+  state.story.interrupts = ['story-war-755', 'story-tax-780', 'story-jingyuan-783', 'story-locust-784', 'story-drought-790', 'story-flood-792']
+
+  const married = openNextEvent(state)
+  assert.equal(married.pending?.eventId, 'story-family-marriage')
+  const wed = step(married, 'story-family-marriage', 'marry')
+  assert.equal(wed.world.flags['married'], true)
+  assert.equal(wed.story.scene, 'story-water-middle')
+
+  const child = openNextEvent(wed)
+  assert.equal(child.pending?.eventId, 'story-family-child')
+  const born = step(child, 'story-family-child', 'care')
+  assert.equal(born.world.flags['child'], true)
+  assert.equal(born.household.children.length, 1)
+})
