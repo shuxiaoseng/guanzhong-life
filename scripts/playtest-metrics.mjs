@@ -46,6 +46,8 @@ function play(seed, mode) {
       : []
     const chosen = preferred.length ? options.find(option => preferred.includes(option.id)) ?? options[0] : options[0]
     state = choose(state, event.id, chosen.id)
+    state = openNextEvent(state)
+    if (!state.pending && state.character.alive) state = openNextEvent(advanceToNextEvent(state, undefined, 70))
   }
   const top = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5)
   return {

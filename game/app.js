@@ -527,6 +527,9 @@ root.addEventListener('click', (event) => {
     const next = chooseEngine(engineLife, current.id, button.dataset.engineChoice)
     if (!next) return
     engineLife = openNextEvent(next)
+    if (!engineLife.pending && engineLife.character.alive !== false) {
+      engineLife = openNextEvent(advanceToNextEvent(engineLife, undefined, 70))
+    }
     const diff = computeEngineDiff(prev, engineLife)
     lastEngineDeltas = diff.pills
     lastChangedKeys = diff.keys

@@ -197,7 +197,7 @@ export const potterEvents = [
     basis: 'fiction',
     historyNote: '窑场与客商长期订货为游戏虚构；唐代陶器流通与器式标准背景见《唐六典》卷二三及项目职业名册 T21。',
     stages: ['young', 'middle'], roles: ['potter'], priority: 28, weight: 5,
-    cooldownDays: 60, maxPerLife: 20,
+    cooldownDays: 60, maxPerLife: 12,
     requires: { flag: 'potter-fired' },
     title: '客商想定下下一窑',
     text: '常来的客商说，若这一窑能按期交货，往后可以长期要你的碗盏。他也在意价钱。',
