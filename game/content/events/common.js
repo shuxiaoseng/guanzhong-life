@@ -147,8 +147,8 @@ export const commonEvents = [
     priority: 20, weight: 5, cooldownDays: 12, maxPerLife: 12, requires: { maxStat: { learning: 90 } },
     title: '夜里还有一点空', text: '手边的活做完了。识字的熟人愿意借你一本旧书，只是灯油和时间都要自己出。',
     options: [
-      { id: 'study', title: '借书读几页，记下不认识的字', days: 2, outcome: '你把几个字反复写了几遍，读文书时少了一处卡顿。', effects: [effect('stat', { key: 'learning', delta: 4 }), effect('health', { delta: -1 })] },
       { id: 'work', title: '先多接一点活，攒些现钱', days: 1, outcome: '你把手边的活做完，钱袋里多了一点。', effects: [effect('resource', { key: 'money', delta: 2 })] },
+      { id: 'study', title: '借书读几页，记下不认识的字', days: 2, outcome: '你把几个字反复写了几遍，读文书时少了一处卡顿。', effects: [effect('stat', { key: 'learning', delta: 4 }), effect('health', { delta: -1 })] },
     ],
   },
   {
@@ -161,10 +161,10 @@ export const commonEvents = [
     title: '白天做活，晚上还能读一点',
     text: '白天忙完，屋里还剩一盏灯。你认得几个字，却不够读县里的文书。镇上有人愿意借书，先生也肯收几个铜钱教一晚。只是灯油、束脩和明天的活，总要从别处省出来。',
     options: [
+      { id: 'work', title: '今晚不读，先多做一点活', days: 1, outcome: '你把灯吹了，第二天多挣了几文钱。', effects: [effect('resource', { key: 'money', delta: 2 })] },
       { id: 'night', title: '自己点灯读到夜深', days: 3, outcome: '你把一本旧书翻到卷边，第二天做活时眼睛发涩。', effects: [effect('stat', { key: 'learning', delta: 5 }), effect('stat', { key: 'intellect', delta: 1 }), effect('health', { delta: -1 }), effect('study', { value: { stage: 'curious' } }), effect('flag', { key: 'adult-study' })] },
       { id: 'book', title: '买一刀纸，向书铺借一本旧书', requires: { minResource: { money: 1 } }, days: 3, outcome: '你把借来的书抄了几页，纸边沾着墨。', effects: [effect('resource', { key: 'money', delta: -1 }), effect('stat', { key: 'learning', delta: 4 }), effect('object', { id: 'books', value: { kind: 'books', condition: 'in-hand', tags: ['study'] } }), effect('study', { value: { stage: 'curious', books: 1 } }), effect('flag', { key: 'adult-study' })] },
       { id: 'teacher', title: '提一点礼去问先生', requires: { minStat: { ties: 45 } }, days: 2, outcome: '先生收了礼，让你每晚来听半个时辰。', effects: [effect('stat', { key: 'learning', delta: 3 }), effect('person', { id: 'teacher', value: { name: '陈先生', role: '塾师', known: true, trust: 45 } }), effect('study', { value: { stage: 'curious', teacherTrust: 2 } }), effect('flag', { key: 'adult-study' })] },
-      { id: 'work', title: '今晚不读，先多做一点活', days: 1, outcome: '你把灯吹了，第二天多挣了几文钱。', effects: [effect('resource', { key: 'money', delta: 2 })] },
     ],
   },
   {
@@ -175,19 +175,19 @@ export const commonEvents = [
     cooldownDays: 120, maxPerLife: 3, requires: { minStat: { learning: 55 }, law: { action: 'exam', result: 'allowed' }, examStage: 'none' },
     title: '县里传下应举的文书', text: '县里传出乡贡应举的消息。唐制有秀才、明经、进士、明法、书、算六科；秀才贞观以后渐绝，本局只开明经、进士、明法、书、算。',
     options: [
+      { id: 'defer', title: '这一回先不赴，继续读书', days: 2, outcome: '你把盘缠留在家中，继续抄写旧卷。', effects: [effect('stat', { key: 'learning', delta: 2 })] },
       { id: 'jinshi', title: '以进士科应举：帖经、杂文、策', requires: { minResource: { money: 2 }, minStat: { learning: 55, intellect: 45 }, any: [{ not: { flag: 'path-study' } }, { studyTrack: 'classic' }] }, days: 3, outcome: '你把帖经、杂文和策的卷子收好，带着盘缠去应试。', effects: [effect('resource', { key: 'money', delta: -2 }), effect('flag', { key: 'exam-registered' }), effect('flag', { key: 'exam-track-jinshi' }), effect('exam', { value: { track: 'jinshi', stage: 'registered', attempts: 1 } }), effect('schedule', { eventId: 'common-exam-pass', inDays: 12, reason: '放榜' }), effect('schedule', { eventId: 'common-exam-fail', inDays: 12, reason: '放榜' })] },
       { id: 'mingjing', title: '以明经科应举：帖经、口试、答策', requires: { minResource: { money: 2 }, minStat: { learning: 55 }, any: [{ not: { flag: 'path-study' } }, { studyTrack: 'classic' }] }, days: 3, outcome: '你把帖经和经义卷子收好，带着盘缠去应试。', effects: [effect('resource', { key: 'money', delta: -2 }), effect('flag', { key: 'exam-registered' }), effect('flag', { key: 'exam-track-mingjing' }), effect('exam', { value: { track: 'mingjing', stage: 'registered', attempts: 1 } }), effect('schedule', { eventId: 'common-exam-pass', inDays: 12, reason: '放榜' }), effect('schedule', { eventId: 'common-exam-fail', inDays: 12, reason: '放榜' })] },
       { id: 'mingfa', title: '以明法科应举：律、令、格、式', requires: { minResource: { money: 2 }, minStat: { learning: 45, intellect: 50 }, any: [{ not: { flag: 'path-study' } }, { studyTrack: ['law', 'mixed'] }] }, days: 3, outcome: '你把律令条文的卷子收好，带着盘缠去应试。', effects: [effect('resource', { key: 'money', delta: -2 }), effect('flag', { key: 'exam-registered' }), effect('flag', { key: 'exam-track-mingfa' }), effect('exam', { value: { track: 'mingfa', stage: 'registered', attempts: 1 } }), effect('schedule', { eventId: 'common-exam-pass', inDays: 12, reason: '放榜' }), effect('schedule', { eventId: 'common-exam-fail', inDays: 12, reason: '放榜' })] },
       { id: 'shu', title: '以书科应举：说文字林', requires: { minResource: { money: 2 }, minStat: { learning: 50, intellect: 40 }, any: [{ not: { flag: 'path-study' } }, { studyTrack: ['scribe', 'mixed'] }] }, days: 3, outcome: '你把字书和杂体的卷子收好，带着盘缠去应试。', effects: [effect('resource', { key: 'money', delta: -2 }), effect('flag', { key: 'exam-registered' }), effect('flag', { key: 'exam-track-shu' }), effect('exam', { value: { track: 'shu', stage: 'registered', attempts: 1 } }), effect('schedule', { eventId: 'common-exam-pass', inDays: 12, reason: '放榜' }), effect('schedule', { eventId: 'common-exam-fail', inDays: 12, reason: '放榜' })] },
       { id: 'suan', title: '以算科应举：算经', requires: { minResource: { money: 2 }, minStat: { learning: 40, intellect: 55 }, any: [{ not: { flag: 'path-study' } }, { studyTrack: ['scribe', 'mixed'] }] }, days: 3, outcome: '你把算经题目收好，带着盘缠去应试。', effects: [effect('resource', { key: 'money', delta: -2 }), effect('flag', { key: 'exam-registered' }), effect('flag', { key: 'exam-track-suan' }), effect('exam', { value: { track: 'suan', stage: 'registered', attempts: 1 } }), effect('schedule', { eventId: 'common-exam-pass', inDays: 12, reason: '放榜' }), effect('schedule', { eventId: 'common-exam-fail', inDays: 12, reason: '放榜' })] },
-      { id: 'defer', title: '这一回先不赴，继续读书', days: 2, outcome: '你把盘缠留在家中，继续抄写旧卷。', effects: [effect('stat', { key: 'learning', delta: 2 })] },
     ],
   },
   {
     id: 'common-exam-pass',
     basis: 'inference',
     historyNote: '放榜结果用识字阈值模拟；不是完整科举流程。', stages: ['young'], priority: 100, weight: 0, common: false,
-    maxPerLife: 3, requires: { flag: 'exam-registered', minStat: { learning: 65 } },
+    maxPerLife: 3, requires: { flag: 'exam-registered', examStage: 'registered', minStat: { learning: 65 } },
     title: (state) => '州县' + examTrackName(state) + '榜上有你的名字',
     text: (state) => '州县放榜，你的' + examTrackName(state) + '卷子中了榜。这只是第一道门，往后还要看省试。',
     options: [
@@ -198,7 +198,7 @@ export const commonEvents = [
     id: 'common-exam-fail',
     basis: 'inference',
     historyNote: '落榜后的处理为游戏推演；具体举子去向未展开。', stages: ['young'], priority: 100, weight: 0, common: false,
-    maxPerLife: 3, requires: { flag: 'exam-registered', maxStat: { learning: 69 } },
+    maxPerLife: 3, requires: { flag: 'exam-registered', examStage: 'registered', maxStat: { learning: 64 } },
     title: '榜上没有你的名字', text: '你把榜从头看到尾，没有找到自己的名字。回乡的路上，同行的人也没有多问。',
     options: [
       { id: 'return', title: '收起卷子，先回乡', days: 2, outcome: '你把卷子收进箱底，回去继续做活。下一回还去不去，等以后再说。', effects: [effect('stat', { key: 'learning', delta: 2 }), effect('trait', { id: 'exam-failed' }), effect('flag', { key: 'exam-failed' }), effect('exam', { value: { stage: 'failed', result: 'fail' } }), effect('study', { value: { stage: 'failed' } }), effect('schedule', { eventId: 'study-after-fail', inDays: 2, reason: '落第以后' })] },
@@ -377,7 +377,7 @@ export const commonEvents = [
   },
   {
     id: 'common-exam-final-pass', stages: ['young', 'middle'], priority: 100, weight: 0, common: false,
-    maxPerLife: 2, requires: { flag: 'exam-capital-registered', minStat: { learning: 70 } },
+    maxPerLife: 2, requires: { flag: 'exam-capital-registered', examStage: 'capital', minStat: { learning: 70 } },
     basis: 'inference',
     historyNote: '省试中榜为游戏结果；用识字阈值模拟，不是完整科举。',
     title: (state) => examTrackName(state) + '省试榜上有你的名字',
@@ -388,7 +388,7 @@ export const commonEvents = [
   },
   {
     id: 'common-exam-final-fail', stages: ['young', 'middle'], priority: 100, weight: 0, common: false,
-    maxPerLife: 2, requires: { flag: 'exam-capital-registered', maxStat: { learning: 69 } },
+    maxPerLife: 2, requires: { flag: 'exam-capital-registered', examStage: 'capital', maxStat: { learning: 69 } },
     basis: 'inference',
     historyNote: '省试落榜后的处理为游戏推演；具体举子去向未展开。',
     title: (state) => examTrackName(state) + '省试榜上没有你',

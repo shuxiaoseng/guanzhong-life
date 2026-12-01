@@ -234,10 +234,11 @@ function engineView() {
 
   const objectList = Object.values(engineLife.objects).filter(object => object.id !== 'home')
   const objectsHtml = objectList.length
-    ? '<div class="object-pills">' + objectList.map(object =>
-      '<span class="object-pill"><b>' + html(objectKindLabels[object.kind] ?? object.kind) + '</b><span>' +
-      html(objectConditionLabels[object.condition] ?? object.condition) + '</span></span>'
-    ).join('') + '</div>'
+    ? '<div class="object-pills">' + objectList.map(object => {
+      const kind = object.kind ?? object.id
+      return '<span class="object-pill"><b>' + html(objectKindLabels[kind] ?? kind) + '</b><span>' +
+        html(objectConditionLabels[object.condition] ?? object.condition) + '</span></span>'
+    }).join('') + '</div>'
     : '<p class="empty-note">暂无额外家当。</p>'
 
   const debtItems = Object.values(engineLife.obligations ?? {})
@@ -277,9 +278,9 @@ function engineView() {
   ).join('')
 
   const chips = [
-    ...skills.map(text => '<span class="tag-chip">' + html(healthConditionLabels[text] ?? text) + '</span>'),
+    ...skills.map(text => '<span class="tag-chip">' + html(text) + '</span>'),
     ...(engineLife.character.interests ?? []).map(text => '<span class="tag-chip">喜 · ' + html(text) + '</span>'),
-    ...(engineLife.character.conditions ?? []).map(text => '<span class="tag-chip tag-chip-warn">' + html(text) + '</span>'),
+    ...(engineLife.character.conditions ?? []).map(text => '<span class="tag-chip tag-chip-warn">' + html(healthConditionLabels[text] ?? text) + '</span>'),
   ]
 
   const stageStepsHtml = STAGES.map((item, idx) => {
