@@ -10,8 +10,6 @@ const contentTypes = new Map([
   ['/index.html', 'text/html; charset=utf-8'],
   ['/game/style.css', 'text/css; charset=utf-8'],
   ['/game/app.js', 'text/javascript; charset=utf-8'],
-  ['/game/life.js', 'text/javascript; charset=utf-8'],
-  ['/game/story.js', 'text/javascript; charset=utf-8'],
   ['/assets/guanzhong.jpg', 'image/jpeg'],
 ])
 
