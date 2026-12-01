@@ -32,6 +32,8 @@ function legacyFor(state) {
     if (flags['kept-night-water']) return '那夜的水先浇了自家，后来再走渠口，下游的人只是点了点头。'
     if (flags['drought-left-village']) return '旱年你锁了门，去有水的地方找活；再回来时，田还在，人已经换了活法。'
     if (flags['calf-kept']) return '牛棚里那头犊后来长成了家里的半个劳力。'
+    if (flags['child-schooled']) return '孩子认得字，后来能自己读契、写信，不必再请人看纸上写了什么。'
+    if (flags['village-teacher']) return '你在祠堂教过几个孩子认字，农忙时仍旧下地。'
     if (flags['tax-corrected']) return '税簿上争回过一斗，里正后来见你，总要先把数目念一遍。'
     if (flags['farmer-master']) return '把辨种、看水、养地的办法传给了后辈。'
     if (flags['farmer-handover']) return '田界、旧账和邻里的往来交给了孩子。'
@@ -112,6 +114,7 @@ export function lifeEnding(state) {
       ['传下', legacy],
       ...(state.world.flags['child-supper-memory'] ? [['家事', '那一晚分吃烘粟，孩子把最好的一粒留给你。']] : []),
       ...(state.world.flags['child-first-row'] ? [['家事', '孩子第一回独自播的那一垄，垄头插着你留下的树枝。']] : []),
+      ...(state.world.flags['child-schooled'] ? [['家事', '孩子认得字，能替家里读契、写信。']] : []),
       ...(state.world.flags['served-war-winter'] ? [['旧事', '曾随车进京应募，在营中度过一冬。']] : []),
       ['未了欠约', openObligations.length ? openObligations.join('、') : '无'],
       ['亲历大事', publicEvents.length ? publicEvents.join('、') : '无'],
