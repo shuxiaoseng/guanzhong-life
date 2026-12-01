@@ -18,7 +18,8 @@ export const interruptStory = [
   {
     ...contact,
     id: 'story-war-755',
-    requires: { year: 755, ageMin: 10, places: ['关中', '河西'] },
+    places: ['关中', '河西'],
+    requires: { year: 755, ageMin: 10 },
     chancePerLife: 0.55,
     basis: 'historical',
     source: {
@@ -55,7 +56,8 @@ export const interruptStory = [
   {
     ...contact,
     id: 'story-tax-780',
-    requires: { year: 780, ageMin: 18, registrationStatus: 'registered', places: ['关中', '河西', '江南'] },
+    places: ['关中', '河西', '江南'],
+    requires: { year: 780, ageMin: 18, registrationStatus: 'registered' },
     chancePerLife: 0.5,
     basis: 'historical',
     source: {
@@ -75,7 +77,8 @@ export const interruptStory = [
   {
     ...contact,
     id: 'story-jingyuan-783',
-    requires: { year: 783, ageMin: 15, places: ['关中'] },
+    places: ['关中'],
+    requires: { year: 783, ageMin: 15 },
     chancePerLife: 0.5,
     basis: 'historical',
     source: {
@@ -95,7 +98,8 @@ export const interruptStory = [
   {
     ...contact,
     id: 'story-locust-784',
-    requires: { year: 784, ageMin: 10, places: ['关中', '北方'] },
+    places: ['关中', '北方'],
+    requires: { year: 784, ageMin: 10 },
     chancePerLife: 0.55,
     basis: 'historical',
     source: {
@@ -115,7 +119,8 @@ export const interruptStory = [
   {
     ...contact,
     id: 'story-drought-790',
-    requires: { year: 790, ageMin: 10, places: ['关中', '江南'] },
+    places: ['关中', '江南'],
+    requires: { year: 790, ageMin: 10 },
     chancePerLife: 0.45,
     basis: 'historical',
     source: {
@@ -135,7 +140,8 @@ export const interruptStory = [
   {
     ...contact,
     id: 'story-flood-792',
-    requires: { year: 792, ageMin: 10, places: ['江南', '北方'] },
+    places: ['江南', '北方'],
+    requires: { year: 792, ageMin: 10 },
     chancePerLife: 0.5,
     basis: 'historical',
     source: {

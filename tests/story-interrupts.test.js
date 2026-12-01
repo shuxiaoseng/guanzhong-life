@@ -86,3 +86,28 @@ test('a drought interrupt is tied to 790 and can be resumed', () => {
   assert.equal(well.story.scene, 'story-water-middle')
   assert.equal(well.world.flags['drought-took-water'], true)
 })
+
+test('the 792 flood only interrupts households in the flooded regions', () => {
+  const make = (place, seed) => {
+    const state = base(seed)
+    state.clock.year = 792
+    state.world.year = 792
+    state.world.place = place
+    state.story.scene = 'story-study-old'
+    state.story.line = 'study'
+    return setAge(state, 53)
+  }
+  for (let seed = 1; seed <= 40; seed++) {
+    const guanzhong = openNextEvent(make('关中', seed))
+    assert.notEqual(guanzhong.pending?.eventId, 'story-flood-792')
+  }
+  let exposed = null
+  for (let seed = 1; seed <= 40; seed++) {
+    const jiangnan = openNextEvent(make('江南', seed))
+    if (jiangnan.pending?.eventId === 'story-flood-792') { exposed = jiangnan; break }
+  }
+  assert.ok(exposed)
+  const relief = step(exposed, 'story-flood-792', 'relief')
+  assert.equal(relief.story.scene, 'story-study-old')
+  assert.equal(relief.world.flags['relief-registered'], true)
+})
