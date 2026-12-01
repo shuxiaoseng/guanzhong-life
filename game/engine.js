@@ -166,6 +166,7 @@ export function choose(state, eventId, optionId, content) {
         scene: event.id, title: resolveEvent(event, state).title, optionId,
         option: option.title, outcome,
       }],
+      line: option.line ?? next.story?.line ?? null,
       scene: option.next ?? null,
       done: !option.next,
     }
@@ -235,7 +236,7 @@ export function createGame(options = {}) {
   }
   if (options.story) {
     state.story = {
-      line: options.story, scene: 'story-water-birth', seeds: ['water', 'ox', 'grain', 'study'],
+      line: null, scene: 'story-farmer-birth', seeds: ['water', 'ox', 'grain', 'study'],
       history: [], done: false,
     }
   }

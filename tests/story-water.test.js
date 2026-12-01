@@ -6,7 +6,7 @@ import { getEvent } from '../game/content/index.js'
 import { setAge } from '../game/model.js'
 
 const storyGame = (seed = 401) => {
-  const state = createGame({ seed, year: 739, roleId: 'farmer', story: 'water' })
+  const state = createGame({ seed, year: 739, roleId: 'farmer', story: 'farmer' })
   return openNextEvent(state)
 }
 const pending = (state, id) => ({ ...state, pending: { eventId: id, openedDay: state.clock.day } })
@@ -14,9 +14,9 @@ const step = (state, id, optionId) => choose(pending(state, id), id, optionId)
 
 test('a farmer story starts at birth, not in the general event pool', () => {
   const born = storyGame()
-  assert.equal(born.pending.eventId, 'story-water-birth')
-  assert.equal(born.story.line, 'water')
-  assert.equal(born.story.scene, 'story-water-birth')
+  assert.equal(born.pending.eventId, 'story-farmer-birth')
+  assert.equal(born.story.line, null)
+  assert.equal(born.story.scene, 'story-farmer-birth')
 
   const normal = createGame({ seed: 402, year: 750, roleId: 'farmer' })
   assert.equal(normal.story.scene, null)
@@ -24,14 +24,21 @@ test('a farmer story starts at birth, not in the general event pool', () => {
 })
 
 test('the water line carries choices forward into the ox and harvest scenes', () => {
-  let state = step(storyGame(403), 'story-water-birth', 'remember')
+  let state = step(storyGame(403), 'story-farmer-birth', 'remember')
+  assert.equal(state.story.scene, 'story-farmer-child')
+
+  state = setAge(state, 6)
+  state = openNextEvent(state)
+  assert.equal(state.pending.eventId, 'story-farmer-child')
+  state = step(state, 'story-farmer-child', 'water')
+  assert.equal(state.story.line, 'water')
   assert.equal(state.story.scene, 'story-water-child')
 
   state = setAge(state, 6)
   state = openNextEvent(state)
   assert.equal(state.pending.eventId, 'story-water-child')
   state = step(state, 'story-water-child', 'water')
-  assert.equal(state.story.history.length, 2)
+  assert.equal(state.story.history.length, 3)
 
   state = setAge(state, 12)
   state = openNextEvent(state)
@@ -61,13 +68,27 @@ test('the water line carries choices forward into the ox and harvest scenes', ()
   state = openNextEvent(state)
   assert.equal(state.pending.eventId, 'story-water-end')
   state = step(state, 'story-water-end', 'stay')
+  assert.equal(state.story.scene, 'story-water-middle')
+
+  state = setAge(state, 30)
+  state = openNextEvent(state)
+  assert.equal(state.pending.eventId, 'story-water-middle')
+  state = step(state, 'story-water-middle', 'repair')
+  state = setAge(state, 55)
+  state = openNextEvent(state)
+  assert.equal(state.pending.eventId, 'story-water-old')
+  state = step(state, 'story-water-old', 'hand')
   assert.equal(state.story.done, true)
   assert.equal(state.story.scene, null)
+  assert.equal(state.world.flags['water-line-handed'], true)
   assert.match(state.journal.map(entry => entry.outcome).join(' '), /渠口/)
 })
 
 test('a different water choice produces a different next scene and different ox options', () => {
-  let state = step(storyGame(404), 'story-water-birth', 'remember')
+  let state = step(storyGame(404), 'story-farmer-birth', 'remember')
+  state = setAge(state, 6)
+  state = openNextEvent(state)
+  state = step(state, 'story-farmer-child', 'water')
   state = setAge(state, 6)
   state = openNextEvent(state)
   state = step(state, 'story-water-child', 'water')

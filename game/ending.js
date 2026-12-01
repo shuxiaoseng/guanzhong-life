@@ -11,6 +11,7 @@ const registrationLabels = { registered: '已登记', pending: '待附户', disp
 const custodyLabels = { free: '自由身', prison: '在狱', escape: '逃亡', bandit: '亡命' }
 const recordLabels = { 'wrongful-conviction': '冤狱', banditry: '盗案', escape: '越狱' }
 const skillLabels = { farm: '农事', kiln: '窑火' }
+const lineLabels = { water: '水线', ox: '牛线', grain: '粮线', study: '学线' }
 
 function legacyFor(state) {
   const flags = state.world.flags ?? {}
@@ -34,6 +35,16 @@ function legacyFor(state) {
     if (flags['calf-kept']) return '牛棚里那头犊后来长成了家里的半个劳力。'
     if (flags['child-schooled']) return '孩子认得字，后来能自己读契、写信，不必再请人看纸上写了什么。'
     if (flags['village-teacher']) return '你在祠堂教过几个孩子认字，农忙时仍旧下地。'
+    if (flags['water-line-handed']) return '你把水口和渠边那块石头，一起交给了孩子。'
+    if (flags['ox-gone'] || flags['neighbor-helps-old']) return '牛棚空过，后来替你搭手的，还是当年换过工的那几户人家。'
+    if (flags['child-learns-ox']) return '孩子学会了使牛，牛棚里的绳结和旧犁都有人接着用。'
+    if (flags['kept-ox-promise']) return '借过的牛都还了工，晚年门口总有人愿意停下来问一句。'
+    if (flags['grain-field-sold']) return '田卖过，仓门空过，后来的人只记得你算得清每一袋粮。'
+    if (flags['grain-debt-settled'] || flags['grain-line-kept']) return '仓门的木闩和选种的法子一起交了下去，旧账也在木板上划清了。'
+    if (flags['study-story-office-county'] || flags['study-story-office-law'] || flags['study-story-office-scribe']) return '书箱里那几卷旧书，后来跟着你进了县衙/官署。'
+    if (flags['study-story-village-teacher'] || flags['study-story-fail-teach']) return '你教过的孩子认得了字，农忙时仍旧下地。'
+    if (flags['study-story-child-schooled']) return '孩子识了字，后来能自己读契、写信。'
+    if (flags['study-story-bookbox-given']) return '书箱交了出去，里面的旧书有人接着读。'
     if (flags['tax-corrected']) return '税簿上争回过一斗，里正后来见你，总要先把数目念一遍。'
     if (flags['farmer-master']) return '把辨种、看水、养地的办法传给了后辈。'
     if (flags['farmer-handover']) return '田界、旧账和邻里的往来交给了孩子。'
@@ -111,6 +122,7 @@ export function lifeEnding(state) {
       ['子女', children ? `${children} 个` : '无'],
       ['家业', belongings.length ? belongings.join('、') : '无'],
       ...(skillFacts.length ? [['本事', skillFacts.join('、')]] : []),
+      ...(state.story?.line ? [['主线', lineLabels[state.story.line] ?? state.story.line]] : []),
       ['传下', legacy],
       ...(state.world.flags['child-supper-memory'] ? [['家事', '那一晚分吃烘粟，孩子把最好的一粒留给你。']] : []),
       ...(state.world.flags['child-first-row'] ? [['家事', '孩子第一回独自播的那一垄，垄头插着你留下的树枝。']] : []),

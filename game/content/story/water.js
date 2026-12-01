@@ -13,16 +13,6 @@ const obligation = value => effect('obligation', value)
 // 不由事件池抽选；history 记录“因为哪次选择走到这里”。
 export const waterStory = [
   {
-    id: 'story-water-birth', story: true, line: 'water', roles: ['farmer'],
-    requires: { ageMax: 2 }, basis: 'fiction',
-    historyNote: '出生、取名与农家第一夜的细节为游戏虚构；唐代关中农家生育、襁褓与村落生活需另核，本幕只做故事起点。',
-    title: '你生在渠边',
-    text: '这一年春天来得晚。你生在一间土屋里，屋外就是渠。父亲从渠口回来，手上还带着泥；母亲把你裹进旧布，说先别哭，听水声。牛铃在邻家响了一下，仓里有粮袋翻动的声音，私塾那边有孩子念书。你还看不清人脸，只记得这间屋很暗，水声很近。',
-    options: [
-      { id: 'remember', title: '记住这间屋，和水声', days: 5 * 360, next: 'story-water-child', outcome: '你记住了水声。后来很多事，都从这条渠开始。', effects: [flag('story-water-born'), person('father', { trust: 62 }), person('mother', { trust: 62 })] },
-    ],
-  },
-  {
     id: 'story-water-child', story: true, line: 'water', roles: ['farmer'],
     requires: { ageMin: 5, ageMax: 9 }, basis: 'fiction',
     historyNote: '孩童在渠口认水、看牛、看仓、听书为游戏虚构；唐代农家儿童生活需另核，本幕只写四条线的第一次分岔。',
@@ -30,9 +20,8 @@ export const waterStory = [
     text: '父亲天不亮就扛着锄去渠口。你跟在他后面，裤脚被露水打湿。渠水从上游下来，到自家田边只剩一线。父亲蹲下，把水拨向你家的田，说：看清水往哪走，往后这块地就靠你认。远处有牛铃、有母亲翻粮袋的声音，私塾的窗纸也亮着。',
     options: [
       { id: 'water', days: 6 * 360, title: '把手伸进渠水，记住水往哪走', next: 'story-water-sick', outcome: '水从指缝里过去，凉得让你缩了一下。你记住了渠口那块石头。', effects: [flag('water-memory'), stat('learning', 2)] },
-      { id: 'ox', days: 6 * 360, title: '跑去看邻家刚牵出来的牛', next: 'story-water-sick', outcome: '牛鼻子上还挂着草屑。你摸了摸它的角，记住了牛棚的位置。', effects: [flag('ox-seed'), ties(1)] },
-      { id: 'grain', days: 6 * 360, title: '跟母亲去仓边，看今年留下的种', next: 'story-water-sick', outcome: '母亲把一把粟摊在你手心里，说这是明年的命。你记住了仓门朝哪开。', effects: [flag('grain-seed'), resource('food', 1)] },
-      { id: 'study', days: 6 * 360, title: '蹲在私塾窗外，听里面念书', next: 'story-water-sick', outcome: '先生念了一句，你跟着在心里念了一遍。窗纸破了一角，你记住了那个字。', effects: [flag('study-seed'), stat('learning', 2)] },
+      { id: 'ask', days: 6 * 360, title: '问父亲，水为什么先到上游', next: 'story-water-sick', outcome: '父亲说，水从上头来，谁在上头谁先得。你把这句话记在心里。', effects: [flag('water-question'), stat('intellect', 2)] },
+      { id: 'play', days: 6 * 360, title: '蹲在渠边玩泥，等父亲忙完', next: 'story-water-sick', outcome: '你把泥捏成一条小渠，水从指缝里流过去。父亲忙完，牵你回家。', effects: [flag('water-play'), ties(1)] },
     ],
   },
   {
@@ -123,8 +112,33 @@ export const waterStory = [
     title: '渠水还在流',
     text: '父亲已经能下地，但走不远了。他把渠口那块石头指给你，说往后这块地、这条水，得有人接着看。你可以留在渠边，也可以把田托给家里人，去县里找别的活。',
     options: [
-      { id: 'stay', title: '留在渠边，接父亲的水口', days: 2, next: null, outcome: '你接过父亲的锄，站在渠口。水从上游下来，还是只够一畦，但你知道该往哪边拨。', effects: [flag('water-line-kept'), skill('farm', 1), person('father', { trust: 65 })] },
-      { id: 'leave', title: '把田托给家人，去县里找活', days: 3, next: null, outcome: '你把渠口指给弟弟，收拾了两件衣服去县里。水声在身后越来越远。', effects: [flag('water-line-left'), resource('money', 2), stat('ties', 1)] },
+      { id: 'stay', days: 3 * 360, title: '留在渠边，接父亲的水口', next: 'story-water-middle', outcome: '你接过父亲的锄，站在渠口。水从上游下来，还是只够一畦，但你知道该往哪边拨。', effects: [flag('water-line-kept'), skill('farm', 1), person('father', { trust: 65 })] },
+      { id: 'leave', days: 3 * 360, title: '把田托给家人，去县里找活', next: 'story-water-middle', outcome: '你把渠口指给弟弟，收拾了两件衣服去县里。水声在身后越来越远。', effects: [flag('water-line-left'), resource('money', 2), stat('ties', 1)] },
     ],
   },
+  {
+    id: 'story-water-middle', story: true, line: 'water', roles: ['farmer'],
+    requires: { ageMin: 25, ageMax: 45 }, basis: 'fiction',
+    historyNote: '中年修渠、争水与卖地/守田为游戏虚构；唐代渠长、斗门、田界与家产处置需按《唐六典》及出土文书另核，本幕只收束水线的中年选择。',
+    title: '渠又淤了',
+    text: '入夏前，渠底又淤了一层泥。上游的人说各家出工，下游的人说自家田远、水到得少。你站在渠口，手里还是那把锄。家里孩子已经能提水，父亲的背更弯了。修渠要占去几天农时，不修则这一季又要少浇一畦。',
+    options: [
+      { id: 'repair', days: 25 * 360, title: '按旧例出工，把渠底清出来', next: 'story-water-old', outcome: '你带着孩子去挖渠。泥很重，水终于又流到了自家田边。', effects: [health(-2), stat('ties', 1), flag('water-canal-repaired'), person('child', { trust: 58 })] },
+      { id: 'own', days: 25 * 360, title: '先顾自家田，渠等别人去修', next: 'story-water-old', outcome: '你把水引进自家田里，渠底的泥留给了下游。水够这一季，人情却薄了一层。', effects: [flag('water-canal-neglected'), stat('ties', -2)] },
+      { id: 'sell', days: 25 * 360, title: '把田托给邻人，自己进城找活', next: 'story-water-old', outcome: '你把田契收进箱底，去县里找了一份活。渠水还在流，只是不再由你去看。', effects: [resource('money', 2), flag('water-field-leased'), stat('ties', 1)] },
+    ],
+  },
+  {
+    id: 'story-water-old', story: true, line: 'water', roles: ['farmer'],
+    requires: { ageMin: 50 }, basis: 'fiction',
+    historyNote: '晚年交水口、旧账与去留为游戏虚构；唐代养老、田界与水权继承需按律令及地方资料另核，本幕只收束水线。',
+    title: '渠口那块石头',
+    text: '父亲已经走了。渠口那块石头还在，被水磨得发亮。孩子带着孙辈从田边过，问你这条渠为什么先到上游。你想起六岁那年，父亲也问过你同样的话。田还在，水还在，只是轮到你决定把它交给谁。',
+    options: [
+      { id: 'hand', title: '把水口和孩子一起带到渠边，教他认', days: 2, next: null, outcome: '你把锄递给孩子，指给他看水从哪边来、先浇哪一畦。水声盖过了你后面的话。', effects: [flag('water-line-handed'), person('child', { trust: 65 }), skill('farm', 1)] },
+      { id: 'ledger', title: '把旧簿和欠账一并交出去', days: 2, next: null, outcome: '你把旧簿摊在桌上，哪一页是水，哪一页是欠工，一页页指给孩子看。', effects: [flag('water-line-ledger'), stat('ties', 1)] },
+      { id: 'leave', title: '不再管渠，搬去县里跟孩子住', days: 3, next: null, outcome: '你锁了门，把渠口留给邻人。走远时，水声还跟在身后。', effects: [flag('water-line-left-old'), resource('money', 1)] },
+    ],
+  },
+
 ]

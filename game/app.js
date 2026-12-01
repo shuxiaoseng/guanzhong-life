@@ -50,6 +50,7 @@ function writeEngine() {
 const seasonLabels = { spring: '春', summer: '夏', autumn: '秋', winter: '冬' }
 const registrationLabels = { registered: '已登记', pending: '待附户', disputed: '有争' }
 const custodyLabels = { free: '自由身', prison: '在狱', escape: '逃亡', bandit: '亡命' }
+const storyLineLabels = { water: '水线', ox: '牛线', grain: '粮线', study: '学线' }
 const locationLabels = { home: '家', market: '集市', 'county-gate': '县门', school: '学堂', warehouse: '货栈', field: '田里', kiln: '窑上', road: '路上', prison: '狱中', camp: '山寨' }
 const personRoleLabels = { farmer: '农户', weaver: '织作', neighbor: '邻人', clerk: '差役', shopkeeper: '货栈掌柜', scribe: '书吏', 'tax-clerk': '里正', 'neighbor-east': '东邻', teacher: '塾师', classmate: '同窗', bookseller: '书铺', father: '父亲', mother: '母亲', spouse: '配偶', child: '孩子', merchant: '客商', apprentice: '学徒', aunt: '姨母' }
 const studyLabels = { none: '未入学', curious: '蒙学', school: '入塾', classics: '举业', prefectural: '待州县试', capital: '待省试', failed: '落第', dropped: '退学', done: '结业' }
@@ -180,7 +181,7 @@ function engineView() {
     '<div class="stats">' + stats + '</div></details></section><section class="side-card"><details><summary>人缘与近事</summary><ul class="relations">' + (people || '<li><span>还没有真正来往的人。</span></li>') + '</ul>' +
     '<div class="relations"><h3>物件</h3><ul>' + (objects || '<li><span>暂无</span></li>') + '</ul></div>' +
     '<div class="relations"><h3>世道</h3><ul>' + (publicEvents || '<li><span>暂无大事</span></li>') + '</ul></div>' +
-    (engineLife.story?.line ? '<div class="relations"><h3>故事线</h3><ul><li><b>' + html(engineLife.story.line === 'water' ? '水线' : engineLife.story.line) + '</b><span>' + (engineLife.story.history?.length ?? 0) + ' 次回忆</span></li></ul></div>' : '') + '<div class="relations"><h3>近事</h3><ul>' + (recentJournal || '<li><span>还没有记下抉择。</span></li>') + '</ul></div>' + '<div class="relations"><h3>欠约</h3><ul>' + (debts || '<li><span>暂无</span></li>') + '</ul></div>' +
+    (engineLife.story?.line ? '<div class="relations"><h3>故事线</h3><ul><li><b>' + html(storyLineLabels[engineLife.story.line] ?? engineLife.story.line) + '</b><span>' + (engineLife.story.history?.length ?? 0) + ' 次回忆</span></li></ul></div>' : '') + '<div class="relations"><h3>近事</h3><ul>' + (recentJournal || '<li><span>还没有记下抉择。</span></li>') + '</ul></div>' + '<div class="relations"><h3>欠约</h3><ul>' + (debts || '<li><span>暂无</span></li>') + '</ul></div>' +
     '</details><div class="engine-actions"><button type="button" class="outline" data-engine-journal>全部手记</button><button type="button" class="outline" data-engine-export>导出存档</button><button type="button" class="outline" data-engine-import>导入存档</button><button type="button" class="quiet" data-engine-reset>重开</button><input type="file" id="engine-import-file" accept="application/json,.json" hidden></div></section></aside></div>'
 }
 
@@ -334,7 +335,7 @@ root.addEventListener('click', (event) => {
   } else if (button.dataset.engineStart) {
     const origin = document.querySelector('#engine-origin').value
     const year = origin === 'adult' ? 755 : Number(origin)
-    const story = origin !== 'adult' && button.dataset.engineStart === 'farmer' ? 'water' : undefined
+    const story = origin !== 'adult' && button.dataset.engineStart === 'farmer' ? 'farmer' : undefined
     const newborn = createGame({ seed: Date.now() & 0xffff, year, roleId: button.dataset.engineStart, story })
     engineLife = origin === 'adult' ? setAge(newborn, 16) : openNextEvent(newborn)
     writeEngine()
