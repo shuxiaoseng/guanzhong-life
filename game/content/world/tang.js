@@ -17,6 +17,45 @@ export const publicEvents = [
       河西: [{ type: 'resource', key: 'seed', delta: -1 }],
     },
   },
+  {
+    id: 'changan-fall-756', year: 756, regions: ['关中'], tags: ['war'], severity: 3,
+    basis: 'historical',
+    source: {
+      title: '《资治通鉴》卷二一八',
+      quote: '潼关既败，于是河东、华阴、冯翊、上洛防御使皆弃郡走，所在守兵皆散。',
+      url: 'https://ancient-china-books.github.io/zizhitongjian/OEBPS/Text/6362.html#p9',
+    },
+    historyNote: '至德元载（756）六月潼关失守、玄宗出奔、叛军入长安、太子即位于灵武皆为史实；某村粮钱损失与陶工销路受阻为本局推演。',
+    title: '潼关失守',
+    text: '潼关失守，玄宗出奔，叛军进入长安；太子在灵武即位。关中的粮价和道路一时都乱了。',
+    effects: [
+      { type: 'flag', key: 'changan-fall-756' },
+      { type: 'resource', key: 'food', delta: -1 },
+      { type: 'resource', key: 'money', delta: -1 },
+    ],
+    localEffects: {
+      关中: [{ type: 'resource', key: 'food', delta: -1 }],
+    },
+    roleEffects: {
+      potter: [{ type: 'resource', key: 'money', delta: -1 }],
+    },
+  },
+  {
+    id: 'changan-recovery-757', year: 757, regions: ['关中'], tags: ['war', 'relief'], severity: 1,
+    basis: 'historical',
+    source: {
+      title: '《资治通鉴》卷二二〇',
+      quote: '战亡之家，给复二载。郡县来载租、庸三分蠲一。',
+      url: 'https://ancient-china-books.github.io/zizhitongjian/OEBPS/Text/6364.html#p39',
+    },
+    historyNote: '至德二载（757）九月唐军收复长安，十二月敕战亡之家给复二载、郡县来年租庸三分蠲一，为史实；到户的减免与一时喘息为本局推演。',
+    title: '收复长安',
+    text: '官军收复长安。敕书说，战亡之家给复二载，郡县来年租庸免三分之一。',
+    effects: [
+      { type: 'flag', key: 'changan-recovery-757' },
+      { type: 'resource', key: 'money', delta: 1 },
+    ],
+  },
 ]
 
 publicEvents.push(
@@ -48,6 +87,31 @@ publicEvents.push(
       { type: 'resource', key: 'food', delta: -1 },
       { type: 'resource', key: 'money', delta: -1 },
     ],
+  },
+  {
+    id: 'tibetan-changan-763', year: 763, regions: ['关中', '河西'], tags: ['war'], severity: 2,
+    basis: 'historical',
+    source: {
+      title: '《资治通鉴》卷二二三',
+      quote: '吐蕃剽掠府库市里，焚闾舍，长安中萧然一空。',
+      url: 'https://ancient-china-books.github.io/zizhitongjian/OEBPS/Text/6367.html#p12',
+    },
+    historyNote: '广德元年（763）十月吐蕃入长安、代宗幸陕州、郭子仪复京师为史实；关中与河西的短期粮钱损耗、闭户避兵等后果为本局推演。',
+    title: '吐蕃入长安',
+    text: '吐蕃渡过便桥，代宗幸陕州，长安被剽掠一空；郭子仪收兵，京师随后又复。',
+    effects: [
+      { type: 'flag', key: 'tibetan-763' },
+      { type: 'resource', key: 'food', delta: -1 },
+      { type: 'resource', key: 'money', delta: -1 },
+      { type: 'health', delta: -1 },
+    ],
+    localEffects: {
+      关中: [{ type: 'resource', key: 'money', delta: -1 }],
+      河西: [{ type: 'resource', key: 'food', delta: -1 }],
+    },
+    roleEffects: {
+      potter: [{ type: 'resource', key: 'money', delta: -1 }],
+    },
   },
 )
 

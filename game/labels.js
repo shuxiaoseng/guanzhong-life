@@ -17,7 +17,7 @@ export const personRoleLabels = {
   classmate: '同窗', bookseller: '书铺', father: '父亲', mother: '母亲', spouse: '配偶',
   child: '孩子', merchant: '客商', apprentice: '学徒', aunt: '姨母', landlord: '田主',
   broker: '牙人', guard: '狱吏', official: '官员', bandit: '绿林', cellmate: '同监',
-  kin: '亲戚',
+  kin: '亲戚', soldier: '军士', comrade: '同伍', officer: '队正',
 }
 
 export const studyLabels = {

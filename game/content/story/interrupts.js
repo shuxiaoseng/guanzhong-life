@@ -18,7 +18,7 @@ const storyFocus = state => {
 // 历史事件不是背景数值，而是插进故事线的一幕。
 // 每一幕解决后用 resume 回到原线；也可以 next 到一条短支线。
 const contact = {
-  story: true, interrupt: true, line: null, roles: ['farmer'],
+  story: true, interrupt: true, line: null, roles: ['farmer', 'potter'],
   priority: 100, weight: 0, maxPerLife: 1,
 }
 
@@ -37,28 +37,66 @@ export const interruptStory = [
     },
     historyNote: '天宝十四载十一月京师募兵、市井子弟旬日而集为史实；同书/《安禄山事迹》又记百姓“百年老公未尝见范阳兵马向南者”的忧惧。某户在县门听到消息、是否应募及归期为推演，人物对白为虚构。',
     title: '县门外的募兵榜',
-    text: '县门外新贴了募兵榜。差役说京师已经募了十一万人，号天武军，市井子弟旬日就集齐了。茶摊上的老人摇头，说他活了这么大，没见过范阳的兵马往南走。粮价当天就涨了，路上有推车的、有送子的。你站在榜下，手里还攥着家里等钱用的口袋。',
+    text: {
+      farmer: '县门外新贴了募兵榜。差役说京师已经募了十一万人，号天武军，市井子弟旬日就集齐了。茶摊上的老人摇头，说他活了这么大，没见过范阳的兵马往南走。粮价当天就涨了，路上有推车的、有送子的。你站在榜下，手里还攥着家里等钱用的口袋。',
+      potter: '县门外新贴了募兵榜。你刚送完一窑碗盏，车上的绳还没解，就听见差役说京师已经募了十一万人，号天武军。茶摊上的老人摇头，说没见过范阳的兵马往南走。窑上的柴价和粮价一起涨，主顾都在观望。你站在榜下，想着窑里那批还没出火的坯。',
+    },
     options: [
       { id: 'heard', title: '只看了一眼，先回家', days: 1, resume: true, outcome: '你把榜上的字记了个大概，回家把粮价的事说了。', effects: [flag('war-heard'), resource('food', -1)] },
       { id: 'stay', title: '留在村里，把粮藏好', days: 3, resume: true, outcome: '你和邻人把粮袋挪进地窖，又轮流在村口守夜。县里的消息一天比一天乱。', effects: [flag('war-stayed'), flag('war-labor-short'), health(-1), ties(1)] },
       { id: 'enlist', title: '应募去，拿命换一份钱粮', requires: { ageMin: 15 }, days: 2, next: 'story-war-service', outcome: '你在榜下按了手印，领了一份钱粮。回家交代时，母亲没有抬头。', effects: [flag('war-enlisted'), resource('money', 2), resource('food', 1)] },
       { id: 'flee', title: '带家人往西走，先躲过兵灾', days: 5, resume: true, outcome: '你们锁了门，往西走了几天。再回来时，村里的粮价已经换了一轮。', effects: [flag('war-fled'), resource('food', -1), resource('money', -1), ties(1)] },
+      { id: 'kiln-bank', title: '压住窑火，把器坯藏进土窖', requires: { roles: ['potter'] }, days: 3, resume: true, outcome: '你把窑口封小，火压到只剩余温，又把未烧的坯搬进土窖。这一季的订单多半等不到了。', effects: [flag('war-kiln-banked'), resource('money', -1), health(-1)] },
     ],
   },
   {
-    id: 'story-war-service', story: true, line: null, roles: ['farmer'],
+    id: 'story-war-service', story: true, line: null, roles: ['farmer', 'potter'],
     requires: { ageMin: 15 }, basis: 'inference',
     source: {
       title: '《资治通鉴》卷二一七',
       quote: '皆市井子弟也。',
       url: 'https://ancient-china-books.github.io/zizhitongjian/OEBPS/Text/6361.html#p41',
     },
-    historyNote: '募兵多为市井子弟、未经战阵为史实；一个农家子在营中一冬的遭遇、是否逃归为游戏推演，对白为虚构。',
+    historyNote: '募兵多为市井子弟、未经战阵为史实；一个农家子或窑户子在营中一冬的遭遇、是否逃归为游戏推演，对白为虚构。',
     title: '营里的一冬',
-    text: '营里的饭是稀的，兵器是旧的。同伍的人有市井子弟，也有被征来的农家子。第一场仗还没打，已经有人夜里逃走。你摸了摸贴身藏着的家里地址，想起县门外那张榜。',
+    text: '营里的饭是稀的，兵器是旧的。同伍的人有市井子弟，也有被征来的农家子和窑户子。第一场仗还没打，已经有人夜里逃走。你摸了摸贴身藏着的家里地址，想起县门外那张榜。',
     options: [
       { id: 'endure', title: '熬到开春，领了遣散的钱回家', days: 2 * 360, resume: true, outcome: '你熬过一冬，领了不多的钱，沿原路回家。村里有人没回来。', effects: [flag('war-served'), health(-3), resource('money', 2), stat('force', 1)] },
       { id: 'desert', title: '趁夜逃回去，不再吃这口粮', days: 2 * 360, resume: true, outcome: '你趁夜离营，绕小路回村。没人追来，但这个名字从此不能随便提。', effects: [flag('war-deserted'), health(-1), resource('food', -1), stat('ties', -1)] },
+      { id: 'recapture', title: '留在行营，随军收复京师', requires: { ageMin: 16 }, days: 2 * 360, next: 'story-war-recapture', outcome: '你没有走。开春后队伍没有散，操演一天紧过一天。同伍的人开始议论，什么时候打回长安去。', effects: [flag('war-served'), flag('war-stayed-camp'), health(-2), stat('force', 1)] },
+    ],
+  },
+  {
+    id: 'story-war-recapture', story: true, line: null, roles: ['farmer', 'potter'],
+    requires: { ageMin: 16 }, basis: 'inference',
+    source: {
+      title: '《资治通鉴》卷二二〇',
+      quote: '癸卯，大军入西京。',
+      url: 'https://ancient-china-books.github.io/zizhitongjian/OEBPS/Text/6364.html#p5',
+    },
+    historyNote: '至德二载（757）九月癸卯官军入西京、百姓老幼夹道为史实；某军士在城下是登城、押粮还是约束同伍，为游戏推演，具体对白为虚构。',
+    title: '收复长安城外',
+    text: '队伍开到长安城外。城墙上还挂着叛军的旗，城下散着逃难时丢下的车和箱子。队正说，先登城的有赏，押粮入城的也不能乱。你握着兵器，听见前面有人喊了一声。',
+    options: [
+      { id: 'vanguard', title: '抢先登城，把名字留在军牒上', days: 10, next: 'story-war-aftermath', outcome: '你跟着先登的一队攀上城头，肩上挨了一下，脚却没有退。战后队正把你的名字记了下来。', effects: [flag('war-merit'), health(-12), stat('force', 2), effect('reputation', { delta: 4 })] },
+      { id: 'convoy', title: '押粮入城，先让城里人吃上一口', days: 12, next: 'story-war-aftermath', outcome: '你押着一队粮车进城，沿街有人伸手，也有人只是看着。粮袋没有少，你的名字也没有少。', effects: [flag('war-supplied'), resource('food', 1), ties(1)] },
+      { id: 'restrain', title: '入城先约束同伍，不许扰民', days: 10, next: 'story-war-aftermath', outcome: '你拉住两个要闯民宅的同伍，把刀横在门前。城里人隔着门缝看你们，没有出声。', effects: [flag('war-spared-civilians'), ties(2), effect('reputation', { delta: 3 })] },
+    ],
+  },
+  {
+    id: 'story-war-aftermath', story: true, line: null, roles: ['farmer', 'potter'],
+    requires: { ageMin: 16 }, basis: 'inference',
+    source: {
+      title: '《资治通鉴》卷二二〇',
+      quote: '战亡之家，给复二载。郡县来载租、庸三分蠲一。',
+      url: 'https://ancient-china-books.github.io/zizhitongjian/OEBPS/Text/6364.html#p39',
+    },
+    historyNote: '至德二载十二月战亡之家给复二载、郡县来年租庸三分蠲一为史实；某军士凭功放还或留镇长戍，为游戏推演，人物对白为虚构。',
+    title: '收复之后',
+    text: '长安收复了，营里开始点名。有人领了赏钱要回乡，有人被留下来守新复的军镇。队正把名册摊在案上，问你往后怎么打算。你想起家里的田或窑，也想起这一路没回来的同伍。',
+    options: [
+      { id: 'return', title: '凭功放还回乡，重拾旧业', days: 15, resume: true, outcome: '你把军中的赏钱缝进衣里，沿原路回去。村口的路没有变，田界和窑棚却都要重新认一遍。', effects: [flag('war-returned'), resource('money', 2), resource('food', 1), ties(1)] },
+      { id: 'stay-camp', title: '留在军镇长戍，不再回旧业', days: 15, next: null, outcome: '你把旧农具或窑具托人带回，自己在军镇名册上按了手印。从此吃的是行营的粮，守的是新复的城。', effects: [flag('soldier-transferred'), effect('role', { id: 'soldier', tags: ['military', 'service'] }), resource('money', 1), effect('reputation', { delta: 2 })] },
     ],
   },
   {
@@ -75,11 +113,15 @@ export const interruptStory = [
     },
     historyNote: '建中元年（780）行两税、约丁产定等第、夏秋两限为史实；某户被评第几等、里正上门先后、隐瞒与请缓的后果为推演，人物对白为虚构。',
     title: '簿子上的户等',
-    text: '里正带着新簿子进村，说从今年起按现居和家产定户等，夏、秋两回纳。他问了丁口、田亩和牲口，又看了看檐下的农具。旧簿子还摊在桌上，墨迹没有干。这一页写高写低，往后几年都照着算。',
+    text: {
+      farmer: '里正带着新簿子进村，说从今年起按现居和家产定户等，夏、秋两回纳。他问了丁口、田亩和牲口，又看了看檐下的农具。旧簿子还摊在桌上，墨迹没有干。这一页写高写低，往后几年都照着算。',
+      potter: '里正带着新簿子进窑棚，说从今年起按现居和家产定户等，夏、秋两回纳。他问了丁口、窑口和存器，又看了看棚下码着的瓮。旧簿子还摊在桌上，墨迹没有干。这一页写高写低，往后几年都照着算。',
+    },
     options: [
       { id: 'register', title: '照实报丁口和田亩', days: 2, resume: true, outcome: '里正一行行念，你点头，他落笔。你家的户等从此定在县里的册子上。', effects: [flag('two-tax-registered'), resource('money', -1), ties(1)] },
       { id: 'hide', title: '把新垦的坡地瞒下', days: 2, resume: true, outcome: '你只报了旧田。里正没有多问，秋后那片坡地的收成留在了自家瓮里。', effects: [flag('two-tax-hidden-field'), resource('food', 1), stat('ties', -1)] },
       { id: 'plead', title: '请里正把户等写低些', days: 2, resume: true, outcome: '里正没有立刻答应，只说先照旧等第报上去，秋后再看。', effects: [flag('two-tax-plea'), obligation({ id: 'two-tax-favor', kind: 'favor', creditor: 'lizheng', amount: 1, note: '请里正缓报户等', dueDay: 180 })] },
+      { id: 'kiln-assess', title: '把窑口和存器折成旧产报上去', requires: { roles: ['potter'] }, days: 2, resume: true, outcome: '你报窑口旧、存器少，里正绕着窑棚看了一圈，最后照你说的写了。', effects: [flag('two-tax-kiln-assessed'), resource('money', -1), ties(1)] },
     ],
   },
   {
@@ -96,11 +138,15 @@ export const interruptStory = [
     },
     historyNote: '建中四年（783）十月泾原兵过浐水，因犒师薄而倒戈，德宗出奔奉天，见《通鉴》卷二二八；某村听到消息、卖粮遇盘查、投亲半月为推演。',
     title: '从县城带回来的消息',
-    text: '去县城卖柴的人带回消息：泾原的兵在长安闹起来，天子出了城，往奉天去了。村里有人套车往外走，也有人往地窖里搬粮。里正只说各家看好门户，别往大道上去。你听见远处有车轴响，没敢出门。',
+    text: {
+      farmer: '去县城卖柴的人带回消息：泾原的兵在长安闹起来，天子出了城，往奉天去了。村里有人套车往外走，也有人往地窖里搬粮。里正只说各家看好门户，别往大道上去。你听见远处有车轴响，没敢出门。',
+      potter: '去县城送器的人带回消息：泾原的兵在长安闹起来，天子出了城，往奉天去了。窑棚里还有一窑没出火的器，主顾的定钱已经收了。里正只说各家看好门户，别往大道上去。你听见远处有车轴响，先去看窑门。',
+    },
     options: [
       { id: 'stay', title: '留村，把粮挪进地窖', days: 2, resume: true, outcome: '你把粮袋挪到地窖最里头，又用柴草盖住窖口。夜里几个后生轮流守路口。', effects: [flag('jingyuan-stayed'), stat('ties', 1), health(-1)] },
       { id: 'grain', title: '装一车粮，趁乱进城换钱', requires: { minResource: { food: 2 } }, days: 3, resume: true, outcome: '城门口盘查得紧，你把粮卸给一个老主顾，价钱比平日高。回村时绕开了有兵的道。', effects: [resource('food', -2), resource('money', 3), health(-2), flag('jingyuan-grain-run')] },
       { id: 'kin', title: '带孩子去邻县亲戚家挤几日', days: 12, resume: true, outcome: '亲戚家的灶房也挤，你们铺了草席。回来时田里的活已经落下十几天。', effects: [resource('food', -1), stat('ties', 1), flag('jingyuan-sheltered-kin'), health(-1)] },
+      { id: 'kiln-hide', title: '先把器坯和存器藏进土窖', requires: { roles: ['potter'] }, days: 2, resume: true, outcome: '你和家人把成器裹上草，坯子码进土窖，窑门用土封了。能不能保住这一窑，只能等乱兵过去再说。', effects: [flag('jingyuan-kiln-hidden'), resource('money', -1), health(-1)] },
     ],
   },
   {
@@ -117,11 +163,15 @@ export const interruptStory = [
     },
     historyNote: '兴元元年（784）蝗遍远近、草木无遗、大饥为史实；某户扑蝗、抢收、借粮的具体后果为推演，对白为虚构。',
     title: '蝗虫过田',
-    text: '蝗虫来得像一阵灰雨。先是田埂上的草，再是粟叶，最后连仓边的簸箕都落满了。邻人敲着铜盆赶，赶不走；老人说，蝗虫不吃稻，可这里没有稻。你站在田里，脚下是嚼碎的叶子和空壳。',
+    text: {
+      farmer: '蝗虫来得像一阵灰雨。先是田埂上的草，再是粟叶，最后连仓边的簸箕都落满了。邻人敲着铜盆赶，赶不走；老人说，蝗虫不吃稻，可这里没有稻。你站在田里，脚下是嚼碎的叶子和空壳。',
+      potter: '蝗虫来得像一阵灰雨。窑棚外的草先被啃光，柴堆上也落了一层。粮价一天一涨，来买瓮的人却多了，都说得买个大器存粮。可柴也贵了，烧一窑的本钱比上月高出一截。你站在窑口，手里还攥着没烧的坯。',
+    },
     options: [
       { id: 'fight', title: '带家人下田扑蝗，能救一垄是一垄', days: 3, resume: true, outcome: '你们在田里扑了几天，救下靠水的一小片。剩下的田只剩秆。', effects: [health(-2), resource('food', 1), flag('locust-fought'), stat('ties', 1)] },
       { id: 'borrow', title: '先向邻家借粮，把这个冬天熬过去', days: 2, resume: true, outcome: '邻家借给你一袋粮。你把数目记在门后，知道明年要先还这一笔。', effects: [resource('food', 2), obligation({ id: 'locust-grain-loan', kind: 'grain-loan', creditor: 'neighbor', amount: 2, note: '蝗年借粮', dueDay: 120 }), flag('locust-borrowed')] },
       { id: 'leave', title: '锁门去别处找活，等蝗过去', days: 10, resume: true, outcome: '你把田托给兄弟，去县里做短工。回来时田里只剩蝗虫咬过的秆。', effects: [resource('food', -1), flag('locust-left-field'), stat('ties', 1)] },
+      { id: 'kiln-stop', title: '柴贵，先停火，把没烧的坯盖住', requires: { roles: ['potter'] }, days: 3, resume: true, outcome: '你把窑火撤了，用湿席把坯盖严。存粮的瓮价还会再涨，可这一窑的本钱实在烧不起。', effects: [flag('locust-kiln-stopped'), resource('money', -1), stat('ties', 1)] },
     ],
   },
   {
@@ -138,11 +188,15 @@ export const interruptStory = [
     },
     historyNote: '贞元六年（790）春关辅大旱、无麦苗为史实；争水次序据《唐六典》卷七“凡用水自下始”、卷二三渠长斗门“均其灌溉”。某户守渠、挖井、离乡的后果为推演。',
     title: '渠里只剩一线水',
-    text: '贞元六年春，关辅没下过一场透雨，麦苗没长起来。上游渠口有人日夜守着，轮到下游只剩一线水。井边也排着队，有人说再旱下去，井底也要见泥。田里的裂缝能塞进一根手指。',
+    text: {
+      farmer: '贞元六年春，关辅没下过一场透雨，麦苗没长起来。上游渠口有人日夜守着，轮到下游只剩一线水。井边也排着队，有人说再旱下去，井底也要见泥。田里的裂缝能塞进一根手指。',
+      potter: '贞元六年春，关辅没下过一场透雨，井边的队伍从清早排到天黑。和泥要水，窑工喝水也要水，窑棚里的存水只够再撑两日。上游渠口有人日夜守着，下游连一线水都难轮到。你看着干裂的泥堆，知道这一窑不能照原样烧了。',
+    },
     options: [
       { id: 'water', title: '守住上游渠口，先浇自家田', days: 2, resume: true, outcome: '你把水引进自家垄里，守到天亮。下游的人来问，你没有让。苗活了，两家的来往也断了。', effects: [health(-2), stat('ties', -2), flag('drought-took-water'), flag('water-right-claimed')] },
       { id: 'well', title: '在院里往下挖一口井', requires: { minResource: { money: 1 } }, days: 6, resume: true, outcome: '挖到一人多深才见水，井台用碎砖砌好。邻家也来打水，你立在井边说，先紧着各家的苗。', effects: [resource('money', -1), health(-3), flag('dug-well'), flag('well-water-right')] },
       { id: 'leave', title: '锁门离乡，去有水的地方找活', days: 20, resume: true, outcome: '你把农具寄在邻家，锁了门。走到半路回头，村里的树只剩一个影子。', effects: [resource('food', -1), health(-1), stat('ties', 1), flag('drought-left-village')] },
+      { id: 'kiln-cut', title: '井水先紧着人喝，这一窑减半', requires: { roles: ['potter'] }, days: 4, resume: true, outcome: '你把和泥的水减了一半，坯少做了一批，窑工的水却没有断。出窑的器不如往年齐整。', effects: [flag('drought-kiln-cut'), resource('money', -1), health(-1)] },
     ],
   },
   {
@@ -159,11 +213,91 @@ export const interruptStory = [
     },
     historyNote: '贞元八年（792）秋江淮至河朔大水、溺死二万余人，见《新唐书》卷三六·五行三；《通鉴》卷二三四记陆贽请遣使赈抚；《唐会要》卷七七记宣抚使赈给。领赈、修屋、投亲到户细节为推演。',
     title: '水退之后领不领赈',
-    text: '大水退下去，屋基还泡在泥里，田里的苗已经烂了。县里贴出告示，说宣抚使下来赈给，要先报户名。也有人说，高处的亲戚家还能挤一挤，只是这一走，田就没人看了。邻家在墙上划了一道水痕，比去年高出半尺。',
+    text: {
+      farmer: '大水退下去，屋基还泡在泥里，田里的苗已经烂了。县里贴出告示，说宣抚使下来赈给，要先报户名。也有人说，高处的亲戚家还能挤一挤，只是这一走，田就没人看了。邻家在墙上划了一道水痕，比去年高出半尺。',
+      potter: '大水退下去，窑棚的土墙塌了一角，码在棚下的坯泡成了泥。县里贴出告示，说宣抚使下来赈给，要先报户名。也有人说，高处的亲戚家还能挤一挤，只是这一走，窑就没人看了。邻家在窑棚柱上划了一道水痕，比去年高出半尺。',
+    },
     options: [
       { id: 'relief', title: '报上户名，排队领赈', requires: { registrationStatus: 'registered' }, days: 2, resume: true, outcome: '你在县衙前排了半日，按户领到一斗多粟。宣抚使的人还在簿上记了你家损田的亩数。', effects: [resource('food', 2), flag('relief-registered'), stat('ties', 1)] },
       { id: 'repair', title: '先借钱把塌的一角屋垒起来', requires: { minResource: { money: 1 } }, days: 4, resume: true, outcome: '你和邻人换工，把冲塌的一角墙重新垒起。屋顶补好那晚又下雨，屋里没有再进水。', effects: [resource('money', -1), health(-2), stat('ties', 1), flag('house-repaired'), obligation({ id: 'flood-repair-loan', kind: 'money-loan', creditor: 'neighbor', amount: 1, note: '修屋借邻家钱', dueDay: 180 })] },
       { id: 'kin', title: '带孩子去高处亲戚家挤一挤', days: 15, resume: true, outcome: '亲戚家的灶房也挤，你们搭了铺。水退后回来，田里的淤泥盖过脚面，界石也找不着了。', effects: [resource('food', -1), stat('ties', 1), flag('flood-sheltered-kin'), flag('field-boundary-lost')] },
+      { id: 'kiln-rescue', title: '先抢出没泡透的坯，再把湿泥重练', requires: { roles: ['potter'] }, days: 4, resume: true, outcome: '你从泥里抢出几排还没散架的坯，湿泥摊在棚下重练。塌掉的土墙要等天晴，这一季的窑期已经误了。', effects: [flag('flood-kiln-rescued'), resource('money', -1), health(-2), stat('craft', 1)] },
+    ],
+  },
+  {
+    ...contact,
+    id: 'story-fall-756',
+    places: ['关中'],
+    requires: { year: 756, ageMin: 10, notFlag: 'war-enlisted' },
+    chancePerLife: 0.5,
+    basis: 'historical',
+    source: {
+      title: '《资治通鉴》卷二一八',
+      quote: '潼关既败，于是河东、华阴、冯翊、上洛防御使皆弃郡走，所在守兵皆散。',
+      url: 'https://ancient-china-books.github.io/zizhitongjian/OEBPS/Text/6362.html#p9',
+    },
+    historyNote: '至德元载（756）六月潼关失守、败兵散入关中为史实；某村是守窖还是避山、窑户是否被封窑或征发砖瓦，为游戏推演，人物对白为虚构。',
+    title: '溃兵到了县界',
+    text: {
+      farmer: '从潼关方向退下来的兵散在县界上，有人丢盔，有人还背着旗。村里传话说长安已经丢了，天子往西去了。里正让各家把粮藏好，不要往大道上走。你看着场院上还没收完的粟，听见远处有马蹄声。',
+      potter: '从潼关方向退下来的兵散在县界上，有人丢盔，有人还背着旗。县里传话说长安已经丢了，天子往西去了。窑棚的柴被人抱走几捆，主顾也不来了。里正让各家看好门户，你看着还没出火的窑，听见远处有马蹄声。',
+    },
+    options: [
+      { id: 'cellar', title: '把粮和值钱的东西藏进地窖', days: 2, resume: true, outcome: '你和家人把粮袋、钱串和几件好器挪进地窖，上面压了柴草。夜里有人敲门，你们没有应。', effects: [flag('story-fall-756'), flag('fall-hid-756'), resource('food', -1), stat('ties', 1)] },
+      { id: 'hills', title: '带上家人往山里避几日', days: 8, resume: true, outcome: '你们只带了口粮和一件旧衣，往山里走了两天。回来时院门开着，粮少了一袋，人都在。', effects: [flag('story-fall-756'), flag('fall-fled-756'), resource('food', -1), health(-1), stat('ties', 1)] },
+      { id: 'kiln-seal', title: '封窑藏器，把火种留在灶里', requires: { roles: ['potter'] }, days: 3, resume: true, outcome: '你把窑门用土封了，成器埋进窑棚后的土坑，灶里留了一点火种。窑一时烧不成，器却还在。', effects: [flag('story-fall-756'), flag('fall-kiln-sealed-756'), resource('money', -1), health(-1)] },
+      { id: 'tile-corvee', title: '应下砖瓦差事，换一份口粮', requires: { roles: ['potter'], ageMin: 15 }, days: 5, resume: true, outcome: '县里要修寨墙，收砖瓦也收人。你把存着的砖瓦交了一部分，换回一袋口粮和一句“往后再说”的欠话。', effects: [flag('story-fall-756'), flag('fall-corvee-756'), resource('food', 1), resource('money', 1), health(-2)] },
+    ],
+  },
+  {
+    ...contact,
+    id: 'story-recovery-757',
+    places: ['关中'],
+    requires: {
+      year: 757, ageMin: 10,
+      any: [{ flag: 'war-fled' }, { flag: 'fall-fled-756' }, { flag: 'war-served' }],
+    },
+    basis: 'historical',
+    source: {
+      title: '《资治通鉴》卷二二〇',
+      quote: '战亡之家，给复二载。郡县来载租、庸三分蠲一。',
+      url: 'https://ancient-china-books.github.io/zizhitongjian/OEBPS/Text/6364.html#p39',
+    },
+    historyNote: '至德二载（757）收复长安、十二月给复战亡之家并蠲减来年租庸为史实；某户返乡认田界、窑户重开冷窑的经过为游戏推演，人物对白为虚构。',
+    title: '回村认界，重开冷窑',
+    text: {
+      farmer: '官军收复长安的消息传到县里，逃出去的人陆续回来了。田界石被人挪过，地头的树也少了一棵。县门贴出减免租庸的告示，说战亡之家给复二载。你站在自家地头，先蹲下去摸了摸土。',
+      potter: '官军收复长安的消息传到县里，逃出去的人陆续回来了。窑棚塌了半边，窑门还封着，土缝里长出草。县门贴出减免租庸的告示，说战亡之家给复二载。你站在冷窑前，先伸手试了试窑壁的温度。',
+    },
+    options: [
+      { id: 'claim-field', title: '先把田界重新认一遍', requires: { roles: ['farmer'] }, days: 4, resume: true, outcome: '你请邻家和里正到场，把界石重新埋好。两家的地界各让出半步，往后少一桩争执。', effects: [flag('story-recovery-757'), flag('recovery-field-claimed'), resource('food', 1), stat('ties', 1)] },
+      { id: 'reopen-kiln', title: '重开冷窑，先烧一窑粗器', requires: { roles: ['potter'] }, days: 8, resume: true, outcome: '你把窑门拆开，清了窑灰，先用剩柴烧一窑粗碗。火起来时，棚外站着几个看热闹的邻人。', effects: [flag('story-recovery-757'), flag('recovery-kiln-reopened'), resource('money', -1), health(-1), stat('craft', 1)] },
+      { id: 'tax-relief', title: '去县里问清减免租庸的告示', requires: { registrationStatus: 'registered' }, days: 2, resume: true, outcome: '你在县衙前挤了半日，抄回一张减免的条目。里正说，先按旧簿记着，秋后再说。', effects: [flag('story-recovery-757'), flag('recovery-tax-relief'), resource('money', 1), ties(1)] },
+      { id: 'mutual-help', title: '先帮邻家把塌的屋角垒起来', days: 5, resume: true, outcome: '你与邻家换工，把两家的破墙都补了一遍。自家的活落下几天，门口却多了几双肯搭手的手。', effects: [flag('story-recovery-757'), flag('recovery-mutual-help'), health(-1), stat('ties', 2)] },
+    ],
+  },
+  {
+    ...contact,
+    id: 'story-tibetan-763',
+    places: ['关中'],
+    requires: { year: 763, ageMin: 10 },
+    chancePerLife: 0.4,
+    basis: 'historical',
+    source: {
+      title: '《资治通鉴》卷二二三',
+      quote: '吐蕃剽掠府库市里，焚闾舍，长安中萧然一空。',
+      url: 'https://ancient-china-books.github.io/zizhitongjian/OEBPS/Text/6367.html#p12',
+    },
+    historyNote: '广德元年（763）十月吐蕃入长安、代宗幸陕州、郭子仪复京师为史实；京畿民户闭户、留客或护货西避为游戏推演，人物对白为虚构。',
+    title: '西边的马队',
+    text: {
+      farmer: '西边来的马队过了渭水，县里一夜之间全是关门的声音。有人说天子去了陕州，也有人说郭令公正在收兵。邻家来问能不能在你家柴房挤两日，他家的男人还没回来。你看着场院上的粮车，不知该先推哪一样。',
+      potter: '西边来的马队过了渭水，县里一夜之间全是关门的声音。有人说天子去了陕州，也有人说郭令公正在收兵。窑棚里还有一批成器，主顾的欠钱也没有收。邻家来问能不能在你家柴房挤两日，你看着窑门，先摸了摸门闩。',
+    },
+    options: [
+      { id: 'close-gate', title: '闭户守望，等马队过去', days: 3, resume: true, outcome: '你把门闩顶死，和家人轮流守夜。外面有马蹄和喊声，天亮前渐渐远了。', effects: [flag('story-tibetan-763'), flag('tibetan-kept-home'), resource('food', -1), health(-1)] },
+      { id: 'shelter', title: '收留避兵的熟人，挤一挤灶房', days: 4, resume: true, outcome: '灶房里铺了草席，几家分着吃一锅粥。马队走后，他们临走时把柴垛重新码好。', effects: [flag('story-tibetan-763'), flag('tibetan-sheltered'), resource('food', -2), stat('ties', 2)] },
+      { id: 'guard-goods', title: '护着成器和粮车往西避一避', requires: { roles: ['potter'] }, days: 7, resume: true, outcome: '你把成器装车，连夜往西走了两天。东西保住了，窑棚却没人看，回来时门板少了一扇。', effects: [flag('story-tibetan-763'), flag('tibetan-potter-fled'), resource('money', -1), resource('food', -1), health(-1)] },
     ],
   },
 ]
@@ -171,7 +305,7 @@ export const interruptStory = [
 // 故事线中的家庭插曲：让出生开局的农户不必等故事结束后才成家。
 export const familyStory = [
   {
-    story: true, interrupt: true, line: null, roles: ['farmer'],
+    story: true, interrupt: true, line: null,
     id: 'story-family-marriage', roles: ['farmer', 'potter'],
     requires: { ageMin: 20, ageMax: 35, notFlag: 'married' },
     priority: 100, weight: 0, maxPerLife: 1,
@@ -185,7 +319,7 @@ export const familyStory = [
     ],
   },
   {
-    story: true, interrupt: true, line: null, roles: ['farmer'],
+    story: true, interrupt: true, line: null,
     id: 'story-family-child', roles: ['farmer', 'potter'],
     requires: { ageMin: 20, ageMax: 40, flag: 'married', notFlag: 'child' },
     priority: 100, weight: 0, maxPerLife: 1,

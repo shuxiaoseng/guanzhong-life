@@ -26,14 +26,20 @@ function legacyFor(state) {
   if (flags['wrongful-exonerated']) {
     return '旧卷重翻，那桩冤情终于昭雪；案底虽曾压在你身上，乡里到底重新认了你。'
   }
-  if ((flags['wrongful-cleared'] || flags['wrongful-cleared-partial']) && !records.length) {
-    return '那场官物官司没有留下案底，县门外的日头，你后来常想起。'
-  }
   if (records.includes('wrongful-conviction')) {
     if (flags['amnestied'] || flags['explained-record'] || flags['neighbor-solidarity'] || flags['repaid-kindness']) {
       return '虽有旧痕，乡里仍有人肯替你说话；你靠着熟人、旧活和一点好名声，在村中重新安下身来。'
     }
     return '案底跟着你，后来的人只记得你走过的弯路。'
+  }
+
+  if (role === 'soldier') {
+    if (flags['soldier-retired'] && flags['soldier-letter-delivered']) return '解甲那年你把旧甲交回军库，行囊里只剩几封替同伍送过的家书；回乡后，阴雨天仍会想起城头。'
+    if (flags['soldier-retired']) return '解甲归乡时，军镇名册上留着你的名字；田里的活重新拾起来，旧伤在阴天提醒你曾经打过仗。'
+    if (flags['soldier-stayed-camp']) return '你没有解甲，老在营里教新卒认旗号、守夜；后来的人记得行营里那个说话很慢的老军士。'
+    if (flags['war-merit']) return '收复长安那一次的功记在军牒上，后来的人提起你，先说的是城头那一日。'
+    if (flags['war-spared-civilians']) return '入城那日你拦过同伍的刀，军镇里后来还有人记得这件事。'
+    return '留下一副旧甲、几封同伍的家书和一段行营里的日子。'
   }
 
   if (role === 'official') {
@@ -68,9 +74,15 @@ function legacyFor(state) {
   }
 
   if (role === 'potter') {
-    if (flags['potter-story-handed']) return '窑火、泥性和旧客商都交给了学徒，窑没有熄。'
     if (flags['potter-story-sold']) return '窑卖了，屋里只留下几件旧器；买主量窑那天的日头，你后来常想起。'
+    if (flags['potter-story-handed']) return '窑火、泥性和旧客商都交给了学徒，窑没有熄。'
     if (flags['potter-story-kept']) return '最后一窑的器物没有卖，留在屋里；火光照过的裂纹，后来还在。'
+    if (flags['recovery-kiln-reopened']) return '乱后重开的冷窑又烧了几年，窑壁上还留着那一次补过的裂。'
+    if (flags['war-merit'] && flags['war-returned']) return '收复京师那年你随军登城，后来带着赏钱回到窑上；旧伤在阴天疼，窑火却没有再断。'
+    if (flags['tibetan-potter-fled']) return '吐蕃入京那年你护着成器往西避过一回，回来时窑棚少了一扇门，火却又点上了。'
+    if ((flags['wrongful-cleared'] || flags['wrongful-cleared-partial']) && !records.length) {
+      return '那场官物官司没有留下案底，县门外的日头，你后来常想起。'
+    }
     if (flags['potter-kiln-fixed']) return '中年修过的那口窑撑到了晚年，火路和窑壁都还有你补过的痕迹。'
     if (flags['potter-master']) return '把火候、泥性和器样传给了学徒。'
     if (flags['potter-handover']) return '窑有人接着烧，旧客商也认这口窑。'
@@ -80,6 +92,9 @@ function legacyFor(state) {
   }
 
   if (role === 'farmer') {
+    if (flags['recovery-field-claimed']) return '乱后重新埋下的界石还在田头，两家人各让出的半步，后来成了走熟的路。'
+    if (flags['war-merit'] && flags['war-returned']) return '收复京师那年你随军登城，后来带着赏钱回乡；田界重认过，旧伤在阴天还疼。'
+    if (flags['tibetan-sheltered']) return '吐蕃入京那年，柴房里挤过避兵的熟人；后来他们还来帮过工。'
     if (flags['county-friend-legacy']) return '走老了的县城路上，还有一辆肯停下来捎你的车。'
     if (flags['water-friend-legacy']) return '当年分过半夜水的两户人家，如今还轮着提灯走渠。'
     if (flags['cart-child-legacy']) return '孩子接过你的熟路，县里和田边都有一扇为家人开着的门。'
@@ -109,6 +124,9 @@ function legacyFor(state) {
     if (flags['study-story-bookbox-kept']) return '书箱留在屋角，里面的旧书和字纸都还在。'
     if (flags['study-story-books-sold']) return '书卖了，换过几斗粮；箱底还留着几页没写完的字。'
     if (flags['tax-corrected']) return '税簿上争回过一斗，里正后来见你，总要先把数目念一遍。'
+    if ((flags['wrongful-cleared'] || flags['wrongful-cleared-partial']) && !records.length) {
+      return '那场官物官司没有留下案底，县门外的日头，你后来常想起。'
+    }
     if (flags['farmer-master']) return '把辨种、看水、养地的办法传给了后辈。'
     if (flags['farmer-handover']) return '田界、旧账和邻里的往来交给了孩子。'
     if (!state.household.partnerId && !(state.household.children?.length)) return '屋里没有等你的人，田还是那块田，水路也还是那条水路。'
@@ -123,6 +141,11 @@ function originFor(state) {
   const birthPlace = state.character.birthPlace ?? '关中'
   const place = state.world.place ?? birthPlace
   const moved = place !== birthPlace
+  if (state.character.role === 'soldier') {
+    return moved
+      ? `你本是${birthPlace}的子弟，后来随军落脚${place}，以军士立身`
+      : `你生在${birthPlace}，后来入行营为军士`
+  }
   if (state.character.role === 'official') {
     return moved
       ? `你本是${birthPlace}的农家子，后来落脚${place}，入了官`
@@ -145,12 +168,18 @@ function originFor(state) {
 
 function mainLineFor(state) {
   const line = state.story?.line
+  const flags = flagsOf(state)
   const lineText = {
     water: '这一生围着渠水与田亩打转',
     ox: '这一生与耕牛、农具相伴',
     grain: '这一生守着仓门与种粮过活',
     study: '这一生从私塾窗外读进考场',
     potter: '这一生守着窑火与泥性',
+  }
+  if (state.character.role === 'soldier') {
+    return flags['soldier-retired']
+      ? '这一生从行营走到军镇，晚年解甲归乡'
+      : '这一生在行营、戍楼与军镇间度过'
   }
   if (lineText[line]) return lineText[line]
   if (state.character.role === 'official') return '一生在案牍、簿书和考课里'
@@ -163,8 +192,19 @@ function turningFor(state) {
   const flags = flagsOf(state)
   const records = recordsOf(state)
   const office = state.character.office ?? { status: 'none' }
+  const civilian = state.character.role === 'farmer' || state.character.role === 'potter'
   if (records.includes('wrongful-conviction') && flags['wrongful-exonerated']) return '你递状申诉，旧日那桩案子终于重新开审，把压在身上的案底翻了过去。'
-  if (flags['wrongful-cleared'] || flags['wrongful-cleared-partial']) return '一场官物官司，你在县厅里把凭据说清，最后空着手出了县门。'
+  if (state.character.role === 'soldier' && flags['war-merit']) return '收复长安那年你随军登城，凭功留在军镇，从此吃的是行营的粮。'
+  if (state.character.role === 'soldier' && flags['soldier-retired']) return '你在军镇熬到年老，解甲归乡时把旧甲交回军库，沿来路慢慢走回村里。'
+  if (state.character.role === 'soldier' && flags['soldier-stayed-camp']) return '军镇的名册换过几回，你的名字一直没有被划掉。'
+  if (state.character.role === 'soldier') return '应募入营后你没有回乡，转成了军镇名册上的军士。'
+  if (civilian && (flags['wrongful-cleared'] || flags['wrongful-cleared-partial'])) return '一场官物官司，你在县厅里把凭据说清，最后空着手出了县门。'
+  if (civilian && flags['war-merit'] && flags['war-returned']) return '收复长安那年你随军登城，凭功放还，带着军中的赏钱与旧伤回到乡里。'
+  if (civilian && flags['war-spared-civilians'] && flags['war-returned']) return '收复长安后你拦住同伍的刀，放还回乡时，城里有人记得你守在门前的样子。'
+  if (civilian && flags['story-recovery-757']) return '官军收复长安后，你回乡重认田界或重开冷窑，借着减免租庸的告示缓过一口气。'
+  if (civilian && (flags['tibetan-763'] || flags['story-tibetan-763'])) return '吐蕃入长安那年，你闭户守着家人与粮车，等郭令公收兵复了京师。'
+  if (civilian && flags['fall-fled-756']) return '潼关失守那年，你带着家人避进山里；再回来时，长安已经换了旗。'
+  if (civilian && flags['changan-fall-756']) return '潼关失守、长安陷落那年，你把粮和值钱的东西藏进地窖，听马蹄从大道上过去。'
   if (flags['war-served'] || flags['served-war-winter']) return '兵灾那年你应募入营，在营里熬过一冬，回来时田里的活已经换了一季。'
   if (flags['war-fled']) return '兵灾起时你带着家人往西走，再回来，村口的路已经换了样子。'
   if (flags['drought-left-village'] || flags['locust-left-field']) return '荒年你锁了门，去别处找活，回来时田里只剩一季的残秆。'
@@ -272,6 +312,13 @@ export function lifeEnding(state) {
         ['客商', flags['regular-buyer'] ? '有长期主顾' : '靠集市零卖'],
         ['传艺', flags['potter-story-sold'] ? '窑已易主' : flags['potter-story-handed'] || flags['potter-master'] ? '有人接火' : '自己守火'],
       ]
+      : state.character.role === 'soldier'
+        ? [
+          ['操演', `${counts['soldier-drill'] ?? 0} 次`],
+          ['战功', flags['war-merit'] ? '收复京师登城' : flags['war-spared-civilians'] ? '入城约束同伍' : '循例戍守'],
+          ['同伍', flags['soldier-letter-delivered'] ? '送过遗物家书' : flags['soldier-letter-sent'] ? '托驿使送过遗物' : '同伍往来'],
+          ['晚岁', flags['soldier-retired'] ? '解甲归乡' : flags['soldier-stayed-camp'] ? '老于行伍' : '在军镇'],
+        ]
       : state.character.role === 'teacher'
         ? [
           ['教席', flags['teacher-county'] ? '县学' : flags['teacher-village'] ? '村学' : '私塾'],
@@ -318,6 +365,11 @@ export function lifeEnding(state) {
       ...(flags['child-first-row'] ? [['家事', '孩子第一回独自播的那一垄，垄头插着你留下的树枝。']] : []),
       ...(flags['child-schooled'] ? [['家事', '孩子认得字，能替家里读契、写信。']] : []),
       ...(flags['served-war-winter'] ? [['旧事', '曾随车进京应募，在营中度过一冬。']] : []),
+      ...(flags['changan-fall-756'] ? [['旧事', '亲历潼关失守与长安陷落。']] : []),
+      ...(flags['changan-recovery-757'] ? [['旧事', '官军收复长安，朝廷给复战亡之家、蠲减租庸。']] : []),
+      ...(flags['tibetan-763'] ? [['旧事', '吐蕃入长安，代宗幸陕州，郭子仪复京师。']] : []),
+      ...(flags['war-merit'] ? [['旧事', flags['soldier-transferred'] ? '收复京师时登城有功，留在军镇长戍。' : '收复京师时登城有功，后凭功放还。']] : []),
+      ...(flags['soldier-letter-delivered'] ? [['旧事', '替阵亡同伍送过遗物家书。']] : []),
       ...(flags['official-retired'] ? [['旧事', '年老交印，致仕归乡。']] : []),
       ...(flags['wrongful-exonerated'] ? [['旧事', '旧卷重翻，冤情昭雪。']] : []),
       ['未了欠约', openObligations.length ? openObligations.join('、') : '无'],

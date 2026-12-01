@@ -13,6 +13,7 @@ const roleIncome = {
   potter: { food: 0, money: 4 },
   teacher: { food: 1, money: 3 },
   official: { food: 2, money: 3 },
+  soldier: { food: 2, money: 2 },
 }
 
 function yearNote(state, year, age, before, tax, flags) {

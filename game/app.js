@@ -48,7 +48,7 @@ const html = (value) => String(value ?? '').replace(/[&<>"']/g, (symbol) => (
 ))
 
 const optionLetters = ['甲', '乙', '丙', '丁', '戊', '己', '庚', '辛']
-const roleSeals = { farmer: '农', potter: '窑', teacher: '师', official: '官' }
+const roleSeals = { farmer: '农', potter: '窑', teacher: '师', official: '官', soldier: '戍' }
 
 const originPresets = [
   { id: '739', title: '开元二十七年（739）生', detail: '从垂髫长起，至天宝十四载（755）年满十六' },

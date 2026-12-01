@@ -145,10 +145,19 @@ function nextStoryInterruptYear(state, targetYear) {
     if (!event.interrupt || seen.has(event.id) || !eventYear) continue
     if (eventYear <= state.clock.year || eventYear > targetYear) continue
     if (event.places && !event.places.includes(state.world.place)) continue
+    if (event.roles && !event.roles.includes(state.character.role)) continue
     if (event.chancePerLife != null && randomFor(state.seed, event.id) >= event.chancePerLife) continue
     const age = eventYear - state.character.birthYear
     if (event.requires?.ageMin != null && age < event.requires.ageMin) continue
     if (event.requires?.ageMax != null && age > event.requires.ageMax) continue
+    // 用目标年份探一次前置条件：已入伍者不该再被 756 的逃难幕截断时间。
+    const probe = {
+      ...state,
+      clock: { ...state.clock, year: eventYear },
+      world: { ...state.world, year: eventYear },
+      character: { ...state.character, age, stage: stageForAge(age).id },
+    }
+    if (!matches(event.requires, probe)) continue
     if (next == null || eventYear < next) next = eventYear
   }
   return next
