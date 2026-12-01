@@ -48,7 +48,10 @@ game/
       wrongful.js   冤案线厚版五幕
       stigma.js     案底后的日常
       roles/
-        farmer.js
+        farmer.js       农户季节/农事事件
+        farm-household.js 农户水/牛/孩子/役事
+        farm-ordinary.js  农户好事与偶然
+        farm-external.js  农户外部接触
         potter.js
         index.js    roleEvents 注册
       index.js      events 总注册
@@ -100,7 +103,10 @@ game/
   priority: 30,
   cooldownDays: 10,
   maxPerLife: 3,
-  requires: { ... },
+  location: 'market',        // 可选：只在某个地点出现
+  fallback: true,            // 可选：本地候选为空时兜底
+  chancePerLife: 0.4,        // 可选：按 seed 决定这一局是否遇到
+  requires: { ... },           // year/yearMax/month/yearsSinceEvent 等
   title,
   text,        // 字符串，或按角色标签的变体
   options: [{
@@ -111,7 +117,7 @@ game/
 
 条件支持：
 
-`all`、`any`、`not`、`stage`、`roleTags`、`roles`、`place`、`season`、`legalStatus`、`registrationStatus`、`flag`、`notFlag`、`trait`、`notTrait`、`record`、`notRecord`、`custody`、`notCustody`、`hasRecord`、`location`、`studyStage`、`studyTrack`、`minStudyTeacher`、`minStudyBooks`、`minWanted`、`maxWanted`、`minReputation`、`maxReputation`、`ageMin/Max`、`minHealth/maxHealth`、`minResource`、`maxResource`、`minStat`、`maxStat`、`minSkill/maxSkill`、`object`、`relation`、`obligation`、`law`。
+`all`、`any`、`not`、`stage`、`roleTags`、`roles`、`place`、`season`、`legalStatus`、`registrationStatus`、`flag`、`notFlag`、`trait`、`notTrait`、`record`、`notRecord`、`custody`、`notCustody`、`hasRecord`、`location`、`studyStage`、`studyTrack`、`minStudyTeacher`、`minStudyBooks`、`minWanted`、`maxWanted`、`minReputation`、`maxReputation`、`ageMin/Max`、`minHealth/maxHealth`、`year`、`yearMax`、`month`、`yearsSinceEvent`、`chancePerLife`、`minResource`、`maxResource`、`minStat`、`maxStat`、`minSkill/maxSkill`、`object`、`relation`、`obligation`、`law`。
 
 效果支持：
 
@@ -179,10 +185,12 @@ requires: {
 
 ## 当前可玩内容
 
-当前内容量：**2 个起始职业、111 个事件模板**（共通 39、人生岔路 2、读书线 8、冤案线 16〔薄版 12 + 厚版 4〕、案底日常 4、集市试点 4、职业 28、年龄段 10）、**7 个公共事件**；另有塾师、低阶文官两个转职身份。
+当前内容量：**2 个起始职业、130 个事件模板**（共通 39、人生岔路 2、读书线 8、冤案线 16〔薄版 12 + 厚版 4〕、案底日常 4、集市试点 5、农户 32、陶工 14、年龄段 10）、**7 个公共事件**；另有塾师、低阶文官两个转职身份。
 
 - 共通：集日、连雨、邻人借粮、路边粮袋、议亲、添子、夜读、应举/放榜、过所、市券、歇工养身；
-- 农户：少年学农、选种、春播（粟/豆）、锄草追肥、渠水、秋收、入仓、卖粮、借牛、秋税、田租、春荒、冬闲、晚年传田；
+- 农户：少年学农、选种、春播（粟/豆）、锄草追肥、渠水、秋收、仓门留种/借粮、卖粮带货、借牛还工、秋税、田租、春荒、冬闲、孩子、晚年传田；水/牛/粮/家四条线各有回响；
+- 农户外部接触：780 两税登记、783 泾原兵变、784 蝗、790 旱、792 水，按年份/地区/户籍/经历触发，不是每局必遇；
+- 农户日常：牛生犊、仓漏、邻家送菜、孩子退烧、里正多算、犁断等好事与偶然；
 - 陶工：少年学艺、练泥、制坯（碗盏/缸瓮/砖瓦）、装窑烧火、出窑交货、长期客商、修窑/建窑、燃料、学徒、晚年传火；
 - 人生岔路：14 岁后一次选择——去私塾、去县里找门路、留在本行；读书进入私塾事件，去县里可选择送货/看行李/短工；
 - 读书线：窗外听书→借书抄书→入塾→选经→文会→州县试准备→州县试→赴省试→省试→落第/入官；选经会限制可考科目，中途可退学/去铺子，李砚关系影响赴京。
@@ -203,7 +211,7 @@ requires: {
 - 冤案线薄版 12 事件 + 厚版五幕 4 事件已接，但地方/官职差异和山寨内部仍较粗；
 - 读书线已接主干，考试数值与落第后的教书/幕职生活还需要试玩调；
 - 案底目前只影响新增的日常事件，尚未按案底限制婚配、应举或入官；
-- 冤案厚版第一幕从集市日“收摊时留下来看一会儿”进入，绕开即错过；薄版仍可随机出现；
+- 冤案厚版第一幕从独立的“收摊时的动静”选择留下进入，绕开即错过；薄版仍可随机出现；
 - 公共事件已有范阳起兵、两税法、泾原兵变、蝗灾、关辅大旱、江淮河朔水灾与赈抚等示例；
 - 婚配、应举、过所已有示例剧情，但还不是完整制度模拟；
 - “花钱念书”仍只有应举报名和盘缠，没有私塾/买书事件；
@@ -217,6 +225,8 @@ requires: {
 - [人生岔路与案底](docs/人生岔路与案底.md)
 - [冤案线五幕场景表](docs/冤案线五幕场景表.md)
 - [读书线场景表](docs/读书线场景表.md)
+- [农户人生方案](docs/农户人生方案.md)
+- [农户一生场景草案](docs/农户一生场景草案.md)
 - [唐代出身职业与婚配组合](docs/唐代史料与律法/唐代出身职业与婚配组合.md)
 - [唐代户籍制度与出生附籍](docs/唐代史料与律法/唐代户籍制度与出生附籍.md)
 
