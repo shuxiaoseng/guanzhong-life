@@ -78,6 +78,7 @@ export function eligibleEvents(state, content = { library: { events, roleProfile
   }
   const ids = new Set(profile?.dailyEvents ?? [])
   for (const event of library.events ?? events) {
+    if (event.story) continue
     if (event.roles?.length) {
       if (!ids.has(event.id)) continue
     } else if (event.common === false) continue
@@ -103,9 +104,18 @@ export function pickEvent(state, content) {
   if (!candidates.length) return null
   const maxPriority = Math.max(...candidates.map(candidate => candidate.priority))
   const pool = candidates.filter(candidate => candidate.priority === maxPriority)
-  const total = pool.reduce((sum, candidate) => sum + (candidate.event.weight ?? 1), 0)
+  const recent = new Set((state.journal ?? []).slice(-6).map(entry => entry.eventId))
+  const weighted = pool.map(candidate => ({
+    candidate,
+    weight: recent.has(candidate.event.id) ? Math.max(1, (candidate.event.weight ?? 1) * 0.25) : (candidate.event.weight ?? 1),
+  }))
+  const total = weighted.reduce((sum, item) => sum + item.weight, 0)
   let draw = randomFor(state.seed + state.clock.day, `event:${state.clock.day}:${pool.map(candidate => candidate.event.id).join(',')}`) * total
-  return pool.find(candidate => (draw -= (candidate.event.weight ?? 1)) < 0)?.event ?? pool.at(-1)?.event ?? null
+  for (const item of weighted) {
+    draw -= item.weight
+    if (draw < 0) return item.candidate.event
+  }
+  return weighted.at(-1)?.candidate.event ?? null
 }
 
 export function currentEvent(state, content) {
@@ -120,6 +130,15 @@ export function openNextEvent(state, content) {
   if (state.character?.alive === false) return state.pending ? { ...state, pending: null } : state
   if (state.character.health <= 0 || state.character.age >= MAX_AGE) return checkDeath(clone(state))
   if (state.pending) return currentEvent(state, content) ? state : { ...state, pending: null }
+  if (state.story?.scene) {
+    const scene = getEvent(state.story.scene)
+    if (!scene || !eventAllowed(scene, state, null)) return state
+    const next = clone(state)
+    next.pending = { eventId: scene.id, openedDay: next.clock.day, story: true }
+    next.eventState.counts[scene.id] = (next.eventState.counts[scene.id] ?? 0) + 1
+    next.eventState.lastDay[scene.id] = next.clock.day
+    return next
+  }
   const event = pickEvent(state, content)
   if (!event) return state
   const next = clone(state)
@@ -139,11 +158,23 @@ export function choose(state, eventId, optionId, content) {
   if (!option) return null
   let next = applyEffects(state, option.effects ?? [])
   next = { ...next, pending: null }
+  const outcome = typeof option.outcome === 'function' ? option.outcome(next) : option.outcome
+  if (event.story) {
+    next.story = {
+      ...(next.story ?? {}),
+      history: [...(next.story?.history ?? []), {
+        scene: event.id, title: resolveEvent(event, state).title, optionId,
+        option: option.title, outcome,
+      }],
+      scene: option.next ?? null,
+      done: !option.next,
+    }
+  }
   updateClock(next, option.days ?? 1)
   if (next.clock.year > state.clock.year) next = applyPublicEvents(next, state.clock.year + 1)
   next.journal = [...next.journal, {
     day: state.clock.day, year: state.clock.year, season: state.clock.season, eventId, optionId, title: resolveEvent(event, state).title,
-    outcome: typeof option.outcome === 'function' ? option.outcome(next) : option.outcome,
+    outcome,
     deltas: option.days ?? 1,
   }]
   return checkDeath(next)
@@ -201,6 +232,12 @@ export function createGame(options = {}) {
     state.character.roleTags = [...profile.tags]
     state.people.father.role = profile.id
     for (const id of profile.objects) state.objects[id] ??= { id, kind: id, condition: 'new', tags: [] }
+  }
+  if (options.story) {
+    state.story = {
+      line: options.story, scene: 'story-water-birth', seeds: ['water', 'ox', 'grain', 'study'],
+      history: [], done: false,
+    }
   }
   return state
 }

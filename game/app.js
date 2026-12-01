@@ -150,6 +150,8 @@ function engineView() {
       '<button type="button" class="outline" data-engine-export>导出存档</button>' +
       '<button type="button" class="quiet" data-engine-reset>重开一生</button></div></div>'
     : ''
+  const storyRecap = (engineLife.story?.history ?? []).slice(-3).map(entry =>
+    '<li><b>' + html(entry.title) + '</b><span>' + html(entry.option) + '</span></li>').join('')
   const choices = finale ? endingBlock : event ? '<div class="choices" aria-label="可选行动">' + event.options.map((item, index) =>
      '<button type="button" class="choice" data-engine-choice="' + html(item.id) + '">' +
     '<span class="choice-letter" aria-hidden="true">' + (optionLetters[index] ?? index + 1) + '</span><span class="choice-body"><strong>' + html(item.title) +
@@ -163,7 +165,7 @@ function engineView() {
     '<h1 tabindex="-1">' + html(finale?.title ?? event?.title ?? '寻常日子') + '</h1><p class="hero-place">' +
     html(engineLife.world.place) + ' · ' + html(place) + ' · ' + html(profile?.label) + '</p>' +
     '<div class="engine-top-actions"><button type="button" class="quiet" data-engine-reset aria-label="重开一生">重开一生</button></div></div></section>' +
-    '<section class="paper scene-paper">' + (event ? '<p class="story-text">' + html(event.text) + '</p>' : '') + choices +
+    '<section class="paper scene-paper">' + (storyRecap ? '<div class="story-recap"><p>此前</p><ul>' + storyRecap + '</ul></div>' : '') + (event ? '<p class="story-text">' + html(event.text) + '</p>' : '') + choices +
     (last && !finale ? '<div class="feedback" role="status"><strong>上回抉择</strong><div>' + html(last.outcome) + '</div></div>' : '') +
     (eventMeta ? '<details class="story-source"><summary>这段故事的依据</summary>' + eventMeta + '</details>' : '') + '</section></div>' +
     '<aside class="sidebar"><section class="side-card"><div class="side-heading"><h2>家计</h2><span>' + html(profile?.label) + '</span></div>' +
@@ -177,7 +179,8 @@ function engineView() {
     (statusParts.length ? '<p>境况 · ' + html(statusParts.join(' · ')) + '</p>' : '') +
     '<div class="stats">' + stats + '</div></details></section><section class="side-card"><details><summary>人缘与近事</summary><ul class="relations">' + (people || '<li><span>还没有真正来往的人。</span></li>') + '</ul>' +
     '<div class="relations"><h3>物件</h3><ul>' + (objects || '<li><span>暂无</span></li>') + '</ul></div>' +
-    '<div class="relations"><h3>世道</h3><ul>' + (publicEvents || '<li><span>暂无大事</span></li>') + '</ul></div>' + '<div class="relations"><h3>近事</h3><ul>' + (recentJournal || '<li><span>还没有记下抉择。</span></li>') + '</ul></div>' + '<div class="relations"><h3>欠约</h3><ul>' + (debts || '<li><span>暂无</span></li>') + '</ul></div>' +
+    '<div class="relations"><h3>世道</h3><ul>' + (publicEvents || '<li><span>暂无大事</span></li>') + '</ul></div>' +
+    (engineLife.story?.line ? '<div class="relations"><h3>故事线</h3><ul><li><b>' + html(engineLife.story.line === 'water' ? '水线' : engineLife.story.line) + '</b><span>' + (engineLife.story.history?.length ?? 0) + ' 次回忆</span></li></ul></div>' : '') + '<div class="relations"><h3>近事</h3><ul>' + (recentJournal || '<li><span>还没有记下抉择。</span></li>') + '</ul></div>' + '<div class="relations"><h3>欠约</h3><ul>' + (debts || '<li><span>暂无</span></li>') + '</ul></div>' +
     '</details><div class="engine-actions"><button type="button" class="outline" data-engine-journal>全部手记</button><button type="button" class="outline" data-engine-export>导出存档</button><button type="button" class="outline" data-engine-import>导入存档</button><button type="button" class="quiet" data-engine-reset>重开</button><input type="file" id="engine-import-file" accept="application/json,.json" hidden></div></section></aside></div>'
 }
 
@@ -331,7 +334,8 @@ root.addEventListener('click', (event) => {
   } else if (button.dataset.engineStart) {
     const origin = document.querySelector('#engine-origin').value
     const year = origin === 'adult' ? 755 : Number(origin)
-    const newborn = createGame({ seed: Date.now() & 0xffff, year, roleId: button.dataset.engineStart })
+    const story = origin !== 'adult' && button.dataset.engineStart === 'farmer' ? 'water' : undefined
+    const newborn = createGame({ seed: Date.now() & 0xffff, year, roleId: button.dataset.engineStart, story })
     engineLife = origin === 'adult' ? setAge(newborn, 16) : openNextEvent(newborn)
     writeEngine()
     render(true)
