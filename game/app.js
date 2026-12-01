@@ -19,7 +19,10 @@ let shouldAnimateNarrative = false
 function readEngine() {
   try {
     const saved = localStorage.getItem(engineStorageKey)
-    return saved ? deserializeState(saved) : null
+    if (!saved) return null
+    const parsed = deserializeState(saved)
+    if (parsed.survival !== true) parsed.survival = true
+    return parsed
   } catch {
     return null
   }
@@ -535,7 +538,7 @@ root.addEventListener('click', (event) => {
   } else if (button.dataset.engineStart) {
     const year = selectedOrigin === 'adult' ? 755 : Number(selectedOrigin)
     const story = selectedOrigin !== 'adult' && button.dataset.engineStart === 'farmer' ? 'farmer' : undefined
-    const newborn = createGame({ seed: Date.now() & 0xffff, year, roleId: button.dataset.engineStart, story })
+    const newborn = createGame({ seed: Date.now() & 0xffff, year, roleId: button.dataset.engineStart, story, survival: true })
     engineLife = selectedOrigin === 'adult' ? setAge(newborn, 16) : openNextEvent(newborn)
     lastEngineDeltas = []
     lastChangedKeys = new Set()

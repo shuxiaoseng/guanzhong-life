@@ -33,11 +33,13 @@ export function createInitialState({
   householdId = 'h-father',
   roleId = 'farmer',
   roleTags = ['farm', 'land'],
+  survival = false,
 } = {}) {
   const dayOfMonth = 1
   return {
     schemaVersion: SCHEMA_VERSION,
     seed: seed >>> 0,
+    survival,
     clock: { day: 0, year, month, dayOfMonth, season: seasonForMonth(month) },
     character: {
       id: 'player', name: '无名', age: 0, birthYear: year, stage: 'infant', health: 70, energy: 100, reputation: 30,
@@ -142,6 +144,8 @@ export function migrateState(value) {
   state.world ??= {}
   state.world.location ??= 'home'
   state.world.public ??= []
+  state.world.yearNotes ??= []
+  state.survival ??= false
   state.story ??= { line: null, scene: null, seeds: [], history: [], done: false }
   state.story.history ??= []
   state.story.resume ??= null

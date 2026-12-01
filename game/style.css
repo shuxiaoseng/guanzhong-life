@@ -1569,3 +1569,5 @@ h1:focus { outline: none; }
     scroll-behavior: auto !important;
   }
 }
+
+.year-note { margin: 8px 0 0; padding: 6px 8px; border-left: 2px solid var(--ochre, #96682c); background: var(--ochre-soft, #f4ead6); font-size: 12px; line-height: 1.5; color: var(--ink-soft, #443f33); }

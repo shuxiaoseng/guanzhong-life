@@ -2,6 +2,7 @@ import { advanceClock, clone, createInitialState, MAX_AGE, stageForAge } from '.
 import { applyEffects, availableOptions, matches, resolveEvent } from './events.js'
 import { events, getEvent, roleProfile, roleProfiles, storyEvents } from './content/index.js'
 import { publicEvents } from './content/world/index.js'
+import { settleYears } from './survival.js'
 
 // FNV-1a：同一存档、同一天、同一事件得到同一个抽签，方便复现。
 function randomFor(seed, key) {
@@ -239,6 +240,7 @@ export function choose(state, eventId, optionId, content) {
   }
   updateClock(next, days)
   if (next.clock.year > state.clock.year) next = applyPublicEvents(next, state.clock.year + 1)
+  next = settleYears(next, state.clock.year, next.clock.year)
   next.journal = [...next.journal, {
     day: state.clock.day, year: state.clock.year, season: state.clock.season, eventId, optionId, title: resolveEvent(event, state).title,
     outcome,
@@ -277,7 +279,7 @@ export function advance(state, days = 1) {
   const next = clone(state)
   updateClock(next, days)
   const applied = applyPublicEvents(next, state.clock.year)
-  return checkDeath(applied)
+  return checkDeath(settleYears(applied, state.clock.year, applied.clock.year))
 }
 
 export function advanceUntilEvent(state, content, maxDays = 30) {
