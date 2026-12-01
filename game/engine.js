@@ -102,15 +102,24 @@ export function eligibleEvents(state, content = { library: { events, roleProfile
 export function pickEvent(state, content) {
   const candidates = eligibleEvents(state, content)
   if (!candidates.length) return null
-  const maxPriority = Math.max(...candidates.map(candidate => candidate.priority))
-  const pool = candidates.filter(candidate => candidate.priority === maxPriority)
-  const recent = new Set((state.journal ?? []).slice(-6).map(entry => entry.eventId))
-  const weighted = pool.map(candidate => ({
-    candidate,
-    weight: recent.has(candidate.event.id) ? Math.max(1, (candidate.event.weight ?? 1) * 0.25) : (candidate.event.weight ?? 1),
-  }))
+  const journal = state.journal ?? []
+  const recentIds = new Set(journal.slice(-8).map(entry => entry.eventId))
+  const candidateById = new Map(candidates.map(candidate => [candidate.event.id, candidate.event]))
+  const recentFamilies = new Set(journal.slice(-4)
+    .map(entry => (candidateById.get(entry.eventId) ?? getEvent(entry.eventId))?.family)
+    .filter(Boolean))
+  const fresh = candidates.filter(candidate => candidate.scheduled || !recentIds.has(candidate.event.id))
+  const exactPool = fresh.length ? fresh : candidates
+  const varied = exactPool.filter(candidate => candidate.scheduled || !candidate.event.family || !recentFamilies.has(candidate.event.family))
+  const pool = varied.length ? varied : exactPool
+  const maxPriority = Math.max(...pool.map(candidate => candidate.priority))
+  const top = pool.filter(candidate => candidate.priority === maxPriority)
+  const weighted = top.map(candidate => {
+    const count = state.eventState?.counts?.[candidate.event.id] ?? 0
+    return { candidate, weight: Math.max(0.5, (candidate.event.weight ?? 1) / (1 + count * 0.05)) }
+  })
   const total = weighted.reduce((sum, item) => sum + item.weight, 0)
-  let draw = randomFor(state.seed + state.clock.day, `event:${state.clock.day}:${pool.map(candidate => candidate.event.id).join(',')}`) * total
+  let draw = randomFor(state.seed + state.clock.day, `event:${state.clock.day}:${top.map(candidate => candidate.event.id).join(',')}`) * total
   for (const item of weighted) {
     draw -= item.weight
     if (draw < 0) return item.candidate.event

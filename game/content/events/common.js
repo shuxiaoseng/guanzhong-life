@@ -13,13 +13,19 @@ const evaluationGrade = state => {
   return { label: '下考', text: '长官没有抬头，只把“下考”写进簿子。同僚看你的眼神变了。' }
 }
 
+const marketDayTexts = [
+  '今天是集日。摊位、货物和家里的活都等着你安排。',
+  '集上的人比上回多了些。你先看了看自家的货，又听了听别人的价。',
+  '日头刚过晌午，集市才真正热闹起来。你找了个能看见路口的位置。',
+]
+
 export const commonEvents = [
 {
-    id: 'common-market-day',
+    id: 'common-market-day', family: 'market',
     basis: 'fiction',
     historyNote: '日常/灰色事件的具体人物与选择为游戏虚构；制度背景见公共事件与律法资料。', location: 'market', stages: ['young', 'middle'], seasons: ['spring', 'summer', 'autumn'],
     weight: 8, cooldownDays: 4, priority: 50,
-    title: '集日开摊', text: '今天是集日。摊位、货物和家里的活都等着你安排。',
+    title: '集日开摊', text: state => marketDayTexts[(state.eventState?.counts?.['common-market-day'] ?? 0) % marketDayTexts.length],
     options: [
       { id: 'count-stock', title: '用石子对一遍带来的货数', requires: { interest: '点数记账' }, days: 1,
         outcome: '你照小时候的法子，一件摆一粒。收摊时，卖出去的和留下的都对得上。',
@@ -35,7 +41,7 @@ export const commonEvents = [
     ],
   },
 {
-    id: 'common-rain',
+    id: 'common-rain', family: 'weather',
     basis: 'fiction',
     historyNote: '日常/灰色事件的具体人物与选择为游戏虚构；制度背景见公共事件与律法资料。', stages: ['youth', 'young', 'middle', 'elder'], seasons: ['spring', 'summer', 'autumn'],
     weight: 7, cooldownDays: 40, maxPerLife: 5, priority: 10,
@@ -52,7 +58,7 @@ export const commonEvents = [
     ],
   },
 {
-    id: 'common-neighbor-request',
+    id: 'common-neighbor-request', family: 'neighbor',
     basis: 'fiction',
     historyNote: '日常/灰色事件的具体人物与选择为游戏虚构；制度背景见公共事件与律法资料。', stages: ['youth', 'young', 'middle'], seasons: ['spring', 'summer', 'autumn', 'winter'],
     weight: 6, cooldownDays: 15, maxPerLife: 2, priority: 20,
@@ -64,7 +70,7 @@ export const commonEvents = [
     ],
   },
 {
-    id: 'common-neighbor-thanks',
+    id: 'common-neighbor-thanks', family: 'neighbor',
     basis: 'fiction',
     historyNote: '日常/灰色事件的具体人物与选择为游戏虚构；制度背景见公共事件与律法资料。', stages: ['youth', 'young', 'middle'], priority: 100, weight: 0, common: false, requires: { flag: 'neighbor-helped' },
     title: '邻人送还一袋粮', text: '邻居把借的粮送来，还多带了一小篮菜。',
@@ -209,7 +215,7 @@ export const commonEvents = [
     ],
   },
   {
-    id: 'common-market-contract',
+    id: 'common-market-contract', family: 'market',
     location: 'market',
     basis: 'inference',
     source: { title: '《唐律疏议》杂律第422条', quote: '买奴婢牛马不立券，有罚。', url: 'https://zh.wikisource.org/zh-hans/唐律疏議/卷第二十六#422_買奴婢牛馬不立券' },

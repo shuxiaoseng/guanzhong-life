@@ -2,15 +2,24 @@ import { effect } from '../effect.js'
 
 // 集市试点：地点优先，事件只是场景里的内容。
 // 在集市先处理到期剧情和本地事件，其他本地场景都不可用时才散集。
+const goMarketTexts = [
+  '今天不是非去不可，但家里缺点现钱，集上也许有活、有行情，也有闲话。母亲问你要不要顺路带点东西回来。',
+  '村口有人往集上走。你看了看家里的盐罐和钱袋，想着这一趟值不值得。',
+]
+const rainTexts = [
+  '雨来得急，摊子收了一半。地上都是烂菜叶和泥水，剩下的人挤在檐下等雨停。',
+  '雨点砸在棚布上，集市一下子就空了。你站在檐下，看水从棚角往下滴。',
+]
+
 export const marketEvents = [
   {
-    id: 'common-go-market',
+    id: 'common-go-market', family: 'travel',
     basis: 'fiction',
     historyNote: '“去不去集市”为游戏虚构的日常选择；唐代集市周期与里坊限制需另核，本事件只做地点入口。',
     location: 'home', stages: ['youth', 'young', 'middle', 'elder'], priority: 30, weight: 4, cooldownDays: 10,
     requires: { ageMin: 8 },
     title: '去不去集市',
-    text: '今天不是非去不可，但家里缺点现钱，集上也许有活、有行情，也有闲话。母亲问你要不要顺路带点东西回来。',
+    text: state => goMarketTexts[(state.eventState?.counts?.['common-go-market'] ?? 0) % goMarketTexts.length],
     options: [
       { id: 'go', title: '去集市走一趟', days: 1, outcome: '你出了村口，顺着人声往集市去。', effects: [effect('location', { value: 'market' })] },
       { id: 'stay', title: '留在家里做活', days: 1, outcome: '你留在家里，把手上那点活做完了。', effects: [effect('resource', { key: 'food', delta: 1 })] },
@@ -30,12 +39,12 @@ export const marketEvents = [
     ],
   },
   {
-    id: 'market-rain', fallback: true,
+    id: 'market-rain', fallback: true, family: 'market',
     basis: 'fiction',
     historyNote: '雨天散集为游戏虚构的日常场景；本事件只做集市的兜底，不写唐代市制。',
     location: 'market', stages: ['youth', 'young', 'middle', 'elder'], priority: 0, weight: 1,
     title: '雨把集市打散了',
-    text: '雨来得急，摊子收了一半。地上都是烂菜叶和泥水，剩下的人挤在檐下等雨停。',
+    text: state => rainTexts[(state.eventState?.counts?.['market-rain'] ?? 0) % rainTexts.length],
     options: [
       { id: 'home', title: '不等了，先回家', days: 1, outcome: '你把衣领竖起来，踩着泥水往家走。', effects: [effect('location', { value: 'home' })] },
       { id: 'wait', title: '在檐下再等一会儿', days: 1, outcome: '雨没有全停，檐下的人渐渐散了。你趁着雨小了些，踩水回家。', effects: [effect('location', { value: 'home' })] },

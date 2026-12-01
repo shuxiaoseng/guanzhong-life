@@ -15,7 +15,8 @@ test('a quiet farmer life before the war still has ordinary decisions', () => {
       const event = getEvent(state.pending.eventId)
       const options = availableOptions(event, state)
       assert.ok(options.length, `no options for ${event.id}`)
-      state = choose(state, event.id, options[0].id)
+      const choice = event.id === 'market-toll-entry' ? options.find(item => item.id === 'leave') ?? options[0] : options[0]
+      state = choose(state, event.id, choice.id)
     } else {
       state = advance(state, 30)
     }
