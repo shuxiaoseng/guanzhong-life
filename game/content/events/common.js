@@ -18,7 +18,7 @@ export const commonEvents = [
     id: 'common-market-day',
     basis: 'fiction',
     historyNote: '日常/灰色事件的具体人物与选择为游戏虚构；制度背景见公共事件与律法资料。', location: 'market', stages: ['young', 'middle'], seasons: ['spring', 'summer', 'autumn'],
-    weight: 8, cooldownDays: 4, maxPerLife: 4, priority: 50,
+    weight: 8, cooldownDays: 4, priority: 50,
     title: '集日开摊', text: '今天是集日。摊位、货物和家里的活都等着你安排。',
     options: [
       { id: 'count-stock', title: '用石子对一遍带来的货数', requires: { interest: '点数记账' }, days: 1,
@@ -26,7 +26,6 @@ export const commonEvents = [
         effects: [effect('resource', { key: 'money', delta: 1 }), effect('stat', { key: 'learning', delta: 1 })] },
       { id: 'go', title: '在集市守到收市', days: 1, outcome: '你守到收市，换来一点现钱，也听见了几桩行情。天黑了，你收拾东西回家。', effects: [effect('resource', { key: 'money', delta: 2 }), effect('health', { delta: -1 }), effect('location', { value: 'home' })] },
       { id: 'stay', title: '收摊回家做手上的活', days: 1, outcome: '你没有再守下去，回家把剩下的活做了。', effects: [effect('resource', { key: 'food', delta: 1 }), effect('location', { value: 'home' })] },
-      { id: 'stay-toll', title: '收摊时留下来看一会儿', requires: { ageMin: 18, place: '关中', not: { any: [{ flag: 'wrongful-toll-seen' }, { flag: 'wrongful-toll-missed' }, { flag: 'official-case' }] } }, days: 0, outcome: '你留在摊边，等集市散尽。王五还在挨户收钱，周老六的菜筐还没有收。', effects: [effect('schedule', { eventId: 'wrongful-market-toll', inDays: 0, reason: '收摊时留下来' })] },
       { id: 'watch-goods', title: '替一个面生的客人看一会儿行李', requires: { ageMin: 18, place: '关中', not: { any: [{ flag: 'official-case' }, { flag: 'wrongful-toll-seen' }] } }, days: 1, outcome: '客人说去去就回。你把行李挪到脚边，等到日头偏西，他才带着里正回来。', effects: [effect('flag', { key: 'official-case' }), effect('flag', { key: 'framed' }), effect('schedule', { eventId: 'common-false-accusation', inDays: 1, reason: '失主带里正上门' })] },
       { id: 'county-errand', title: '替人往县里送一趟货', requires: { ageMin: 18, place: '关中', not: { any: [{ flag: 'official-case' }, { flag: 'wrongful-toll-seen' }] } }, days: 2, outcome: '你把货送到县里的铺子，回程时天已经擦黑。县门口还站着几个差役。', effects: [effect('resource', { key: 'money', delta: 1 }), effect('schedule', { eventId: 'common-official-property', inDays: 1, reason: '县里遇上差役' })] },
       { id: 'sell-craft', title: '把自家做的器物摆出来', requires: { roleTags: ['potter'], law: { action: 'market', result: 'allowed' } }, days: 1, outcome: '有人挑走两件器物，先付了一部分钱。', effects: [effect('resource', { key: 'money', delta: 3 }), effect('stat', { key: 'ties', delta: 1 })] },
@@ -218,7 +217,7 @@ export const commonEvents = [
     cooldownDays: 30, maxPerLife: 3, requires: { law: { action: 'market', result: 'allowed' } },
     title: '市上有人卖一头牛', text: '牛市上有一头壮牛，卖主催着当日成交。是立市券、按程序买下，还是私下便宜成交？',
     options: [
-      { id: 'contract', title: '立市券，按程序买下', requires: { minResource: { money: 2 }, law: { action: 'market', result: 'allowed' } }, days: 1, outcome: '市司验过券，牛牵回了家。', effects: [effect('resource', { key: 'money', delta: -2 }), effect('object', { id: 'ox', value: { kind: 'ox', condition: 'bought', tags: ['farm'] } }), effect('flag', { key: 'ox-bought' })] },
+      { id: 'contract', title: '立市券，按程序买下', requires: { minResource: { money: 2 }, law: { action: 'market', result: 'allowed' } }, days: 1, outcome: '市司验过券，牛牵回了家。', effects: [effect('location', { value: 'home' }), effect('resource', { key: 'money', delta: -2 }), effect('object', { id: 'ox', value: { kind: 'ox', condition: 'bought', tags: ['farm'] } }), effect('flag', { key: 'ox-bought' })] },
       { id: 'private', title: '私下成交，省一点券钱', requires: { law: { action: 'market', result: 'allowed' } }, days: 1, outcome: '你把牛牵走，没有立券。卖主说以后有事再找他。', effects: [effect('resource', { key: 'money', delta: -1 }), effect('reputation', { delta: -1 }), effect('flag', { key: 'ox-private' }), effect('schedule', { eventId: 'common-market-dispute', inDays: 6, reason: '牛的原主找上门' })] },
       { id: 'decline', title: '不买了，先用手里的旧犁', requires: { law: { action: 'market', result: 'allowed' } }, days: 1, outcome: '你从牛市走开，旧犁还能用一季。', effects: [effect('stat', { key: 'health', delta: 1 })] },
     ],
@@ -291,9 +290,11 @@ export const commonEvents = [
     basis: 'inference',
     source: { title: '《新唐书·五行志》', quote: '六年春，关辅大旱，无麦苗。', url: 'https://ancient-china-books.github.io/xintangshu/OEBPS/Text/4151.html#p183' },
     historyNote: '旱情为史实；借粮、卖物、投亲的选择和数值为游戏推演。', stages: ['young', 'middle', 'elder'], priority: 45, weight: 7,
-    cooldownDays: 20, maxPerLife: 3, requires: { flag: 'drought-790' },
+    cooldownDays: 20, maxPerLife: 3, requires: { year: 790, flag: 'drought-790' },
+    places: ['关中'],
     title: '旱年里的粮从哪里来', text: '关辅大旱，井水浅了，粮价也高了。家里要决定先向谁开口，还是往别处寻一条活路。',
     options: [
+      { id: 'old-grain', title: '去问当年借过秋粮的邻人', requires: { flag: 'lent-harvest', notFlag: 'neighbor-returned-grain' }, days: 1, outcome: '邻人也紧。他刮了半瓢粮塞给你，说等日子好些再还余下的。', effects: [effect('resource', { key: 'food', delta: 1 }), effect('flag', { key: 'neighbor-returned-grain' })] },
       { id: 'borrow', title: '向亲邻借粮，先把眼前接上', days: 1, outcome: '亲邻匀出一点粮，也记下这笔人情。', effects: [effect('resource', { key: 'food', delta: 2 }), effect('obligation', { id: 'drought-loan', kind: 'grain-loan', creditor: 'neighbor', amount: 2, note: '旱年借粮', dueDay: 60 }), effect('stat', { key: 'ties', delta: 2 })] },
       { id: 'sell', title: '卖掉一件家什，换粮', days: 1, outcome: '你把旧物卖了，换回一袋粮。家里少了一件能用的东西。', effects: [effect('resource', { key: 'food', delta: 1 }), effect('resource', { key: 'money', delta: 1 }), effect('reputation', { delta: -1 })] },
       { id: 'leave', title: '带家人去别处投亲', days: 3, outcome: '你们锁上门，往有水的亲戚家去。原处的田暂时没人照看。', effects: [effect('place', { value: '江南' }), effect('resource', { key: 'food', delta: 1 }), effect('flag', { key: 'drought-moved' })] },

@@ -1,13 +1,13 @@
 import { effect } from '../effect.js'
 
 // 集市试点：地点优先，事件只是场景里的内容。
-// 只有 world.location 匹配的带 location 事件才会出现；没带 location 的日常仍按原规则走。
+// 在集市先处理到期剧情和本地事件，其他本地场景都不可用时才散集。
 export const marketEvents = [
   {
     id: 'common-go-market',
     basis: 'fiction',
     historyNote: '“去不去集市”为游戏虚构的日常选择；唐代集市周期与里坊限制需另核，本事件只做地点入口。',
-    location: 'home', stages: ['youth', 'young', 'middle', 'elder'], priority: 30, weight: 4, cooldownDays: 10, maxPerLife: 30,
+    location: 'home', stages: ['youth', 'young', 'middle', 'elder'], priority: 30, weight: 4, cooldownDays: 10,
     requires: { ageMin: 8 },
     title: '去不去集市',
     text: '今天不是非去不可，但家里缺点现钱，集上也许有活、有行情，也有闲话。母亲问你要不要顺路带点东西回来。',
@@ -17,15 +17,28 @@ export const marketEvents = [
     ],
   },
   {
-    id: 'market-rain',
+    id: 'market-toll-entry',
+    basis: 'fiction', historyNote: '王五、周老六和这场收摊争执均为游戏虚构。',
+    location: 'market', places: ['关中'], seasons: ['spring', 'summer', 'autumn'],
+    priority: 50, weight: 2, maxPerLife: 1,
+    requires: { ageMin: 18, not: { any: [{ flag: 'official-case' }, { flag: 'wrongful-toll-seen' }, { flag: 'wrongful-toll-missed' }] } },
+    title: '收摊时的动静',
+    text: '摊主们正往车上搬货。王五一路收着摊钱，走到周老六跟前，一筐菜翻在了地上。你已经收好了东西。',
+    options: [
+      { id: 'stay', title: '留下看看', days: 0, outcome: '你放下担子，向菜摊走近几步。', effects: [effect('schedule', { eventId: 'wrongful-market-toll', inDays: 0 })] },
+      { id: 'leave', title: '绕开人群回家', days: 1, outcome: '你挑起担子回了家。', effects: [effect('flag', { key: 'wrongful-toll-missed' }), effect('location', { value: 'home' })] },
+    ],
+  },
+  {
+    id: 'market-rain', fallback: true,
     basis: 'fiction',
     historyNote: '雨天散集为游戏虚构的日常场景；本事件只做集市的兜底，不写唐代市制。',
-    location: 'market', stages: ['youth', 'young', 'middle', 'elder'], priority: 45, weight: 6, cooldownDays: 5, maxPerLife: 20,
+    location: 'market', stages: ['youth', 'young', 'middle', 'elder'], priority: 0, weight: 1,
     title: '雨把集市打散了',
     text: '雨来得急，摊子收了一半。地上都是烂菜叶和泥水，剩下的人挤在檐下等雨停。',
     options: [
       { id: 'home', title: '不等了，先回家', days: 1, outcome: '你把衣领竖起来，踩着泥水往家走。', effects: [effect('location', { value: 'home' })] },
-      { id: 'wait', title: '在檐下再等一会儿', days: 1, outcome: '雨没有停，檐下的人也没有散。你听了一耳朵闲话。', effects: [effect('stat', { key: 'ties', delta: 1 })] },
+      { id: 'wait', title: '在檐下再等一会儿', days: 1, outcome: '雨没有停，檐下的人也没有散。你听了一耳朵闲话。', effects: [] },
     ],
   },
   {

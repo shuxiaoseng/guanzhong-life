@@ -48,7 +48,7 @@ test('record and money change which market scene is available', () => {
 })
 
 test('the rain scene is a market fallback that can send the player home', () => {
-  const state = adult(164)
+  const state = setAge(adult(164), 12)
   state.world.location = 'market'
   assert.ok(eligibleEvents(state).some(item => item.event.id === 'market-rain'))
   const home = step(state, 'market-rain', 'home')
@@ -61,4 +61,47 @@ test('market-only events do not appear at home', () => {
   assert.ok(!ids.includes('common-market-day'))
   assert.ok(!ids.includes('common-official-property'))
   assert.ok(!ids.includes('market-rain'))
+})
+
+test('ordinary visits in an old save do not consume the adult closing scene', () => {
+  const teen = setAge(adult(), 16)
+  teen.eventState.counts['common-go-market'] = 30
+  teen.eventState.counts['common-market-day'] = 4
+  assert.ok(eligibleEvents(teen).some(item => item.event.id === 'common-go-market'))
+  teen.world.location = 'market'
+  assert.equal(openNextEvent(teen).pending.eventId, 'common-market-day')
+  assert.ok(!eligibleEvents(teen).some(item => item.event.id === 'market-toll-entry'))
+  const grown = setAge(teen, 18)
+  assert.ok(eligibleEvents(grown).some(item => item.event.id === 'market-toll-entry'))
+  const left = step(grown, 'market-toll-entry', 'leave')
+  assert.equal(left.world.location, 'home')
+  assert.equal(left.world.flags['wrongful-toll-missed'], true)
+  left.world.location = 'market'
+  assert.ok(!eligibleEvents(left).some(item => item.event.id === 'market-toll-entry'))
+})
+
+test('market shopping, scheduled stories and rain are picked in context', () => {
+  const state = adult()
+  state.character.record = ['wrongful-conviction']
+  assert.ok(!eligibleEvents(state).some(item => item.event.id === 'common-record-bad-deal'))
+  state.world.location = 'market'
+  assert.equal(openNextEvent(state).pending.eventId, 'common-record-bad-deal')
+  state.world.flags['neighbor-helped'] = true
+  state.scheduled.push({ eventId: 'common-neighbor-thanks', dueDay: 0 })
+  assert.equal(openNextEvent(state).pending.eventId, 'common-neighbor-thanks')
+  const child = setAge(state, 10)
+  child.scheduled = []
+  child.eventState.counts['market-rain'] = 20
+  const rain = openNextEvent(child)
+  assert.equal(rain.pending.eventId, 'market-rain')
+  assert.equal(openNextEvent(choose(rain, 'market-rain', 'wait')).pending.eventId, 'market-rain')
+})
+
+test('an existing official case blocks both new case openings at the market', () => {
+  const state = adult()
+  state.world.location = 'market'
+  state.world.flags['official-case'] = true
+  const ids = eligibleEvents(state).map(item => item.event.id)
+  assert.ok(!ids.includes('common-official-property'))
+  assert.ok(!ids.includes('market-toll-entry'))
 })

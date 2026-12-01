@@ -113,7 +113,7 @@ export const farmerEvents = [
     options: [
       { id: 'store', title: '先留足家里的口粮', days: 1, outcome: '粮进了屋，家里这个冬天安稳些。', effects: [effect('resource', { key: 'food', delta: 3 }), effect('resource', { key: 'seed', delta: 1 }), effect('health', { delta: 1 }), effect('flag', { key: 'harvested' }), effect('flag', { key: 'field-watered', value: false }), effect('flag', { key: 'field-sown', value: false }), effect('flag', { key: 'field-tended', value: false })] },
       { id: 'store-good', title: '把好粮留作种，余下的入仓', requires: { flag: 'field-tended', minSkill: { farm: 2 } }, days: 2, outcome: '你按颗粒和成色分了两堆。来年的种有了着落，家里也多留了一袋口粮。', effects: [effect('resource', { key: 'food', delta: 4 }), effect('resource', { key: 'seed', delta: 2 }), effect('health', { delta: 1 }), effect('flag', { key: 'harvested' }), effect('flag', { key: 'good-harvest' }), effect('flag', { key: 'field-watered', value: false }), effect('flag', { key: 'field-sown', value: false }), effect('flag', { key: 'field-tended', value: false })] },
-      { id: 'sell', title: '挑一部分去集上卖', days: 1, outcome: '你换回现钱，也留了一点种。', effects: [effect('resource', { key: 'money', delta: 3 }), effect('resource', { key: 'food', delta: 1 }), effect('health', { delta: 1 }), effect('flag', { key: 'harvested' }), effect('flag', { key: 'field-watered', value: false }), effect('flag', { key: 'field-sown', value: false }), effect('flag', { key: 'field-tended', value: false })] },
+      { id: 'sell', title: '挑一部分去集上卖', days: 1, outcome: '你换回现钱，也留了一点种。', effects: [effect('flag', { key: 'sold-harvest' }), effect('resource', { key: 'seed', delta: 1 }),effect('resource', { key: 'money', delta: 3 }), effect('resource', { key: 'food', delta: 1 }), effect('health', { delta: 1 }), effect('flag', { key: 'harvested' }), effect('flag', { key: 'field-watered', value: false }), effect('flag', { key: 'field-sown', value: false }), effect('flag', { key: 'field-tended', value: false })] },
     ],
   },
   {
@@ -154,6 +154,7 @@ export const farmerEvents = [
     historyNote: '借牛、还工为村户推演；唐代耕牛与农具背景见项目《唐代职业与出身名册》T01。',
     stages: ['young', 'middle'], seasons: ['spring'], roles: ['farmer'],
     weight: 5, cooldownDays: 20, maxPerLife: 5, priority: 25,
+    requires: { not: { any: [{ obligation: { kind: 'ox-loan', status: 'open' } }, { object: { id: 'ox' } }] } },
     title: '春耕缺一头牛',
     text: '田里的土还硬，家里的旧犁翻不动。邻家有牛，集市上也有人出租，只是都要欠一份人情或一笔钱。',
     options: [
@@ -171,8 +172,8 @@ export const farmerEvents = [
     title: '借牛的人情该还了',
     text: '邻家来问农忙后那几个工。你手头的活也紧，是先把工还上，还是再拖一拖？',
     options: [
-      { id: 'work', title: '按约去还几个工', days: 2, outcome: '你把工还清，邻家把牛的事记作两清。', effects: [effect('resource', { key: 'food', delta: -1 }), effect('obligation', { id: 'ox-loan', kind: 'ox-loan', status: 'settled', creditor: 'neighbor', amount: 0, note: '还工已清' }), effect('stat', { key: 'ties', delta: 2 })] },
-      { id: 'delay', title: '先忙自家，托人说缓几日', days: 1, outcome: '邻家答应再等几日，你把还工的日期往后挪。', effects: [effect('stat', { key: 'ties', delta: -1 })] },
+      { id: 'work', title: '按约去还几个工', days: 2, outcome: '你把工还清，邻家把牛的事记作两清。', effects: [effect('resource', { key: 'food', delta: -1 }), effect('obligation', { id: 'ox-loan', kind: 'ox-loan', status: 'settled', creditor: 'neighbor', amount: 0, note: '还工已清' }), effect('flag', { key: 'kept-ox-promise' }), effect('stat', { key: 'ties', delta: 2 })] },
+      { id: 'delay', title: '先忙自家，托人说缓几日', days: 1, outcome: '邻家答应再等几日，你把还工的日期往后挪。', effects: [effect('schedule', { eventId: 'farmer-ox-return', inDays: 20, reason: '再约还工' }),effect('stat', { key: 'ties', delta: -1 })] },
     ],
   },
   {
@@ -182,12 +183,28 @@ export const farmerEvents = [
     stages: ['young', 'middle'], seasons: ['autumn'], roles: ['farmer'],
     weight: 5, cooldownDays: 20, maxPerLife: 60, priority: 25,
     requires: { flag: 'harvested', notFlag: 'stored-grain' },
-    title: '收下来的粮怎么放',
-    text: '新粮进了屋。是留足口粮和来年的种，还是趁集上价好先卖一部分？',
+    title: '秋后仓门',
+    text: '新粮堆在仓门口。留种、还租、借给断粮的邻人、趁价好卖掉，只能先顾一样；选了这一样，另一样就要往后拖。',
     options: [
       { id: 'store', title: '留足口粮和种粮，先不出手', days: 1, outcome: '粮进了瓮，家里这个冬天不慌。', effects: [effect('resource', { key: 'food', delta: 2 }), effect('resource', { key: 'seed', delta: 1 }), effect('flag', { key: 'stored-grain' }), effect('flag', { key: 'harvest-settled' })] },
       { id: 'sell', title: '趁价好卖一部分，换现钱', days: 1, outcome: '你挑了几袋去集上，换回现钱，也留下够吃的。', effects: [effect('resource', { key: 'money', delta: 3 }), effect('resource', { key: 'food', delta: 1 }), effect('flag', { key: 'sold-harvest' }), effect('flag', { key: 'stored-grain' }), effect('flag', { key: 'harvest-settled' })] },
-      { id: 'lend', title: '借给缺粮的邻人，秋后收还', requires: { minResource: { food: 2 } }, days: 1, outcome: '邻人借走一袋，说好来年还。', effects: [effect('resource', { key: 'food', delta: -1 }), effect('person', { id: 'neighbor', value: { trust: 55, known: true } }), effect('flag', { key: 'lent-harvest' }), effect('flag', { key: 'stored-grain' }), effect('flag', { key: 'harvest-settled' })] },
+      { id: 'seed-first', title: '先留足来年的种，宁可少吃一口', days: 1, outcome: '你把最饱满的粟单独装了一袋，扎紧袋口，放到梁下。', effects: [effect('resource', { key: 'food', delta: 1 }), effect('resource', { key: 'seed', delta: 2 }), effect('flag', { key: 'seed-reserved' }), effect('flag', { key: 'stored-grain' }), effect('flag', { key: 'harvest-settled' })] },
+      { id: 'lend', title: '借给缺粮的邻人，秋后收还', requires: { minResource: { food: 2 } }, days: 1, outcome: '邻人借走一袋，说好来年还。', effects: [effect('resource', { key: 'food', delta: -1 }), effect('person', { id: 'neighbor', value: { trust: 55, known: true } }), effect('flag', { key: 'lent-harvest' }), effect('flag', { key: 'stored-grain' }), effect('flag', { key: 'harvest-settled' }), effect('schedule', { eventId: 'farmer-grain-return', inDays: 180, reason: '邻人还粮' })] },
+    ],
+  },
+  {
+    id: 'farmer-grain-return',
+    basis: 'fiction',
+    historyNote: '邻人还粮、还半袋或用工抵粮为村户推演；粟作与借贷背景见《唐六典》卷三及项目文书资料。',
+    stages: ['young', 'middle', 'elder'], roles: ['farmer'],
+    priority: 100, weight: 0, maxPerLife: 1, common: false,
+    requires: { flag: 'lent-harvest' },
+    title: '邻人把粮送回来了',
+    text: '开春时，邻人扛着半袋粮站在门口。他说去年借的那袋，今年只还得起这些；剩下的，或用工抵，或再宽一季。',
+    options: [
+      { id: 'accept', title: '收下这半袋，剩下的再说', days: 1, outcome: '你把粮倒进瓮里，邻人松了口气。', effects: [effect('resource', { key: 'food', delta: 1 }), effect('stat', { key: 'ties', delta: 2 }), effect('flag', { key: 'grain-returned-partial' })] },
+      { id: 'forgive', title: '剩下的不用还了，先把春耕顾上', days: 1, outcome: '邻人站了一会儿，把粮放下，说往后你家忙时他来搭手。', effects: [effect('stat', { key: 'ties', delta: 3 }), effect('reputation', { delta: 2 }), effect('flag', { key: 'grain-forgiven' })] },
+      { id: 'labor', title: '粮先欠着，农忙来还几个工', days: 1, outcome: '邻人答应农忙时来还工。你们把数目记在门后的木板上。', effects: [effect('obligation', { id: 'grain-labor', kind: 'labor', creditor: 'neighbor', amount: 1, note: '还粮工', dueDay: 60 }), effect('stat', { key: 'ties', delta: 1 }), effect('flag', { key: 'grain-labor-promise' })] },
     ],
   },
   {
@@ -214,6 +231,9 @@ export const farmerEvents = [
     title: '把田里的事交出去',
     text: '腿脚不如从前，田里的活总要有人接。你可以把种法教给后辈，也可以把田界和旧账当面交代。',
     options: [
+      { id: 'county-friend', title: '搭旧相识的车，再跑一趟县城', requires: { flag: 'county-cart-contact' }, days: 2, outcome: '车把式见你上了年纪，给你垫了条褥子。到了铺门前，掌柜照旧请你来点袋。', effects: [effect('flag', { key: 'county-friend-legacy' })] },
+      { id: 'water-friend', title: '跟下游的老邻人再走一次水口', requires: { flag: 'shared-night-water' }, days: 1, outcome: '下游那家还留着当年的灯。这一次由他们走在前头，等你慢慢跟上。', effects: [effect('flag', { key: 'water-friend-legacy' })] },
+      { id: 'cart-child', title: '搭孩子赶来的车，去县里看铺门', requires: { flag: 'child-knows-cart', yearsSinceEvent: { id: 'common-child', years: 18 } }, days: 2, outcome: '车在门前停稳，孩子伸手接你上去。你当年指给他看的那扇铺门，如今他比你更熟。', effects: [effect('flag', { key: 'cart-child-legacy' })] },
       { id: 'teach', title: '带后辈走一遍田，教他辨种看水', days: 4, outcome: '你扶着锄头走在田埂上，把哪块地先下种、哪段渠先堵水都说了一遍。后辈跟在后头，记得很慢，却记住了。', effects: [skill('farm'), effect('flag', { key: 'farmer-master' }), effect('reputation', { delta: 3 }), effect('stat', { key: 'ties', delta: 2 })] },
       { id: 'handover', title: '把田界、旧账和邻里的往来交给孩子', requires: { flag: 'child' }, days: 3, outcome: '孩子接过旧犁和一本往来账。你把欠过谁、帮过谁，一页页指给他看。', effects: [effect('flag', { key: 'farmer-handover' }), effect('resource', { key: 'seed', delta: 2 }), effect('resource', { key: 'food', delta: 1 }), effect('stat', { key: 'ties', delta: 2 })] },
       { id: 'last-season', title: '再亲自种一季，把力气留在田里', days: 5, outcome: '你还是下了地。这一季的收成不多，你却把每道工序都做完了。', effects: [effect('health', { delta: -2 }), effect('resource', { key: 'food', delta: 2 }), effect('flag', { key: 'farmer-last-season' }), skill('farm')] },

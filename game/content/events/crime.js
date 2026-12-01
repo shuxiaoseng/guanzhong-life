@@ -38,7 +38,7 @@ export const crimeEvents = [
     basis: 'fiction',
     historyNote: '官物损坏、差役索赔与“见官”情节为游戏虚构；唐代官物管理、赔偿与诉讼制度需另核，本链只取“官司会介入”的社会背景。',
     stages: ['young', 'middle'], places: ['关中'], location: ['market', 'county-gate'], priority: 30, weight: 5, maxPerLife: 1,
-    requires: { ageMin: 18, notFlag: 'official-case', notFlag: 'wrongful-toll-seen' },
+    requires: { ageMin: 18, not: { any: [{ flag: 'official-case' }, { flag: 'wrongful-toll-seen' }] } },
     title: '一担官物翻在脚边',
     text: '集市上人挤，你侧身让路，撞翻了差役挑的一担官物。漆匣裂开，差役揪住你的衣领，说要押你去见官。',
     options: [

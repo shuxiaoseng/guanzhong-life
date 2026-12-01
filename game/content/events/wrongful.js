@@ -23,7 +23,7 @@ export const wrongfulEvents = [
     options: [
       { id: 'pay', title: '数出一文钱，少惹事', requires: { minResource: { money: 1 } }, days: 1, outcome: '你数出一文钱，王五接了，随手在摊板上划了一下。周老六看了你一眼，没说话。', effects: [effect('resource', { key: 'money', delta: -1 }), clerk({ trust: 40, facts: { paidToll: true } }), neighbor({ trust: 50 }), effect('flag', { key: 'wrongful-toll-seen' }), effect('flag', { key: 'wrongful-clerk-paid' }), effect('schedule', { eventId: 'wrongful-warehouse-favor', inDays: 40, reason: '货栈缺人手' })] },
       { id: 'speak', title: '替周老六说一句', days: 1, outcome: '你说菜筐是王五踢的。王五盯了你一会儿，把刀往肩上一扛，走了。周老六弯腰捡菜，低声说了句谢。', effects: [clerk({ trust: 25, facts: { grudge: true } }), neighbor({ trust: 60, facts: { helped: true } }), effect('reputation', { delta: 1 }), effect('flag', { key: 'wrongful-toll-seen' }), effect('flag', { key: 'wrongful-clerk-grudge' }), effect('schedule', { eventId: 'wrongful-warehouse-favor', inDays: 40, reason: '货栈缺人手' })] },
-      { id: 'leave', title: '低下头，从人群外绕过去', days: 1, outcome: '你低下头，从人群外绕过去。身后王五还在收钱，周老六的菜还在地上。', effects: [effect('flag', { key: 'wrongful-toll-missed' })] },
+      { id: 'leave', title: '低下头，从人群外绕过去', days: 1, outcome: '你低下头，从人群外绕过去。身后王五还在收钱，周老六的菜还在地上。', effects: [effect('location', { value: 'home' }), effect('flag', { key: 'wrongful-toll-missed' })] },
     ],
   },
   {

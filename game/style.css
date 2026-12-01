@@ -178,3 +178,46 @@ nav a[aria-current] { border-bottom-color: var(--red); }
 .engine-idle p { color: var(--muted); margin-bottom: 4px; }
 ul.relations { list-style: none; padding: 0; margin: 0; }
 ul.relations li { display: flex; justify-content: space-between; gap: 8px; }
+
+.engine-start {
+  display: grid; grid-template-columns: 1fr 1fr; overflow: hidden;
+  background: var(--paper); border: 1px solid var(--line); min-height: 455px;
+}
+.origin-landscape {
+  display: flex; align-items: flex-end; padding: clamp(20px, 4vw, 54px);
+  background: linear-gradient(0deg, #222b20d9, transparent 72%), url("../assets/guanzhong.jpg") center / cover;
+}
+.origin-landscape h1 { color: #fff7e4; font: 700 clamp(40px, 5.5vw, 80px)/1.2 var(--serif); letter-spacing: .08em; }
+.origin-form { align-self: center; padding: clamp(22px, 4vw, 54px); }
+.origin-form h2 { font: 700 clamp(25px, 2.7vw, 38px)/1.35 var(--serif); margin-bottom: 24px; }
+.origin-form label { display: block; margin-bottom: 8px; font-size: 13px; color: var(--muted); }
+.origin-form select { width: 100%; padding: 10px; font: inherit; color: var(--ink); border: 1px solid var(--line); background: var(--paper); }
+.origin-choices { display: grid; gap: 10px; margin-top: 20px; }
+.origin-card { display: grid; grid-template-columns: 1fr auto; gap: 5px 12px; text-align: left; padding: 15px 18px; cursor: pointer; color: var(--ink); background: #f6f2e6; border: 1px solid var(--line); }
+.origin-card strong { font: 700 22px var(--serif); }
+.origin-card span { grid-row: 2; font-size: 13px; color: var(--muted); }
+.origin-card i { grid-column: 2; grid-row: 1 / 3; align-self: center; font-style: normal; }
+.origin-card:hover, .engine-layout .choice:hover { border-color: var(--forest); background: #e9edde; }
+.scene-banner { min-height: 200px; }
+.scene-banner h1 { font-size: clamp(28px, 3.5vw, 50px); }
+.scene-paper .story-text { margin-top: 0; }
+.scene-paper .choices { margin-top: 20px; }
+.engine-layout .choice { min-height: 54px; background: transparent; }
+.engine-layout .choice-letter { border: none; border-right: 1px solid var(--line); color: var(--red); }
+.engine-layout .feedback { margin-top: 24px; }
+.engine-layout summary { cursor: pointer; color: var(--forest); font-weight: 600; padding-block: 6px; }
+.engine-layout details[open] > summary { margin-bottom: 12px; }
+.purse { display: grid; grid-template-columns: repeat(3,1fr); margin: 15px 0; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
+.purse dt { color: var(--muted); font-size: 12px; }
+.purse dd { margin: 4px 0 0; font: 700 25px Georgia,serif; }
+.engine-actions .outline { background: var(--paper); color: var(--forest); border: 1px solid var(--line); padding: 10px 13px; font: inherit; }
+.history-tag { line-height: 1.7; }
+@media (max-width: 690px) {
+  .engine-start { grid-template-columns: 1fr; }
+  .origin-landscape { min-height: 160px; }
+  .scene-banner { min-height: 135px; padding-block: 16px; }
+  .scene-banner h1 { margin-block: 9px; }
+  .scene-banner .hero-copy { max-width: 100%; }
+  .engine-layout .paper { padding: 18px; }
+  .engine-layout .choice-body strong { font-size: 16px; }
+}

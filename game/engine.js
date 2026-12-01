@@ -45,6 +45,7 @@ function custodyAllows(event, state) {
 
 function eventAllowed(event, state, profile) {
   if (!event || !Array.isArray(event.options) || !event.options.length) return false
+  if (event.chancePerLife != null && randomFor(state.seed, event.id) >= event.chancePerLife) return false
   if (!custodyAllows(event, state)) return false
   if (event.location) {
     const location = state.world.location ?? 'home'
@@ -84,7 +85,13 @@ export function eligibleEvents(state, content = { library: { events, roleProfile
     candidates.push({ event, priority: event.priority ?? 10 })
   }
   const seen = new Set()
-  return candidates.filter(candidate => {
+  let pool = candidates
+  if (state.world.location === 'market' && state.character.custody === 'free') {
+    const local = candidates.filter(item => item.scheduled || item.event.location)
+    const regular = local.filter(item => !item.event.fallback)
+    pool = regular.length ? regular : local
+  }
+  return pool.filter(candidate => {
     if (seen.has(candidate.event.id)) return false
     seen.add(candidate.event.id)
     return true

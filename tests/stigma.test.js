@@ -26,7 +26,7 @@ test('stigma events only enter the pool after a record exists', () => {
   assert.ok(!eligibleEvents(clean).some(item => item.event.id.startsWith('common-record-')))
   const dirty = marked()
   const ids = eligibleEvents(dirty).map(item => item.event.id)
-  for (const id of ['common-record-whispers', 'common-record-bad-deal', 'common-record-work-refused', 'common-record-solidarity']) {
+  for (const id of ['common-record-whispers', 'common-record-work-refused', 'common-record-solidarity']) {
     assert.ok(ids.includes(id), id)
   }
 })

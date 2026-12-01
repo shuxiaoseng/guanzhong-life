@@ -8,6 +8,13 @@ export function matches(condition, state) {
   if (condition.all && !condition.all.every(item => matches(item, state))) return false
   if (condition.any && !condition.any.some(item => matches(item, state))) return false
   if (condition.not && matches(condition.not, state)) return false
+  if (condition.yearMax != null && state.clock.year > condition.yearMax) return false
+  if (condition.month != null && state.clock.month !== condition.month) return false
+  if (condition.yearsSinceEvent) {
+    const { id, years } = condition.yearsSinceEvent
+    const day = state.eventState.lastDay[id]
+    if (day == null || state.clock.day - day < years * 360) return false
+  }
   if (condition.year != null && condition.year !== state.clock.year) return false
   if (condition.interest && !has(state.character.interests, condition.interest)) return false
   if (condition.healthCondition && !has(state.character.conditions, condition.healthCondition)) return false

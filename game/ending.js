@@ -6,7 +6,7 @@ const conditionLabels = {
   watered: '有水', drained: '已排水', repaired: '已修', drought: '受旱', flooded: '受淹',
   firing: '烧过', covered: '已遮盖',
 }
-const objectLabels = { field: '田', kiln: '窑', ox: '牛' }
+const objectLabels = { field: '田', kiln: '窑', ox: '牛', 'ox-calf': '牛犊', granary: '仓', plough: '犁' }
 const registrationLabels = { registered: '已登记', pending: '待附户', disputed: '有争' }
 const custodyLabels = { free: '自由身', prison: '在狱', escape: '逃亡', bandit: '亡命' }
 const recordLabels = { 'wrongful-conviction': '冤狱', banditry: '盗案', escape: '越狱' }
@@ -24,8 +24,18 @@ function legacyFor(state) {
   if (records.includes('wrongful-conviction')) return '案底跟着你，后来的人只记得你走过的弯路。'
   if (records.includes('escape')) return '案底里记着越狱，走到哪里都要先看城门。'
   if (state.character.role === 'farmer') {
+    if (flags['county-friend-legacy']) return '走老了的县城路上，还有一辆肯停下来捎你的车。'
+    if (flags['water-friend-legacy']) return '当年分过半夜水的两户人家，如今还轮着提灯走渠。'
+    if (flags['cart-child-legacy']) return '孩子接过你的熟路，县里和田边都有一扇为家人开着的门。'
+    if (flags['grain-forgiven']) return '当年借出的那半袋粮，最后换回春耕时的一班工。'
+    if (flags['seed-reserved']) return '梁下那袋种粮，让后来的春播没有断。'
+    if (flags['kept-night-water']) return '那夜的水先浇了自家，后来再走渠口，下游的人只是点了点头。'
+    if (flags['drought-left-village']) return '旱年你锁了门，去有水的地方找活；再回来时，田还在，人已经换了活法。'
+    if (flags['calf-kept']) return '牛棚里那头犊后来长成了家里的半个劳力。'
+    if (flags['tax-corrected']) return '税簿上争回过一斗，里正后来见你，总要先把数目念一遍。'
     if (flags['farmer-master']) return '把辨种、看水、养地的办法传给了后辈。'
     if (flags['farmer-handover']) return '田界、旧账和邻里的往来交给了孩子。'
+    if (!state.household.partnerId && !(state.household.children?.length)) return '屋里没有等你的人，田还是那块田，水路也还是那条水路。'
     if ((skills.farm ?? 0) >= 4) return '留下几季试出来的种法和一条走熟的田埂。'
     return '留下几亩田和一本没算完的旧账。'
   }
@@ -100,6 +110,9 @@ export function lifeEnding(state) {
       ['家业', belongings.length ? belongings.join('、') : '无'],
       ...(skillFacts.length ? [['本事', skillFacts.join('、')]] : []),
       ['传下', legacy],
+      ...(state.world.flags['child-supper-memory'] ? [['家事', '那一晚分吃烘粟，孩子把最好的一粒留给你。']] : []),
+      ...(state.world.flags['child-first-row'] ? [['家事', '孩子第一回独自播的那一垄，垄头插着你留下的树枝。']] : []),
+      ...(state.world.flags['served-war-winter'] ? [['旧事', '曾随车进京应募，在营中度过一冬。']] : []),
       ['未了欠约', openObligations.length ? openObligations.join('、') : '无'],
       ['亲历大事', publicEvents.length ? publicEvents.join('、') : '无'],
       ['手记', `${choices} 次抉择`],
