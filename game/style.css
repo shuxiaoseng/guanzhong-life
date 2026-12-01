@@ -221,3 +221,6 @@ ul.relations li { display: flex; justify-content: space-between; gap: 8px; }
   .engine-layout .paper { padding: 18px; }
   .engine-layout .choice-body strong { font-size: 16px; }
 }
+
+.engine-top-actions { margin-top: 10px; }
+.engine-top-actions .quiet { min-height: 32px; padding: 4px 10px; font-size: 12px; }

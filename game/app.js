@@ -161,7 +161,8 @@ function engineView() {
   return '<div class="game-layout engine-layout"><div class="narrative"><section class="hero scene-banner"><div class="hero-copy"><p class="hero-meta"><span>' +
     engineDate(engineLife) + '</span><span>' + engineLife.character.age + ' 岁 · ' + html(stage) + '</span></p>' +
     '<h1 tabindex="-1">' + html(finale?.title ?? event?.title ?? '寻常日子') + '</h1><p class="hero-place">' +
-    html(engineLife.world.place) + ' · ' + html(place) + ' · ' + html(profile?.label) + '</p></div></section>' +
+    html(engineLife.world.place) + ' · ' + html(place) + ' · ' + html(profile?.label) + '</p>' +
+    '<div class="engine-top-actions"><button type="button" class="quiet" data-engine-reset aria-label="重开一生">重开一生</button></div></div></section>' +
     '<section class="paper scene-paper">' + (event ? '<p class="story-text">' + html(event.text) + '</p>' : '') + choices +
     (last && !finale ? '<div class="feedback" role="status"><strong>上回抉择</strong><div>' + html(last.outcome) + '</div></div>' : '') +
     (eventMeta ? '<details class="story-source"><summary>这段故事的依据</summary>' + eventMeta + '</details>' : '') + '</section></div>' +
