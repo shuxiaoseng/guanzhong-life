@@ -9,7 +9,7 @@ function randomFor(seed, key) {
 }
 
 const roleIncome = {
-  farmer: { food: 3, money: 0 },
+  farmer: { food: 3, money: 1 },
   potter: { food: 0, money: 2 },
   teacher: { food: 0, money: 1 },
   official: { food: 0, money: 2 },
@@ -36,7 +36,7 @@ export function settleYear(state, year) {
   const income = roleIncome[role] ?? { food: 0, money: 0 }
   const children = state.household.children?.length ?? 0
   const need = 2 + Math.floor(children / 2)
-  const tax = 1 + Math.floor(children / 2)
+  const tax = 2 + Math.floor(children / 2)
   const before = {
     food: state.household.resources.food,
     money: state.household.resources.money,
@@ -69,7 +69,7 @@ export function settleYear(state, year) {
     const unpaid = tax - state.household.resources.money
     state.household.resources.money = 0
     state.household.resources.debt += unpaid
-    state.character.health -= 2
+    state.character.health -= 1
     state.character.reputation = Math.max(0, state.character.reputation - 1)
     flags.push(`欠税 ${unpaid} 份`)
   }
@@ -78,9 +78,9 @@ export function settleYear(state, year) {
   if (age >= 60) state.character.health -= 1
   if (age >= 65) state.character.health -= 1
 
-  const illnessChance = age >= 60 ? 0.15 : age >= 40 ? 0.08 : 0.02
+  const illnessChance = age >= 60 ? 0.06 : age >= 40 ? 0.025 : 0.004
   if (randomFor(state.seed, `survival-illness:${year}`) < illnessChance) {
-    state.character.health -= 18
+    state.character.health -= 8
     flags.push('病了一冬')
   }
 
