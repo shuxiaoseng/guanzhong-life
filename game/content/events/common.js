@@ -144,11 +144,27 @@ export const commonEvents = [
     id: 'common-study',
     basis: 'fiction',
     historyNote: '夜读生活场景为虚构；识字与应举制度背景见项目律法/科举资料。', stages: ['youth', 'young', 'middle'], seasons: ['autumn', 'winter'],
-    priority: 20, weight: 5, cooldownDays: 12, maxPerLife: 5, requires: { maxStat: { learning: 90 } },
+    priority: 20, weight: 5, cooldownDays: 12, maxPerLife: 12, requires: { maxStat: { learning: 90 } },
     title: '夜里还有一点空', text: '手边的活做完了。识字的熟人愿意借你一本旧书，只是灯油和时间都要自己出。',
     options: [
-      { id: 'study', title: '借书读几页，记下不认识的字', days: 2, outcome: '你把几个字反复写了几遍，读文书时少了一处卡顿。', effects: [effect('stat', { key: 'learning', delta: 3 }), effect('health', { delta: -1 })] },
+      { id: 'study', title: '借书读几页，记下不认识的字', days: 2, outcome: '你把几个字反复写了几遍，读文书时少了一处卡顿。', effects: [effect('stat', { key: 'learning', delta: 4 }), effect('health', { delta: -1 })] },
       { id: 'work', title: '先多接一点活，攒些现钱', days: 1, outcome: '你把手边的活做完，钱袋里多了一点。', effects: [effect('resource', { key: 'money', delta: 2 })] },
+    ],
+  },
+  {
+    id: 'common-adult-study',
+    basis: 'fiction',
+    historyNote: '成年后夜读、借书、找先生为游戏虚构；唐代成人识字与应举机会需另核，本事件只给成年开局和陶工一条读书入口。',
+    stages: ['young', 'middle'], seasons: ['autumn', 'winter'], priority: 30, weight: 6,
+    cooldownDays: 120, maxPerLife: 3,
+    requires: { ageMin: 16, maxStat: { learning: 74 }, any: [{ studyStage: 'none' }, { studyStage: 'curious' }] },
+    title: '白天做活，晚上还能读一点',
+    text: '白天忙完，屋里还剩一盏灯。你认得几个字，却不够读县里的文书。镇上有人愿意借书，先生也肯收几个铜钱教一晚。只是灯油、束脩和明天的活，总要从别处省出来。',
+    options: [
+      { id: 'night', title: '自己点灯读到夜深', days: 3, outcome: '你把一本旧书翻到卷边，第二天做活时眼睛发涩。', effects: [effect('stat', { key: 'learning', delta: 5 }), effect('stat', { key: 'intellect', delta: 1 }), effect('health', { delta: -1 }), effect('study', { value: { stage: 'curious' } }), effect('flag', { key: 'adult-study' })] },
+      { id: 'book', title: '买一刀纸，向书铺借一本旧书', requires: { minResource: { money: 1 } }, days: 3, outcome: '你把借来的书抄了几页，纸边沾着墨。', effects: [effect('resource', { key: 'money', delta: -1 }), effect('stat', { key: 'learning', delta: 4 }), effect('object', { id: 'books', value: { kind: 'books', condition: 'in-hand', tags: ['study'] } }), effect('study', { value: { stage: 'curious', books: 1 } }), effect('flag', { key: 'adult-study' })] },
+      { id: 'teacher', title: '提一点礼去问先生', requires: { minStat: { ties: 45 } }, days: 2, outcome: '先生收了礼，让你每晚来听半个时辰。', effects: [effect('stat', { key: 'learning', delta: 3 }), effect('person', { id: 'teacher', value: { name: '陈先生', role: '塾师', known: true, trust: 45 } }), effect('study', { value: { stage: 'curious', teacherTrust: 2 } }), effect('flag', { key: 'adult-study' })] },
+      { id: 'work', title: '今晚不读，先多做一点活', days: 1, outcome: '你把灯吹了，第二天多挣了几文钱。', effects: [effect('resource', { key: 'money', delta: 2 })] },
     ],
   },
   {
@@ -182,7 +198,7 @@ export const commonEvents = [
     id: 'common-exam-fail',
     basis: 'inference',
     historyNote: '落榜后的处理为游戏推演；具体举子去向未展开。', stages: ['young'], priority: 100, weight: 0, common: false,
-    maxPerLife: 3, requires: { flag: 'exam-registered', maxStat: { learning: 64 } },
+    maxPerLife: 3, requires: { flag: 'exam-registered', maxStat: { learning: 69 } },
     title: '榜上没有你的名字', text: '你把榜从头看到尾，没有找到自己的名字。回乡的路上，同行的人也没有多问。',
     options: [
       { id: 'return', title: '收起卷子，先回乡', days: 2, outcome: '你把卷子收进箱底，回去继续做活。下一回还去不去，等以后再说。', effects: [effect('stat', { key: 'learning', delta: 2 }), effect('trait', { id: 'exam-failed' }), effect('flag', { key: 'exam-failed' }), effect('exam', { value: { stage: 'failed', result: 'fail' } }), effect('study', { value: { stage: 'failed' } }), effect('schedule', { eventId: 'study-after-fail', inDays: 2, reason: '落第以后' })] },
@@ -361,7 +377,7 @@ export const commonEvents = [
   },
   {
     id: 'common-exam-final-pass', stages: ['young'], priority: 100, weight: 0, common: false,
-    maxPerLife: 2, requires: { flag: 'exam-capital-registered', minStat: { learning: 75 } },
+    maxPerLife: 2, requires: { flag: 'exam-capital-registered', minStat: { learning: 70 } },
     basis: 'inference',
     historyNote: '省试中榜为游戏结果；用识字阈值模拟，不是完整科举。',
     title: (state) => examTrackName(state) + '省试榜上有你的名字',
@@ -383,7 +399,7 @@ export const commonEvents = [
   },
 
   {
-    id: 'common-exam-waiting', stages: ['young', 'middle'], priority: 35, weight: 5,
+    id: 'common-exam-waiting', stages: ['young', 'middle'], priority: 60, weight: 5,
     cooldownDays: 60, maxPerLife: 3, requires: { examStage: 'passed', not: { any: [{ flag: 'office-entry' }, { flag: 'mourning' }] } },
     basis: 'inference',
     source: { title: '《唐六典》卷二·吏部', quote: '吏部掌选，选人需待选、注拟；具体年限和科目随时变化。', url: 'https://zh.wikisource.org/zh-hans/唐六典/卷002' },
@@ -396,7 +412,7 @@ export const commonEvents = [
     ],
   },
   {
-    id: 'common-office-entry', stages: ['young', 'middle'], priority: 40, weight: 5,
+    id: 'common-office-entry', stages: ['young', 'middle'], priority: 70, weight: 5,
     cooldownDays: 60, maxPerLife: 1, requires: { examStage: 'passed', flag: 'office-seeking', not: { any: [{ flag: 'office-entry' }, { flag: 'mourning' }] } },
     basis: 'inference',
     source: { title: '《唐六典》卷二·吏部', quote: '吏部注拟，选人授官；具体品秩和差遣随时变化。', url: 'https://zh.wikisource.org/zh-hans/唐六典/卷002' },

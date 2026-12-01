@@ -5,5 +5,6 @@ import { farmHouseholdEvents } from './farm-household.js'
 import { farmExternalEvents } from './farm-external.js'
 import { farmOrdinaryEvents } from './farm-ordinary.js'
 import { farmStudyEvents } from './farm-study.js'
+import { teacherEvents } from './teacher.js'
 
-export const roleEvents = [...farmerEvents, ...farmHouseholdEvents, ...farmExternalEvents, ...farmOrdinaryEvents, ...farmStudyEvents, ...potterEvents]
+export const roleEvents = [...farmerEvents, ...farmHouseholdEvents, ...farmExternalEvents, ...farmOrdinaryEvents, ...farmStudyEvents, ...teacherEvents, ...potterEvents]

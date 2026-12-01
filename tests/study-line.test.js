@@ -117,7 +117,7 @@ test('night reading can push learning past the old cap', () => {
   state.character.stats.learning = 72
   assert.ok(availableOptions(getEvent('common-study'), state).some(option => option.id === 'study'))
   const studied = step(state, 'common-study', 'study')
-  assert.equal(studied.character.stats.learning, 75)
+  assert.equal(studied.character.stats.learning, 76)
 })
 
 test('the chosen track gates which exam subjects are offered', () => {

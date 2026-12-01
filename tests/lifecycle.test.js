@@ -55,7 +55,7 @@ test('a prepared commoner can attempt the exam and the result follows the learni
 test('study can raise the learning used by the exam', () => {
   const state = adult()
   const studied = choose(pending(state, 'common-study'), 'common-study', 'study')
-  assert.equal(studied.character.stats.learning, state.character.stats.learning + 3)
+  assert.equal(studied.character.stats.learning, state.character.stats.learning + 4)
   assert.equal(studied.character.health, state.character.health - 1)
 })
 
