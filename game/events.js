@@ -117,6 +117,21 @@ function addObligation(next, effect) {
   }
 }
 
+// 先结算一笔未结欠约；同债主、同类别优先，其次按到期先后。
+function settleObligation(next, effect) {
+  const open = Object.values(next.obligations)
+    .filter(item => item.status !== 'settled' && item.status !== 'closed')
+    .filter(item => !effect.id || item.id === effect.id)
+    .filter(item => !effect.kind || item.kind === effect.kind)
+    .filter(item => !effect.creditor || item.creditor === effect.creditor)
+    .sort((a, b) => (a.dueDay ?? Infinity) - (b.dueDay ?? Infinity))
+  const target = open[0]
+  if (!target) return null
+  target.status = effect.status ?? 'settled'
+  target.settledDay = next.clock?.day ?? target.settledDay ?? null
+  return target
+}
+
 export function applyEffects(source, effects = []) {
   const state = JSON.parse(JSON.stringify(source))
   for (const effect of effects) {
@@ -150,8 +165,22 @@ export function applyEffects(source, effects = []) {
       }
       case 'record':
         state.character.record ??= []
-        if (effect.id && !state.character.record.includes(effect.id)) state.character.record.push(effect.id)
+        if (effect.clear || effect.remove) {
+          const remove = new Set([effect.id, ...(effect.ids ?? [])].filter(Boolean))
+          if (remove.size) state.character.record = state.character.record.filter(id => !remove.has(id))
+          else state.character.record = []
+        } else if (effect.id && !state.character.record.includes(effect.id)) {
+          state.character.record.push(effect.id)
+        }
         break
+      case 'clearRecord': {
+        state.character.record ??= []
+        const remove = new Set([effect.id, ...(effect.ids ?? [])].filter(Boolean))
+        state.character.record = remove.size
+          ? state.character.record.filter(id => !remove.has(id))
+          : []
+        break
+      }
       case 'flag':
         state.world.flags[effect.key] = effect.value ?? true
         break
@@ -161,9 +190,17 @@ export function applyEffects(source, effects = []) {
       case 'registration':
         state.household.registration = { ...state.household.registration, ...effect.value }
         break
-      case 'household':
-        state.household = { ...state.household, ...effect.value }
+      case 'household': {
+        const patch = { ...(effect.value ?? {}) }
+        // 成家只追加在世成员：不覆盖旧名单，也不把已故长辈重新写回户口。
+        if (Array.isArray(patch.members)) {
+          const current = (state.household.members ?? []).filter(id => !state.people[id]?.dead)
+          const additions = patch.members.filter(id => !state.people[id]?.dead)
+          patch.members = [...new Set([...current, ...additions])]
+        }
+        state.household = { ...state.household, ...patch }
         break
+      }
       case 'exam':
         state.character.exam = { ...(state.character.exam ?? {}), ...effect.value }
         break
@@ -191,10 +228,33 @@ export function applyEffects(source, effects = []) {
       case 'person':
         state.people[effect.id] = { known: true, ...(state.people[effect.id] ?? { id: effect.id }), ...effect.value }
         break
+      case 'mourning': {
+        // 父母丧一生最多两次：common-mourning 与 official-mourning 共用同一组旗标。
+        const count = Number(state.world.flags['mourning-count'] ?? 0)
+        if (count >= 2) break
+        state.world.flags['mourning-count'] = count + 1
+        state.world.flags[count === 0 ? 'mourning-once' : 'mourning-twice'] = true
+        const parentId = ['father', 'mother'].find(id => state.people[id] && state.people[id].dead !== true)
+        if (parentId) {
+          state.people[parentId] = {
+            ...state.people[parentId], dead: true, deathYear: state.clock?.year ?? null,
+          }
+          state.household.members = (state.household.members ?? []).filter(id => id !== parentId)
+        }
+        break
+      }
       case 'obligation':
-        addObligation(state, effect)
+        if (effect.settleFirst) settleObligation(state, effect)
+        else if (effect.id && state.obligations[effect.id] && (effect.status || effect.settle)) {
+          const { type, settleFirst, settle, ...patch } = effect
+          state.obligations[effect.id] = {
+            ...state.obligations[effect.id], ...patch,
+            status: effect.settle ? 'settled' : effect.status,
+          }
+        } else addObligation(state, effect)
         break
       case 'schedule':
+        if (effect.when && !matches(effect.when, state)) break
         state.scheduled.push({ eventId: effect.eventId, dueDay: state.clock.day + Math.max(0, effect.inDays ?? 1), reason: effect.reason ?? '' })
         break
       case 'interest':
@@ -241,7 +301,16 @@ export function availableOptions(event, state) {
 }
 
 export function resolveEvent(event, state) {
-  return { ...event, title: titleFor(event, state), text: textFor(event, state), options: availableOptions(event, state) }
+  return {
+    ...event,
+    title: titleFor(event, state),
+    text: textFor(event, state),
+    options: availableOptions(event, state).map(option => ({
+      ...option,
+      title: valueFor(option.title, state),
+      outcome: valueFor(option.outcome, state),
+    })),
+  }
 }
 
 export function validateEvent(event) {

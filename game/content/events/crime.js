@@ -31,6 +31,15 @@ const amnestySource = {
   quote: '近则一年再降，远则每岁无遗。',
   url: 'https://zh.wikisource.org/zh-hans/唐會要/卷040',
 }
+const homeWork = state => state.character.role === 'potter' ? '窑上' : state.character.role === 'teacher' || state.character.role === 'official' ? '案头' : '田里'
+const homePlace = state => state.character.role === 'potter' ? '窑场' : '村里'
+const partialHearing = state => {
+  const flags = state.world.flags ?? {}
+  const read = []
+  if (flags['wrongful-evidence-receipt']) read.push('看了货单')
+  if (flags['wrongful-evidence-witness']) read.push('听了证词')
+  return `官人${read.join('，又')}，没有深究，只让你补一份文书、交一点钱。王五站在门边，记住了你。`
+}
 
 export const crimeEvents = [
   {
@@ -38,7 +47,7 @@ export const crimeEvents = [
     basis: 'fiction',
     historyNote: '官物损坏、差役索赔与“见官”情节为游戏虚构；唐代官物管理、赔偿与诉讼制度需另核，本链只取“官司会介入”的社会背景。',
     stages: ['young', 'middle'], places: ['关中'], location: ['market', 'county-gate'], priority: 30, weight: 5, maxPerLife: 1,
-    requires: { ageMin: 18, not: { any: [{ flag: 'official-case' }, { flag: 'wrongful-toll-seen' }] } },
+    requires: { ageMin: 18, not: { any: [{ flag: 'official-case' }, { flag: 'wrongful-toll-seen' }, { officeStatus: 'serving' }] } },
     title: '一担官物翻在脚边',
     text: '集市上人挤，你侧身让路，撞翻了差役挑的一担官物。漆匣裂开，差役揪住你的衣领，说要押你去见官。',
     options: [
@@ -53,7 +62,7 @@ export const crimeEvents = [
     basis: 'fiction',
     historyNote: '栽赃、行李纠纷与失主告讼为游戏虚构；唐代告讼、搜查与断狱程序需另核，本事件只提供一条“被冤枉”的入口。',
     common: false, priority: 100, maxPerLife: 1, stages: ['young', 'middle', 'elder'], location: ['market', 'county-gate'],
-    requires: { flag: 'official-case' },
+    requires: { flag: 'official-case', not: { officeStatus: 'serving' } },
     title: '一只不属于你的钱袋',
     text: '你替一个面生的客人看了半日行李。傍晚他带着里正找上门，说袋里的钱少了。里正把手伸向你的行李。',
     options: [
@@ -75,7 +84,7 @@ export const crimeEvents = [
     options: [
       { id: 'clear-seal', title: '把封条日期指给官人看', requires: { flag: 'wrongful-evidence-seal' }, days: 2, outcome: '官人把封条和货单上的日子对了一遍，又问王五这匣子经过谁的手。王五答不上来，官人把状纸压下。', effects: [effect('flag', { key: 'wrongful-cleared' }), effect('reputation', { delta: 1 }), scribe({ trust: 40, facts: { present: true } }), effect('schedule', { eventId: 'wrongful-after-clear', inDays: 0, reason: '清白出县门' })] },
       { id: 'clear-both', title: '把货单和证人都递上去', requires: { flag: 'wrongful-evidence-both' }, days: 2, outcome: '官人把货单和证词对了一遍，又问了王五几句。王五答得含糊，官人把状纸压下，让你出去。', effects: [effect('flag', { key: 'wrongful-cleared' }), effect('reputation', { delta: 2 }), scribe({ trust: 40, facts: { present: true } }), effect('schedule', { eventId: 'wrongful-after-clear', inDays: 0, reason: '清白出县门' })] },
-      { id: 'clear-partial', title: '递上手里的凭据，请官人复核', requires: { any: [{ flag: 'wrongful-evidence-receipt' }, { flag: 'wrongful-evidence-witness' }], minResource: { money: 1 } }, days: 2, outcome: '官人看了货单/听了证词，没有深究，只让你补一份文书、交一点钱。王五站在门边，记住了你。', effects: [effect('resource', { key: 'money', delta: -1 }), effect('flag', { key: 'wrongful-cleared-partial' }), scribe({ trust: 40, facts: { present: true } }), effect('schedule', { eventId: 'wrongful-after-clear', inDays: 0, reason: '清白出县门' })] },
+      { id: 'clear-partial', title: '递上手里的凭据，请官人复核', requires: { any: [{ flag: 'wrongful-evidence-receipt' }, { flag: 'wrongful-evidence-witness' }], minResource: { money: 1 } }, days: 2, outcome: partialHearing, effects: [effect('resource', { key: 'money', delta: -1 }), effect('flag', { key: 'wrongful-cleared-partial' }), scribe({ trust: 40, facts: { present: true } }), effect('schedule', { eventId: 'wrongful-after-clear', inDays: 0, reason: '清白出县门' })] },
       { id: 'pay', title: '再赔一笔，求个了结', requires: { minResource: { money: 4 } }, days: 2, outcome: '你把钱交到案上。官人收了状纸，差役不再追问。', effects: [effect('resource', { key: 'money', delta: -4 }), effect('flag', { key: 'official-property-settled' }), effect('reputation', { delta: 1 })] },
       { id: 'witness', title: '请当日看见的人来作证', requires: { notFlag: 'wrongful-accused', any: [{ minStat: { ties: 55 } }, { minReputation: 40 }] }, days: 3, outcome: '两个熟人替你说了话。官人问过几遍，终于把状纸压下。', effects: [effect('flag', { key: 'official-case-cleared' }), effect('reputation', { delta: 2 }), effect('stat', { key: 'ties', delta: 2 })] },
       { id: 'argue', title: '据理力争，不肯认下这桩事', days: 2, outcome: '你越说越急，官人拍了案。差役把你带下去，说先押几日再问。', effects: [effect('flag', { key: 'wrongful-case' }), effect('custody', { value: 'prison', place: '县狱' }), effect('schedule', { eventId: 'prison-arrival', inDays: 1, reason: '收监待问' })] },
@@ -142,8 +151,8 @@ export const crimeEvents = [
     title: '出狱以后',
     text: '你在家里坐了一夜。案上的旧活还在，邻里的门却关得比从前早。有人劝你忍下，也有人说，这条路已经走不回去了。',
     options: [
-      { id: 'home-clean', title: '回乡照旧过日子，把这事咽下去', requires: { not: { any: [{ record: 'wrongful-conviction' }, { record: 'escape' }] } }, days: 3, outcome: '你回到田里/窑上，邻里问起，只说是一场误会。日子慢慢接上了。', effects: [effect('reputation', { delta: 1 }), effect('stat', { key: 'ties', delta: 2 }), effect('flag', { key: 'returned-home' })] },
-      { id: 'home-stained', title: '带着案底回乡，能过一日是一日', requires: { any: [{ record: 'wrongful-conviction' }, { record: 'escape' }] }, days: 3, outcome: '你回了村/窑。有人背后指点，也有人照旧来借东西。', effects: [effect('reputation', { delta: -2 }), effect('stat', { key: 'ties', delta: 1 }), effect('flag', { key: 'returned-home' })] },
+      { id: 'home-clean', title: '回乡照旧过日子，把这事咽下去', requires: { not: { any: [{ record: 'wrongful-conviction' }, { record: 'escape' }] } }, days: 3, outcome: state => `你回到${homeWork(state)}，邻里问起，只说是一场误会。日子慢慢接上了。`, effects: [effect('reputation', { delta: 1 }), effect('stat', { key: 'ties', delta: 2 }), effect('flag', { key: 'returned-home' })] },
+      { id: 'home-stained', title: '带着案底回乡，能过一日是一日', requires: { any: [{ record: 'wrongful-conviction' }, { record: 'escape' }] }, days: 3, outcome: state => `你回了${homePlace(state)}。有人背后指点，也有人照旧来借东西。`, effects: [effect('reputation', { delta: -2 }), effect('stat', { key: 'ties', delta: 1 }), effect('flag', { key: 'returned-home' })] },
       { id: 'leave', title: '离开关中，去远处另找活路', days: 4, outcome: '你收拾了能带走的东西，往西边去。身后的县界越来越远。', effects: [effect('resource', { key: 'money', delta: -1 }), effect('place', { value: '河西' }), effect('flag', { key: 'left-home' })] },
       { id: 'revenge', title: '去找告你的人算账', requires: { flag: 'official-case' }, days: 3, outcome: '你打听到那差役常走的路，揣了一把旧刀。事情从这一步起，已经不由你一个人说了算。', effects: [effect('custody', { value: 'escape' }), effect('wanted', { delta: 2 }), effect('trait', { id: 'harbored-grievance' }), effect('flag', { key: 'feud' }), effect('schedule', { eventId: 'outlaw-road', inDays: 1, reason: '不敢走大路' })] },
       { id: 'join', title: '往山里走，投一处山寨', requires: { any: [{ record: 'wrongful-conviction' }, { flag: 'official-case' }] }, days: 3, outcome: '你沿着小路进山。山口有人拦你，问你来做什么。', effects: [effect('custody', { value: 'bandit', place: '山寨' }), effect('record', { id: 'banditry' }), effect('trait', { id: 'harbored-grievance' }), effect('wanted', { delta: 1 }), effect('flag', { key: 'bandit' }), effect('schedule', { eventId: 'bandit-initiation', inDays: 1, reason: '山寨入伙' })] },
@@ -157,7 +166,7 @@ export const crimeEvents = [
     historyNote: '逃亡、藏匿与投山寨为游戏虚构；《唐律疏议》捕亡条对拒捕、逃亡有处罚，具体路线和山寨情节不属于史实。',
     common: false, priority: 100, weight: 6, cooldownDays: 5, maxPerLife: 100, stages: ['young', 'middle', 'elder'],
     title: '不敢走大路',
-    text: '你沿着沟渠和小路走，白天躲在废窑/草垛里，夜里才敢出来找吃的。前面山口有人影，不像公差。',
+    text: state => `你沿着沟渠和小路走，白天躲在${state.character.role === 'potter' ? '废窑' : '草垛'}里，夜里才敢出来找吃的。前面山口有人影，不像公差。`,
     options: [
       { id: 'join', title: '跟他们进山，先求一处落脚', days: 3, outcome: '为首的人看了你半晌，让你跟上。山路越走越窄，最后进了一处有木栅的寨子。', effects: [effect('custody', { value: 'bandit', place: '山寨' }), effect('record', { id: 'banditry' }), effect('wanted', { delta: 1 }), effect('flag', { key: 'bandit' }), effect('schedule', { eventId: 'bandit-initiation', inDays: 1, reason: '山寨入伙' })] },
       { id: 'surrender', title: '回县里自首，认逃走的罪', days: 3, outcome: '你走回县门，报上姓名。差役愣了一下，还是把你带了进去。', effects: [effect('custody', { value: 'free' }), effect('wanted', { value: 0 }), effect('record', { id: 'escape' }), effect('flag', { key: 'released' }), effect('flag', { key: 'surrendered' }), effect('schedule', { eventId: 'after-prison', inDays: 0, reason: '自首以后' })] },

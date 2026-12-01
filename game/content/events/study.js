@@ -4,6 +4,12 @@ const teacher = value => effect('person', { id: 'teacher', value: { name: '陈�
 const classmate = value => effect('person', { id: 'classmate', value: { name: '李砚', role: '同窗', known: true, ...value } })
 const bookseller = value => effect('person', { id: 'bookseller', value: { name: '胡掌柜', role: '书铺', known: true, ...value } })
 const books = () => [effect('object', { id: 'books', value: { kind: 'books', condition: 'in-hand', tags: ['study'], note: '几本旧书和抄本' } }), effect('study', { value: { books: 1 } })]
+const homeFieldWord = state => state.character.role === 'potter' ? '窑' : state.character.role === 'farmer' ? '田' : '家'
+const homeWorkWord = state => state.character.role === 'potter' ? '窑上的活' : state.character.role === 'farmer' ? '田里的活' : '手边的活'
+const homeWorkAction = state => state.character.role === 'potter' ? '烧窑' : state.character.role === 'farmer' ? '种田' : '做活'
+const raiseMoneyText = state => state.character.role === 'potter'
+  ? '你卖了几件窑货，又向熟人借了一点钱，备齐盘缠。保人的事，最后还是靠一个熟人点头。'
+  : '你卖了一担粮，又向熟人借了一点钱，备齐盘缠。保人的事，最后还是靠一个熟人点头。'
 
 export const studyEvents = [
   {
@@ -16,7 +22,7 @@ export const studyEvents = [
     text: '私塾的窗纸破了一角。陈先生在里面讲书，声音不高，正好够窗外的人听见。你蹲在墙根，手里还攥着割草的镰刀。屋里有人跟着念，念错了一个字，先生用戒尺敲了敲案。日头把你的影子拉得很长，家里的活还等着。',
     options: [
       { id: 'listen', title: '蹲下来，把这一段听完', days: 1, outcome: '你把这一段听完了。回家的路上，那几个字还在嘴里打转。', effects: [effect('stat', { key: 'learning', delta: 3 }), effect('interest', { id: '读书' }), teacher({ trust: 45 }), effect('study', { value: { stage: 'curious' } }), effect('flag', { key: 'study-window-seen' }), effect('schedule', { eventId: 'study-borrow', inDays: 90, reason: '书铺的旧书' })] },
-      { id: 'help', title: '听两句就回去做活', days: 1, outcome: '你起身回去。田里的活/窑上的活还等着，读书的念头先压在心底。', effects: [effect('flag', { key: 'study-window-seen' }), effect('flag', { key: 'study-window-missed' })] },
+      { id: 'help', title: '听两句就回去做活', days: 1, outcome: state => `你起身回去。${homeWorkWord(state)}还等着，读书的念头先压在心底。`, effects: [effect('flag', { key: 'study-window-seen' }), effect('flag', { key: 'study-window-missed' })] },
       { id: 'ask', title: '进去问先生，能不能旁听', days: 1, outcome: '先生看了你一眼，让你先在窗外听。你没有书，但记住了他说的第一句。', effects: [effect('stat', { key: 'learning', delta: 2 }), teacher({ trust: 48 }), effect('study', { value: { stage: 'curious' } }), effect('flag', { key: 'study-window-seen' }), effect('schedule', { eventId: 'study-borrow', inDays: 90, reason: '书铺的旧书' })] },
     ],
   },
@@ -57,11 +63,11 @@ export const studyEvents = [
     title: '三本书',
     text: '先生把三本书摆在案上：一本经，一本律，一本算经。他说人的心力有限，先挑一条路。李砚已经选了经，胡掌柜说律和算也能换饭吃。你看着那三本书，窗外有人挑水经过，扁担吱呀响。',
     options: [
-      { id: 'classic', title: '专读经，走进士/明经', days: 10, outcome: '你把经书翻到起了毛边。先生说你记性好，但文章还欠火候。', effects: [effect('stat', { key: 'learning', delta: 10 }), effect('stat', { key: 'intellect', delta: 3 }), effect('study', { value: { stage: 'classics', track: 'classic' } }), effect('flag', { key: 'study-classics' }), effect('schedule', { eventId: 'study-rival', inDays: 90, reason: '文会' })] },
+      { id: 'classic', title: '专读经，走进士与明经', days: 10, outcome: '你把经书翻到起了毛边。先生说你记性好，但文章还欠火候。', effects: [effect('stat', { key: 'learning', delta: 10 }), effect('stat', { key: 'intellect', delta: 3 }), effect('study', { value: { stage: 'classics', track: 'classic' } }), effect('flag', { key: 'study-classics' }), effect('schedule', { eventId: 'study-rival', inDays: 90, reason: '文会' })] },
       { id: 'law', title: '兼读律令，走明法', days: 10, outcome: '你把律条抄在旧纸上，遇到不懂的就问先生。律比经枯燥，却句句有用。', effects: [effect('stat', { key: 'learning', delta: 8 }), effect('stat', { key: 'intellect', delta: 5 }), effect('study', { value: { stage: 'classics', track: 'law' } }), effect('flag', { key: 'study-classics' }), effect('schedule', { eventId: 'study-rival', inDays: 90, reason: '文会' })] },
-      { id: 'scribe', title: '读书算，走书/算科', days: 10, outcome: '你练字、算数，先生说你手稳，心也细。', effects: [effect('stat', { key: 'learning', delta: 8 }), effect('stat', { key: 'intellect', delta: 2 }), effect('study', { value: { stage: 'classics', track: 'scribe' } }), effect('flag', { key: 'study-classics' }), effect('schedule', { eventId: 'study-rival', inDays: 90, reason: '文会' })] },
+      { id: 'scribe', title: '读书算，走书与算科', days: 10, outcome: '你练字、算数，先生说你手稳，心也细。', effects: [effect('stat', { key: 'learning', delta: 8 }), effect('stat', { key: 'intellect', delta: 2 }), effect('study', { value: { stage: 'classics', track: 'scribe' } }), effect('flag', { key: 'study-classics' }), effect('schedule', { eventId: 'study-rival', inDays: 90, reason: '文会' })] },
       { id: 'mixed', title: '杂览，不专一科', days: 8, outcome: '你什么都看一点，什么都算不上精。先生没有拦你，只让你自己想清楚。', effects: [effect('stat', { key: 'learning', delta: 5 }), effect('stat', { key: 'ties', delta: 1 }), effect('study', { value: { stage: 'classics', track: 'mixed' } }), effect('flag', { key: 'study-classics' }), effect('schedule', { eventId: 'study-rival', inDays: 90, reason: '文会' })] },
-      { id: 'drop', title: '家里缺人手，先回去做活', days: 2, outcome: '你把书捆好，放回架子上。先生没有留你，只说想读的时候再来。', effects: [effect('study', { value: { stage: 'dropped' } }), effect('flag', { key: 'study-dropout' }), effect('stat', { key: 'ties', delta: 1 }), effect('resource', { key: 'food', delta: 1 }), effect('schedule', { eventId: 'farmer-return-from-study', inDays: 3, reason: '书箱回屋' })] },
+      { id: 'drop', title: '家里缺人手，先回去做活', days: 2, outcome: '你把书捆好，放回架子上。先生没有留你，只说想读的时候再来。', effects: [effect('study', { value: { stage: 'dropped' } }), effect('flag', { key: 'study-dropout' }), effect('stat', { key: 'ties', delta: 1 }), effect('resource', { key: 'food', delta: 1 }), effect('schedule', { eventId: 'farmer-return-from-study', inDays: 3, reason: '书箱回屋', when: { roles: ['farmer'] } })] },
     ],
   },
   {
@@ -88,9 +94,9 @@ export const studyEvents = [
     text: '州县试的告示贴在县门口。要报名，先找保人，再备盘缠。陈先生说他可以替你写一封荐书，但保人还要你自己找。李砚的家里已经备好钱，胡掌柜问你今年去不去。',
     options: [
       { id: 'recommend', title: '请先生写荐书，再找保人', requires: { minStudyTeacher: 5, minStat: { ties: 50 } }, days: 5, outcome: '先生写了荐书，熟识的人替你作了保。你把盘缠缝进衣角。', effects: [effect('stat', { key: 'learning', delta: 10 }), effect('stat', { key: 'intellect', delta: 3 }), effect('reputation', { delta: 1 }), effect('study', { value: { stage: 'prefectural', teacherTrust: 8 } }), effect('flag', { key: 'study-prefectural-ready' }), effect('schedule', { eventId: 'common-exam-notice', inDays: 10, reason: '应举文书' })] },
-      { id: 'self', title: '自己筹盘缠，不麻烦人', requires: { minResource: { money: 2 } }, days: 4, outcome: '你卖了/借了一点钱，备齐盘缠。保人的事，最后还是靠一个熟人点头。', effects: [effect('resource', { key: 'money', delta: -2 }), effect('stat', { key: 'learning', delta: 8 }), effect('study', { value: { stage: 'prefectural' } }), effect('flag', { key: 'study-prefectural-ready' }), effect('schedule', { eventId: 'common-exam-notice', inDays: 10, reason: '应举文书' })] },
+      { id: 'self', title: '自己筹盘缠，不麻烦人', requires: { minResource: { money: 2 } }, days: 4, outcome: raiseMoneyText, effects: [effect('resource', { key: 'money', delta: -2 }), effect('stat', { key: 'learning', delta: 8 }), effect('study', { value: { stage: 'prefectural' } }), effect('flag', { key: 'study-prefectural-ready' }), effect('schedule', { eventId: 'common-exam-notice', inDays: 10, reason: '应举文书' })] },
       { id: 'work', title: '帮先生抄书，换一封荐书', days: 5, outcome: '你替先生抄了几卷旧书，手上沾了墨。先生把荐书递给你，说路要自己走。', effects: [effect('health', { delta: -1 }), effect('stat', { key: 'learning', delta: 6 }), effect('study', { value: { stage: 'prefectural', teacherTrust: 6 } }), effect('flag', { key: 'study-prefectural-ready' }), effect('schedule', { eventId: 'common-exam-notice', inDays: 10, reason: '应举文书' })] },
-      { id: 'family', title: '父亲要你回去做活，先放下考试', days: 3, outcome: '你把告示揭下来折好，跟着父亲回去。书还在箱底，考试的日子却过去了。', effects: [effect('study', { value: { stage: 'dropped' } }), effect('flag', { key: 'study-family' }), effect('stat', { key: 'ties', delta: 1 }), effect('schedule', { eventId: 'farmer-return-from-study', inDays: 3, reason: '书箱回屋' })] },
+      { id: 'family', title: '父亲要你回去做活，先放下考试', days: 3, outcome: '你把告示揭下来折好，跟着父亲回去。书还在箱底，考试的日子却过去了。', effects: [effect('study', { value: { stage: 'dropped' } }), effect('flag', { key: 'study-family' }), effect('stat', { key: 'ties', delta: 1 }), effect('schedule', { eventId: 'farmer-return-from-study', inDays: 3, reason: '书箱回屋', when: { roles: ['farmer'] } })] },
       { id: 'quit-clerk', title: '今年不考，去铺子记账', days: 3, outcome: '你到胡掌柜的铺子里记账。字没有白认，只是不再往考场去了。', effects: [effect('resource', { key: 'money', delta: 2 }), effect('study', { value: { stage: 'done' } }), effect('flag', { key: 'study-clerk' }), effect('stat', { key: 'ties', delta: 1 })] },
       { id: 'defer', title: '今年不去，再读一年', days: 2, outcome: '你把告示看了又看，还是回了家。先生没有催你，只把书往你手边推了推。', effects: [effect('stat', { key: 'learning', delta: 6 }), effect('flag', { key: 'study-wait-year' }), effect('schedule', { eventId: 'study-prefectural-prep', inDays: 180, reason: '明年再去' })] },
     ],
@@ -117,13 +123,13 @@ export const studyEvents = [
     common: false, priority: 100, maxPerLife: 3, stages: ['young', 'middle', 'elder'],
     requires: { flag: 'path-study', any: [{ flag: 'exam-failed' }, { flag: 'exam-final-failed' }] },
     title: '榜上没有你的名字',
-    text: '榜上没有你的名字。回乡的路上，李砚没有多问，陈先生也只说了一句：先歇一歇。县学缺一个抄书的人，胡掌柜的铺子要一个记账的，家里还有田/窑。你可以再读一年，也可以先找一条活路。',
+    text: state => `榜上没有你的名字。回乡的路上，李砚没有多问，陈先生也只说了一句：先歇一歇。县学缺一个抄书的人，胡掌柜的铺子要一个记账的，家里还有${homeFieldWord(state)}。你可以再读一年，也可以先找一条活路。`,
     options: [
       { id: 'retry-prefectural', title: '再读一年，明年再考州县试', requires: { flag: 'exam-failed' }, days: 6, outcome: '你把落榜的卷子收好，重新坐到书案前。先生没有多问，只给你换了一本旧书。', effects: [effect('stat', { key: 'learning', delta: 6 }), effect('exam', { value: { stage: 'none', result: null } }), effect('flag', { key: 'exam-failed', value: false }), effect('flag', { key: 'exam-registered', value: false }), effect('flag', { key: 'study-prefectural-ready', value: false }), effect('study', { value: { stage: 'classics' } }), effect('schedule', { eventId: 'study-prefectural-prep', inDays: 180, reason: '明年再考' })] },
       { id: 'retry-capital', title: '再读一年，明年再赴省试', requires: { flag: 'exam-final-failed' }, days: 6, outcome: '你把省试的卷子收好，决定再走一趟京城。这一回，你知道路有多长。', effects: [effect('stat', { key: 'learning', delta: 6 }), effect('exam', { value: { stage: 'prefectural', result: 'pass' } }), effect('flag', { key: 'exam-final-failed', value: false }), effect('flag', { key: 'exam-capital-registered', value: false }), effect('flag', { key: 'study-capital-planned', value: false }), effect('study', { value: { stage: 'capital' } }), effect('schedule', { eventId: 'study-capital', inDays: 180, reason: '再赴省试' })] },
-      { id: 'teach', title: '去县学抄书/教书，先安顿下来', days: 5, outcome: '你在县学找到一份抄书兼教童子的活。墨香和书声，换了一种方式留在日子里。', effects: [effect('role', { id: 'teacher', tags: ['learning', 'service'] }), effect('resource', { key: 'money', delta: 2 }), effect('reputation', { delta: 1 }), effect('study', { value: { stage: 'done' } }), effect('flag', { key: 'teaching' })] },
-      { id: 'clerk', title: '去铺子记账/做幕职', days: 4, outcome: '你替胡掌柜记账，也替县里的书吏抄过几回文书。字没有白认。', effects: [effect('resource', { key: 'money', delta: 2 }), effect('stat', { key: 'ties', delta: 1 }), effect('study', { value: { stage: 'done' } }), effect('flag', { key: 'clerk-work' })] },
-      { id: 'home', title: '回乡种田/烧窑，把书收起来', days: 3, outcome: '你把书捆好，放回箱底。田/窑还在，日子还要过。', effects: [effect('study', { value: { stage: 'done' } }), effect('flag', { key: 'returned-home' }), effect('stat', { key: 'health', delta: 1 }), effect('schedule', { eventId: 'farmer-return-from-study', inDays: 3, reason: '书箱回屋' })] },
+      { id: 'teach', title: '去县学抄书兼教童子，先安顿下来', days: 5, outcome: '你在县学找到一份抄书兼教童子的活。墨香和书声，换了一种方式留在日子里。', effects: [effect('role', { id: 'teacher', tags: ['learning', 'service'] }), effect('resource', { key: 'money', delta: 2 }), effect('reputation', { delta: 1 }), effect('study', { value: { stage: 'done' } }), effect('flag', { key: 'teaching' })] },
+      { id: 'clerk', title: '去铺子记账，或做幕职', days: 4, outcome: '你替胡掌柜记账，也替县里的书吏抄过几回文书。字没有白认。', effects: [effect('resource', { key: 'money', delta: 2 }), effect('stat', { key: 'ties', delta: 1 }), effect('study', { value: { stage: 'done' } }), effect('flag', { key: 'clerk-work' })] },
+      { id: 'home', title: state => `回乡${homeWorkAction(state)}，把书收起来`, days: 3, outcome: state => `你把书捆好，放回箱底。${homeFieldWord(state)}还在，日子还要过。`, effects: [effect('study', { value: { stage: 'done' } }), effect('flag', { key: 'returned-home' }), effect('stat', { key: 'health', delta: 1 }), effect('schedule', { eventId: 'farmer-return-from-study', inDays: 3, reason: '书箱回屋', when: { roles: ['farmer'] } })] },
     ],
   },
 ]

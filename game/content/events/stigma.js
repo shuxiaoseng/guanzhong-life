@@ -29,6 +29,12 @@ const workText = state => {
   if (kind === 'escape') return '你问了三家短工，主家都说活已经派完。有人直说，从县里跑出来的人，不敢用。'
   return '你问了三家短工，有人愿意用你，却把工钱压得很低；也有人直接说，进过衙门的人，不敢用。'
 }
+const oldPatron = state => state.character.role === 'potter' ? '老主顾' : '老邻人'
+const exonerationSource = {
+  title: '《唐律疏议》卷二十九·断狱第476条',
+  quote: '诸应讯囚者，必先以情，审察辞理，反复参验。',
+  url: 'https://zh.wikisource.org/zh-hans/唐律疏議/卷第二十九',
+}
 
 export const stigmaEvents = [
   {
@@ -73,7 +79,7 @@ export const stigmaEvents = [
     options: [
       { id: 'low-wage', title: '把工钱压低，先接一单', days: 2, outcome: '你接了活，工钱比旁人少一半。主家没有多问，你也沒有多说。', effects: [effect('resource', { key: 'money', delta: 1 }), effect('health', { delta: -2 }), effect('flag', { key: 'cheap-labor' })] },
       { id: 'guarantor', title: '找熟识的人替你作保', requires: { minStat: { ties: 50 } }, days: 2, outcome: '熟人替你说了一句话。主家犹豫半晌，还是把活给了你。', effects: [effect('resource', { key: 'money', delta: 2 }), effect('stat', { key: 'ties', delta: 1 }), effect('flag', { key: 'found-guarantor' })] },
-      { id: 'solidarity', title: '去找那个还肯替你说话的人', requires: { any: [{ flag: 'neighbor-solidarity' }, { flag: 'repaid-kindness' }] }, days: 2, outcome: '那家老邻人/老主顾没有多问，替你介绍了一份活。工钱不算高，却没有压你的价。', effects: [effect('resource', { key: 'money', delta: 2 }), effect('stat', { key: 'ties', delta: 2 }), effect('flag', { key: 'solidarity-work' })] },
+      { id: 'solidarity', title: '去找那个还肯替你说话的人', requires: { any: [{ flag: 'neighbor-solidarity' }, { flag: 'repaid-kindness' }] }, days: 2, outcome: state => `那家${oldPatron(state)}没有多问，替你介绍了一份活。工钱不算高，却没有压你的价。`, effects: [effect('resource', { key: 'money', delta: 2 }), effect('stat', { key: 'ties', delta: 2 }), effect('flag', { key: 'solidarity-work' })] },
       { id: 'leave', title: '离开这里，去远处找活', days: 3, outcome: '你收拾了行李，往西边走。没有人问你为什么走。', effects: [effect('resource', { key: 'money', delta: -1 }), effect('place', { value: '河西' }), effect('flag', { key: 'left-for-work' })] },
       { id: 'confront', title: '当面问一句，凭什么不用我', requires: { minStat: { force: 45 } }, days: 1, outcome: '你问得很直。主家退了半步，最后还是没有把活给你。', effects: [effect('reputation', { delta: 1 }), effect('stat', { key: 'ties', delta: -2 }), effect('flag', { key: 'confronted-employer' })] },
     ],
@@ -85,11 +91,48 @@ export const stigmaEvents = [
     stages: ['young', 'middle', 'elder'], priority: 21, weight: 4, cooldownDays: 300, maxPerLife: 1,
     requires: { hasRecord: true },
     title: '还有人肯替你说话',
-    text: '也不是所有人都躲着你。一个老邻人/老主顾在门口等你，说知道你那点事，但日子总要过。',
+    text: state => `也不是所有人都躲着你。一个${oldPatron(state)}在门口等你，说知道你那点事，但日子总要过。`,
     options: [
       { id: 'accept-help', title: '收下这份好意，记在心里', days: 2, outcome: '对方没有多问，只把东西放下。你把这份人情记在门后的木板上。', effects: [effect('health', { delta: 1 }), effect('stat', { key: 'ties', delta: 2 }), effect('reputation', { delta: 1 }), effect('flag', { key: 'neighbor-solidarity' })] },
       { id: 'pay-forward', title: '以后有机会，把这份人情还回去', days: 2, outcome: '你没有多说谢，只答应下次帮对方一把。两家的来往又接上了。', effects: [effect('resource', { key: 'money', delta: -1 }), effect('stat', { key: 'ties', delta: 3 }), effect('flag', { key: 'repaid-kindness' })] },
       { id: 'decline', title: '谢过好意，还是自己扛', days: 1, outcome: '你把东西推回去，说自己能过。对方叹了口气，没有勉强。', effects: [effect('reputation', { delta: 1 }), effect('flag', { key: 'kept-distance' })] },
+    ],
+  },
+  {
+    id: 'common-record-reopen-case',
+    basis: 'inference',
+    source: exonerationSource,
+    historyNote: '察狱先听辞理、反复参验为《唐律疏议》断狱条的制度背景；唐代申诉、录囚与旧案重审的具体程序、时限和结果需按诏令与地方档案另核，本事件的递状、复核与昭雪为游戏推演。',
+    stages: ['young', 'middle', 'elder'], priority: 80, weight: 3, cooldownDays: 720, maxPerLife: 1,
+    requires: {
+      record: 'wrongful-conviction',
+      any: [
+        { minStat: { learning: 45 } },
+        { relation: { id: 'scribe', minTrust: 35 } },
+        { relation: { id: 'clerk', minTrust: 45 } },
+        { minReputation: 45 },
+      ],
+    },
+    title: '旧卷重翻',
+    text: '县里换了主簿，旧案卷被重新搬出来晒。你听见有人在门外念你的名字，念到一半又停住。那页按过手印的供词还在，纸角已经发黄。若有人肯替你递状，这桩事或许还能翻过来。',
+    options: [
+      {
+        id: 'petition', title: '自己写状，递到县里请复核', days: 4,
+        requires: { any: [{ minStat: { learning: 45 } }, { minReputation: 45 }] },
+        outcome: '你把当年的人名、日子和凭据一条条写在状上。主簿调出旧卷，对了半月，终于把“冤”字批在卷尾。',
+        effects: [effect('clearRecord', { id: 'wrongful-conviction' }), effect('flag', { key: 'wrongful-exonerated' }), effect('reputation', { delta: 4 }), effect('stat', { key: 'ties', delta: 2 }), effect('resource', { key: 'money', delta: -1 })],
+      },
+      {
+        id: 'scribe', title: '请李书吏把旧卷调出来，再递一道状', days: 5,
+        requires: { relation: { id: 'scribe', minTrust: 35 }, minResource: { money: 1 } },
+        outcome: '李书吏把旧卷从架底抽出来，指给你看哪一页缺了画押。你们补了状，主簿重新问了当日的人。',
+        effects: [effect('clearRecord', { id: 'wrongful-conviction' }), effect('flag', { key: 'wrongful-exonerated' }), effect('reputation', { delta: 3 }), effect('stat', { key: 'ties', delta: 1 }), effect('resource', { key: 'money', delta: -1 })],
+      },
+      {
+        id: 'wait', title: '先把日子过下去，等一个更稳的时机', days: 2,
+        outcome: '你把旧卷的事记在心里，回去照旧做活。门外的风把纸角吹起又落下。',
+        effects: [effect('flag', { key: 'wrongful-reopen-waited' })],
+      },
     ],
   },
 ]

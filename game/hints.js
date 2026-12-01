@@ -33,14 +33,15 @@ export function optionHints(option) {
     }
     if (effect.type === 'skill' && effect.delta > 0) add(hints, '长本事')
     if (effect.type === 'obligation') {
-      if (effect.status === 'settled' || effect.status === 'closed') add(hints, '了结旧约')
+      if (effect.settleFirst || effect.status === 'settled' || effect.status === 'closed') add(hints, '了结旧约')
       else if (effect.kind === 'favor') add(hints, '欠人情')
       else add(hints, '欠债')
     }
     if (effect.type === 'location' || effect.type === 'place') add(hints, '换地方')
     if (effect.type === 'schedule') add(hints, '牵出后事')
     if (effect.type === 'custody') add(hints, '惹官司')
-    if (effect.type === 'wanted' || effect.type === 'record') add(hints, '背案底')
+    if (effect.type === 'clearRecord' || (effect.type === 'record' && (effect.clear || effect.remove))) add(hints, '洗清案底')
+    else if (effect.type === 'wanted' || effect.type === 'record') add(hints, '背案底')
     if (effect.type === 'role') add(hints, '换身份')
     if (effect.type === 'object') add(hints, '添物件')
     if (effect.type === 'person') {

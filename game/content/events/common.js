@@ -25,6 +25,7 @@ export const commonEvents = [
     basis: 'fiction',
     historyNote: '日常/灰色事件的具体人物与选择为游戏虚构；制度背景见公共事件与律法资料。', location: 'market', stages: ['young', 'middle'], seasons: ['spring', 'summer', 'autumn'],
     weight: 8, cooldownDays: 4, maxPerLife: 6, priority: 50,
+    requires: { not: { officeStatus: 'serving' } },
     title: '集日开摊', text: state => marketDayTexts[(state.eventState?.counts?.['common-market-day'] ?? 0) % marketDayTexts.length],
     options: [
       { id: 'count-stock', title: '用石子对一遍带来的货数', requires: { interest: '点数记账' }, days: 1,
@@ -123,8 +124,8 @@ export const commonEvents = [
     cooldownDays: 120, maxPerLife: 3, requires: { notFlag: 'married' },
     title: '有人来议亲', text: '媒人说起两家子女。你手里没有成家的定论，先要看清对方是什么身份，也要看自家能不能办得起。',
     options: [
-      { id: 'marry-free', title: '与良人家议定婚事', requires: { law: { action: 'marriage', with: '良人', result: 'allowed' } }, days: 2, outcome: '两家查明簿籍，量过用度，把婚事定了下来。', effects: [effect('person', { id: 'spouse', value: { name: '配偶', role: '良人', trust: 60, known: true } }), effect('household', { value: { partnerId: 'spouse', members: ['player', 'father', 'mother', 'spouse'] } }), effect('resource', { key: 'money', delta: -2 }), effect('flag', { key: 'married' })] },
-      { id: 'marry-tai', title: '与太常音声人家议婚', requires: { law: { action: 'marriage', with: '太常音声人', result: 'allowed' } }, days: 2, outcome: '对方是太常音声人，婚同百姓。两家把婚事定下。', effects: [effect('person', { id: 'spouse', value: { name: '配偶', role: '太常音声人', trust: 60, known: true } }), effect('household', { value: { partnerId: 'spouse', members: ['player', 'father', 'mother', 'spouse'] } }), effect('resource', { key: 'money', delta: -2 }), effect('flag', { key: 'married' })] },
+      { id: 'marry-free', title: '与良人家议定婚事', requires: { law: { action: 'marriage', with: '良人', result: 'allowed' } }, days: 2, outcome: '两家查明簿籍，量过用度，把婚事定了下来。', effects: [effect('person', { id: 'spouse', value: { name: '配偶', role: '良人', trust: 60, known: true } }), effect('household', { value: { partnerId: 'spouse', members: ['player', 'spouse'] } }), effect('resource', { key: 'money', delta: -2 }), effect('flag', { key: 'married' })] },
+      { id: 'marry-tai', title: '与太常音声人家议婚', requires: { law: { action: 'marriage', with: '太常音声人', result: 'allowed' } }, days: 2, outcome: '对方是太常音声人，婚同百姓。两家把婚事定下。', effects: [effect('person', { id: 'spouse', value: { name: '配偶', role: '太常音声人', trust: 60, known: true } }), effect('household', { value: { partnerId: 'spouse', members: ['player', 'spouse'] } }), effect('resource', { key: 'money', delta: -2 }), effect('flag', { key: 'married' })] },
       { id: 'pending', title: '先请人查清对方簿籍，不立刻定亲', requires: { any: [{ law: { action: 'marriage', with: '部曲', result: 'pending' } }, { law: { action: 'marriage', with: '客女', result: 'pending' } }] }, days: 2, outcome: '你请里正和媒人先查簿籍。亲事没有定下，但对方身份有了一个待核的眉目。', effects: [effect('stat', { key: 'learning', delta: 2 }), effect('stat', { key: 'ties', delta: 1 }), effect('flag', { key: 'marriage-pending' })] },
       { id: 'wait', title: '先把营生安顿好，婚事再议', days: 1, outcome: '媒人没有催，只把话留下。你继续做手上的活。', effects: [effect('stat', { key: 'learning', delta: 1 }), effect('stat', { key: 'ties', delta: 1 })] },
     ],
@@ -236,7 +237,7 @@ export const commonEvents = [
     basis: 'inference',
     source: { title: '《唐律疏议》杂律第422条', quote: '买奴婢牛马不立券，有罚。', url: 'https://zh.wikisource.org/zh-hans/唐律疏議/卷第二十六#422_買奴婢牛馬不立券' },
     historyNote: '牛马买卖立券为律文要求；具体牛市、价格和纠纷为推演。', stages: ['young', 'middle'], priority: 20, weight: 4,
-    cooldownDays: 30, maxPerLife: 3, requires: { law: { action: 'market', result: 'allowed' } },
+    cooldownDays: 30, maxPerLife: 3, requires: { law: { action: 'market', result: 'allowed' }, not: { officeStatus: 'serving' } },
     title: '市上有人卖一头牛', text: '牛市上有一头壮牛，卖主催着当日成交。是立市券、按程序买下，还是私下便宜成交？',
     options: [
       { id: 'contract', title: '立市券，按程序买下', requires: { minResource: { money: 2 }, law: { action: 'market', result: 'allowed' } }, days: 1, outcome: '市司验过券，牛牵回了家。', effects: [effect('location', { value: 'home' }), effect('resource', { key: 'money', delta: -2 }), effect('object', { id: 'ox', value: { kind: 'ox', condition: 'bought', tags: ['farm'] } }), effect('flag', { key: 'ox-bought' })] },
@@ -425,14 +426,14 @@ export const commonEvents = [
   },
   {
     id: 'common-mourning', stages: ['young', 'middle'], priority: 30, weight: 3,
-    cooldownDays: 180, maxPerLife: 2, requires: { notFlag: 'mourning', not: { officeStatus: 'serving' } },
+    cooldownDays: 180, maxPerLife: 2, requires: { notFlag: 'mourning', not: { any: [{ officeStatus: 'serving' }, { flag: 'mourning-twice' }] } },
     basis: 'inference',
     source: { title: '《唐律疏议》户婚第179条 / 《唐六典》凶礼', quote: '居父母丧而嫁娶有禁；凶礼有丧葬仪制。', url: 'https://zh.wikisource.org/zh-hans/唐律疏議/卷第十三#179_居父母及夫喪而嫁娶' },
     historyNote: '《唐会要》卷三十七引礼经“三年之丧二十五月而毕”；本局守丧按约二十五个月计，具体日程和起复为游戏推演。',
     title: '家中长辈病故', text: '家里传来噩耗，一位长辈病故。丧事要办，学问和仕途也得先放一放。',
     options: [
-      { id: 'observe', title: '按礼守丧，先把丧事办完', days: 3, outcome: '你按礼守丧，乡里记下你的孝行，仕途暂时停下。', effects: [effect('flag', { key: 'mourning' }), effect('reputation', { delta: 2 }), effect('schedule', { eventId: 'common-mourning-end', inDays: 750, reason: '丧期结束（以二十五个月计）' })] },
-      { id: 'short', title: '丧事从简，尽快回去谋生', days: 2, outcome: '丧事办得简单，你很快回到原来的活计。乡里有人议论。', effects: [effect('flag', { key: 'mourning' }), effect('reputation', { delta: -2 }), effect('schedule', { eventId: 'common-mourning-end', inDays: 450, reason: '丧事从简后的丧期' })] },
+      { id: 'observe', title: '按礼守丧，先把丧事办完', days: 3, outcome: '你按礼守丧，乡里记下你的孝行，仕途暂时停下。', effects: [effect('mourning'), effect('flag', { key: 'mourning' }), effect('reputation', { delta: 2 }), effect('schedule', { eventId: 'common-mourning-end', inDays: 750, reason: '丧期结束（以二十五个月计）' })] },
+      { id: 'short', title: '丧事从简，尽快回去谋生', days: 2, outcome: '丧事办得简单，你很快回到原来的活计。乡里有人议论。', effects: [effect('mourning'), effect('flag', { key: 'mourning' }), effect('reputation', { delta: -2 }), effect('schedule', { eventId: 'common-mourning-end', inDays: 450, reason: '丧事从简后的丧期' })] },
     ],
   },
   {
@@ -442,10 +443,24 @@ export const commonEvents = [
     historyNote: '居丧结束后的起复为游戏推演；真实服丧年限与起复程序未细化。',
     title: '丧期过去了', text: '丧期满了。旧日的活、书卷和仕途上的事都可以重新拾起来。',
     options: [
-      { id: 'return', title: '收拾旧业，重新开始', days: 1, outcome: '你把丧服收好，重新出门做事。', effects: [effect('flag', { key: 'mourning', value: false }), effect('stat', { key: 'health', delta: -1 })] },
+      { id: 'return', title: '收拾旧业，重新开始', days: 1, outcome: '你把丧服收好，重新出门做事。', effects: [effect('flag', { key: 'mourning', value: false }), effect('health', { delta: -1 })] },
     ],
   },
 
+  {
+    id: 'common-settle-old-debt', stages: ['young', 'middle', 'elder'], seasons: ['autumn'], priority: 55, weight: 6,
+    cooldownDays: 90, maxPerLife: 8, requires: { obligation: { status: 'open' } },
+    basis: 'fiction',
+    historyNote: '秋后清还旧欠、以钱粮或出力折偿为游戏虚构；唐代民间借贷、义仓与还工习俗需按契约文书与地方资料另核，本事件只写一笔旧账的了结。',
+    title: '秋后清还旧欠',
+    text: '秋收过后，门后木板上的旧账又被翻出来。欠的是粮、是钱，还是一班工，都到了该说清的时候。对方没有上门催，你心里却一直记着。',
+    options: [
+      { id: 'money', title: '数出钱来，把这笔旧欠结清', requires: { minResource: { money: 2 } }, days: 2, outcome: '你把钱数清，请里正或熟人做个见证。旧账在木板上划去，对方收钱时点了点头。', effects: [effect('resource', { key: 'money', delta: -2 }), effect('obligation', { settleFirst: true, status: 'settled' }), effect('stat', { key: 'ties', delta: 2 }), effect('reputation', { delta: 1 }), effect('flag', { key: 'old-debt-settled' })] },
+      { id: 'grain', title: '装两袋粮送过去，抵了这笔欠', requires: { minResource: { food: 2 } }, days: 2, outcome: '你把粮袋扛到对方门口，当面过了斗。旧账清了，仓里也空出一角。', effects: [effect('resource', { key: 'food', delta: -2 }), effect('obligation', { settleFirst: true, status: 'settled' }), effect('stat', { key: 'ties', delta: 2 }), effect('reputation', { delta: 1 }), effect('flag', { key: 'old-debt-settled' })] },
+      { id: 'labor', title: '出几天工，把人情与旧欠一起还上', days: 4, outcome: '你替对方做了几天活，工钱没有另算。旧欠清了，两家往后见面也松快些。', effects: [effect('health', { delta: -1 }), effect('obligation', { settleFirst: true, status: 'settled' }), effect('stat', { key: 'ties', delta: 3 }), effect('reputation', { delta: 1 }), effect('flag', { key: 'old-debt-settled' })] },
+      { id: 'delay', title: '今年仍紧，先请对方再宽限一季', days: 1, outcome: '你说今年还是紧。对方没有逼你，只把账往后挪了一季，脸色比来时淡。', effects: [effect('stat', { key: 'ties', delta: -1 }), effect('reputation', { delta: -1 }), effect('flag', { key: 'old-debt-delayed' })] },
+    ],
+  },
   {
     id: 'common-rest', stages: ['child', 'youth', 'young', 'middle', 'elder'], priority: 22, weight: 6,
     cooldownDays: 40, maxPerLife: 4, requires: { maxHealth: 55 },
@@ -460,22 +475,22 @@ export const commonEvents = [
     ],
   },
   {
-    id: 'official-duties', stages: ['young', 'middle'], priority: 30, weight: 6,
-    cooldownDays: 8, maxPerLife: 3, requires: { officeStatus: 'serving' },
+    id: 'official-duties', stages: ['young', 'middle', 'elder'], priority: 30, weight: 6,
+    cooldownDays: 12, maxPerLife: 10, requires: { officeStatus: 'serving' },
     basis: 'inference',
     source: { title: '《唐六典》卷二·考功', quote: '凡应考之官，皆具录当年功过、行能，本司及本州长官对众读，议其优劣，定为九等考第。', url: 'https://zh.wikisource.org/zh-hans/唐六典/卷002' },
     historyNote: '考课以当年功过定等第为制度背景；“劝农、断案、催税”三种日常和具体数值为游戏推演。',
     title: '任上的公事', text: '县里的公事一件接一件。上官要看你这一年做了什么，考课簿上记的也是这些。',
     options: [
-      { id: 'farm', title: '下乡劝农，看渠水和耕牛', days: 4, outcome: '你在乡里走了几圈，劝了几户补种，也记下两处该修的渠。', effects: [effect('office', { merit: 2 }), effect('stat', { key: 'ties', delta: 2 }), effect('health', { delta: -1 })] },
-      { id: 'law', title: '坐堂理讼，把积下的案子清一清', days: 3, outcome: '你把积案逐条问过，判了几件小讼。卷宗薄了一层。', effects: [effect('office', { merit: 2 }), effect('stat', { key: 'intellect', delta: 2 }), effect('stat', { key: 'learning', delta: 1 })] },
-      { id: 'tax', title: '催征赋税，先把上面的数目凑齐', days: 3, outcome: '数目凑齐了，上官满意，乡里有人背后骂你。', effects: [effect('office', { merit: 1 }), effect('resource', { key: 'money', delta: 2 }), effect('reputation', { delta: -2 })] },
+      { id: 'farm', title: '下乡劝农，看渠水和耕牛', days: 4, outcome: '你在乡里走了几圈，劝了几户补种，也记下两处该修的渠。', effects: [effect('office', { merit: 2 }), effect('stat', { key: 'ties', delta: 2 }), effect('health', { delta: -1 }), effect('flag', { key: 'official-farm-upright' })] },
+      { id: 'law', title: '坐堂理讼，把积下的案子清一清', days: 3, outcome: '你把积案逐条问过，判了几件小讼。卷宗薄了一层。', effects: [effect('office', { merit: 2 }), effect('stat', { key: 'intellect', delta: 2 }), effect('stat', { key: 'learning', delta: 1 }), effect('flag', { key: 'official-law-clear' })] },
+      { id: 'tax', title: '催征赋税，先把上面的数目凑齐', days: 3, outcome: '数目凑齐了，上官满意，乡里有人背后骂你。', effects: [effect('office', { merit: 1 }), effect('resource', { key: 'money', delta: 2 }), effect('reputation', { delta: -2 }), effect('flag', { key: 'official-tax-harsh' })] },
       { id: 'study', title: '闭门读书，公事只求无过', days: 2, outcome: '你读了几卷书，公事没有出错，也没有可记的功。', effects: [effect('stat', { key: 'learning', delta: 2 }), effect('office', { merit: -1 })] },
     ],
   },
   {
     id: 'official-evaluation', stages: ['young', 'middle', 'elder'], priority: 100, weight: 0, common: false,
-    maxPerLife: 3, requires: { officeStatus: 'serving' },
+    maxPerLife: 12, requires: { officeStatus: 'serving' },
     basis: 'inference',
     source: { title: '《唐六典》卷二·考功', quote: '凡考课之法有四善：一曰德义有闻，二曰清慎明著，三曰公平可称，四曰恪勤匪懈。', url: 'https://zh.wikisource.org/zh-hans/唐六典/卷002' },
     historyNote: '岁终考课、四善二十七最为制度背景；本局只分上考/中考/下考三等，并把当年功过折成分数，属于游戏简化。',
@@ -520,14 +535,14 @@ export const commonEvents = [
   },
   {
     id: 'official-mourning', stages: ['young', 'middle'], priority: 45, weight: 4,
-    cooldownDays: 500, maxPerLife: 2, requires: { officeStatus: 'serving' },
+    cooldownDays: 500, maxPerLife: 2, requires: { officeStatus: 'serving', notFlag: 'mourning-twice' },
     basis: 'historical',
     source: { title: '《唐会要》卷三十八', quote: '文官遭父母丧，听去职。', url: 'https://zh.wikisource.org/zh-hans/唐會要/卷038' },
     historyNote: '文官遭父母丧去职为史实；本局把守丧定为约二十五个月（《唐会要》卷三十七“三年之丧二十五月而毕”），具体起复、夺情程序为游戏推演。',
     title: '任上接到家中的丧信', text: '家里送来丧信，父母之中有一位过世了。按制，文官遭父母丧要解官守制。',
     options: [
-      { id: 'leave', title: '解官去职，回家守制', days: 3, outcome: '你把印信交回，回乡守制。任上的事交给别人。', effects: [effect('office', { value: { status: 'mourning' } }), effect('reputation', { delta: 3 }), effect('schedule', { eventId: 'official-return', inDays: 750, reason: '守制期满，听候起复' })] },
-      { id: 'stay', title: '上官不许去，留任夺情', days: 2, outcome: '上官说任上离不开你，只准短假。你留下了，乡里的议论也留下了。', effects: [effect('reputation', { delta: -3 }), effect('office', { merit: 1 }), effect('trait', { id: 'duoqing' }), effect('schedule', { eventId: 'official-return', inDays: 60, reason: '夺情留任' })] },
+      { id: 'leave', title: '解官去职，回家守制', days: 3, outcome: '你把印信交回，回乡守制。任上的事交给别人。', effects: [effect('mourning'), effect('office', { value: { status: 'mourning' } }), effect('reputation', { delta: 3 }), effect('schedule', { eventId: 'official-return', inDays: 750, reason: '守制期满，听候起复' })] },
+      { id: 'stay', title: '上官不许去，留任夺情', days: 2, outcome: '上官说任上离不开你，只准短假。你留下了，乡里的议论也留下了。', effects: [effect('mourning'), effect('reputation', { delta: -3 }), effect('office', { merit: 1 }), effect('trait', { id: 'duoqing' }), effect('flag', { key: 'official-duoqing' }), effect('schedule', { eventId: 'official-return', inDays: 60, reason: '夺情留任' })] },
     ],
   },
   {

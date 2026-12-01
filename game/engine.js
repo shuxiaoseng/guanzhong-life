@@ -216,13 +216,14 @@ export function choose(state, eventId, optionId, content) {
   let next = applyEffects(state, option.effects ?? [])
   next = { ...next, pending: null }
   const outcome = typeof option.outcome === 'function' ? option.outcome(next) : option.outcome
+  const optionTitle = typeof option.title === 'function' ? option.title(state) : option.title
   if (event.interrupt) {
     const resume = next.story?.resume ?? null
     next.story = {
       ...(next.story ?? {}),
       history: [...(next.story?.history ?? []), {
         scene: event.id, title: resolveEvent(event, state).title, optionId,
-        option: option.title, outcome,
+        option: optionTitle, outcome,
       }],
       scene: option.next ?? resume,
       resume: option.next ? resume : null,
@@ -233,7 +234,7 @@ export function choose(state, eventId, optionId, content) {
       ...(next.story ?? {}),
       history: [...(next.story?.history ?? []), {
         scene: event.id, title: resolveEvent(event, state).title, optionId,
-        option: option.title, outcome,
+        option: optionTitle, outcome,
       }],
       line: option.line ?? next.story?.line ?? null,
       scene: option.next ?? resume,

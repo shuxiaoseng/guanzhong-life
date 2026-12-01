@@ -6,6 +6,7 @@ const clerk = value => effect('person', { id: 'clerk', value: { name: '王五', 
 const neighbor = value => effect('person', { id: 'neighbor', value: { name: '周老六', role: '邻人', known: true, ...value } })
 const shopkeeper = value => effect('person', { id: 'shopkeeper', value: { name: '赵三', role: '货栈掌柜', known: true, ...value } })
 const scribe = value => effect('person', { id: 'scribe', value: { name: '李书吏', role: '书吏', known: true, ...value } })
+const homeVerb = state => state.character.role === 'potter' ? '开窑' : state.character.role === 'teacher' || state.character.role === 'official' ? '做手上的文书' : '下地'
 
 const favorText = state => state.world.flags['wrongful-clerk-grudge']
   ? '赵三听说你在集市上顶撞了王五，犹豫了半天才开口。他说这趟货本来想托别人，眼下缺人手，问你敢不敢接。'
@@ -17,7 +18,7 @@ export const wrongfulEvents = [
     basis: 'fiction',
     historyNote: '集市差役收摊钱、邻里争执为游戏虚构；唐代差役、市易与官物管理需另核，本事件只写场景和人情。',
     common: false, priority: 100, maxPerLife: 1, stages: ['young', 'middle', 'elder'], places: ['关中'], location: 'market',
-    requires: { not: { any: [{ flag: 'wrongful-toll-seen' }, { flag: 'wrongful-toll-missed' }] } },
+    requires: { not: { any: [{ flag: 'wrongful-toll-seen' }, { flag: 'wrongful-toll-missed' }, { officeStatus: 'serving' }] } },
     title: '收摊钱',
     text: '日头偏西，集市散了半条街。王五把佩刀往摊板上一搁，挨户收摊钱。周老六的菜筐被踢翻，青菜滚进泥里；王五说少一文，明天就别摆。周围人低头收摊，没人接话。你手里攥着几文钱，前面还有两个摊子，王五的靴子已经踩到你脚边。你听见周老六低声骂了一句，又咽回去。',
     options: [
@@ -67,7 +68,7 @@ export const wrongfulEvents = [
     title: '清白出县门',
     text: '县门开时，日头正好。王五站在阶下，没有看你。赵三的货栈开着门，周老六在街对面等你。王五没有过来，赵三也没有先开口。你身上没有案底，街上的人却都知道了这件事。你可以回村，也可以往西走；也可以去问一句，这桩事到底算不算完。你知道，这件事不会因为一张状纸就真的过去。',
     options: [
-      { id: 'home', title: '回村，照旧过日子', days: 2, outcome: '你回到村里，照旧下地/开窑。有人问起，你只说是一场误会。', effects: [effect('flag', { key: 'returned-home' }), effect('reputation', { delta: 1 }), effect('stat', { key: 'ties', delta: 1 })] },
+      { id: 'home', title: '回村，照旧过日子', days: 2, outcome: state => `你回到村里，照旧${homeVerb(state)}。有人问起，你只说是一场误会。`, effects: [effect('flag', { key: 'returned-home' }), effect('reputation', { delta: 1 }), effect('stat', { key: 'ties', delta: 1 })] },
       { id: 'thanks', title: '去货栈道谢', requires: { flag: 'wrongful-favor' }, days: 1, outcome: '你到货栈道谢。赵三留你喝了碗水，说往后有活还找你。', effects: [shopkeeper({ trust: 65 }), effect('stat', { key: 'ties', delta: 1 })] },
       { id: 'leave', title: '往西走，换个地方', days: 3, outcome: '你收拾了能带走的东西，往西去。县门在身后越来越小。', effects: [effect('place', { value: '河西' }), effect('flag', { key: 'left-home' })] },
       { id: 'confront', title: '去找王五问清楚', days: 2, outcome: '你去找王五。他站在街角，手按着刀，听你把话说完，只说了一句：往后小心点。', effects: [clerk({ trust: 20, facts: { grudge: true } }), effect('trait', { id: 'harbored-grievance' }), effect('flag', { key: 'wrongful-confronted' })] },

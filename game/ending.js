@@ -1,21 +1,85 @@
 import { roleProfile } from './content/index.js'
 import {
   seasonLabels, conditionLabels, objectLabels, registrationLabels, custodyLabels,
-  recordLabels, skillLabels, lineLabels,
+  recordLabels, skillLabels, lineLabels, officeStatusLabels, obligationKindLabels,
 } from './labels.js'
 
+const flagsOf = state => state.world.flags ?? {}
+const recordsOf = state => state.character.record ?? []
+const textLength = text => Array.from(text).length
+const sentence = text => /[。！？]$/.test(text) ? text : `${text}。`
+
 function legacyFor(state) {
-  const flags = state.world.flags ?? {}
+  const flags = flagsOf(state)
   const skills = state.character.skills ?? {}
-  const records = state.character.record ?? []
+  const records = recordsOf(state)
+  const role = state.character.role
+
   if (state.character.custody === 'bandit' || state.character.custody === 'escape') {
     return '山寨与逃亡路上没有田契，只有分给同伙的旧账和一条回不去的路。'
   }
   if (state.character.custody === 'prison') return '狱中没有田契，只有一页没写完的供词。'
+
+  // 盗案、逃亡最重；冤狱再分“昭雪/仍带旧痕”，案底不自动抹掉一生。
   if (records.includes('banditry')) return '案底里记着盗案，田和窑都换不回从前。'
-  if (records.includes('wrongful-conviction')) return '案底跟着你，后来的人只记得你走过的弯路。'
   if (records.includes('escape')) return '案底里记着越狱，走到哪里都要先看城门。'
-  if (state.character.role === 'farmer') {
+  if (flags['wrongful-exonerated']) {
+    return '旧卷重翻，那桩冤情终于昭雪；案底虽曾压在你身上，乡里到底重新认了你。'
+  }
+  if ((flags['wrongful-cleared'] || flags['wrongful-cleared-partial']) && !records.length) {
+    return '那场官物官司没有留下案底，县门外的日头，你后来常想起。'
+  }
+  if (records.includes('wrongful-conviction')) {
+    if (flags['amnestied'] || flags['explained-record'] || flags['neighbor-solidarity'] || flags['repaid-kindness']) {
+      return '虽有旧痕，乡里仍有人肯替你说话；你靠着熟人、旧活和一点好名声，在村中重新安下身来。'
+    }
+    return '案底跟着你，后来的人只记得你走过的弯路。'
+  }
+
+  if (role === 'official') {
+    if (flags['official-retired']) {
+      if (flags['official-farm-upright']) return '交印归乡时，当年劝过的渠和补种的田还在；县衙的鼓声只在梦里响。'
+      if (flags['official-law-clear']) return '交印归乡时，案牍里还压着几件断得清楚的旧案，乡里记得你没有枉过谁。'
+      if (flags['official-tax-harsh']) return '交印归乡时，考课簿上的功过都留在衙里；乡里记得的，是那些催得急的日子。'
+      if (flags['official-duoqing']) return '你曾夺情留任，后来交印归乡；印信放下了，乡里对你的议论没有全放下。'
+      return '你把印信交回，回到乡里；县衙的鼓声偶尔还会传进梦里。'
+    }
+    if (flags['official-duoqing']) return '任上遇父母丧而夺情留任，案牍没有断，乡里的议论也留在了身后。'
+    if (flags['official-tax-harsh']) return '催科严急的年月，考课簿上好看，乡里见你却先低头。'
+    if (flags['official-law-clear']) return '你断过的案子和积下的卷宗留在衙里，后人翻到时还看得见几行清楚的批语。'
+    if (flags['official-farm-upright']) return '你劝过的农、修过的渠和补种的田，后来还有人照着做。'
+    if (flags['study-story-office-law']) return '书箱里那几卷旧书，后来跟着你进了官署，压在律令文书旁边。'
+    if (flags['study-story-office-county']) return '书箱里那几卷旧书，后来跟着你进了县衙。'
+    if (flags['study-story-office-scribe']) return '你抄过的文书和写稳的字，留在了衙门的值房里。'
+    if ((state.character.office?.evaluations ?? 0) > 0) {
+      return '历任考课和几卷案牍留在衙里，品阶不高，日子却是一年一年熬出来的。'
+    }
+    return '任上的公事和考课簿留在衙里，你带着一身官场规矩退到晚年。'
+  }
+
+  if (role === 'teacher') {
+    if (flags['teacher-bookbox-given']) return '书箱留给了村学，里面的旧书还有孩子接着读。'
+    if (flags['teacher-bookbox-sold']) return '书箱卖了，换过一点养老钱；学屋里还留着几张你写过的字纸。'
+    if (flags['teacher-bookbox-kept']) return '书箱留在身边，纸边发脆，夜里仍有人点灯翻一页。'
+    if (flags['teacher-county']) return '县学的抄书桌和村学的旧案，都记得你教过的孩子。'
+    if (flags['teacher-village']) return '祠堂那张桌子和几册旧书，留给了村里的孩子。'
+    if (flags['teacher-student-recommended']) return '你写过的荐书和教过的学童，后来还有人提起。'
+    return '留下的是一口书箱、几张字纸和几个认得了字的孩子。'
+  }
+
+  if (role === 'potter') {
+    if (flags['potter-story-handed']) return '窑火、泥性和旧客商都交给了学徒，窑没有熄。'
+    if (flags['potter-story-sold']) return '窑卖了，屋里只留下几件旧器；买主量窑那天的日头，你后来常想起。'
+    if (flags['potter-story-kept']) return '最后一窑的器物没有卖，留在屋里；火光照过的裂纹，后来还在。'
+    if (flags['potter-kiln-fixed']) return '中年修过的那口窑撑到了晚年，火路和窑壁都还有你补过的痕迹。'
+    if (flags['potter-master']) return '把火候、泥性和器样传给了学徒。'
+    if (flags['potter-handover']) return '窑有人接着烧，旧客商也认这口窑。'
+    if (flags['potter-last-firing']) return '最后一窑的器物分给了邻人和学徒，窑口从此封上。'
+    if ((skills.kiln ?? 0) >= 4) return '留下一窑烧熟的器样和几个认得的客商。'
+    return '留下一口旧窑和几件没卖完的器物。'
+  }
+
+  if (role === 'farmer') {
     if (flags['county-friend-legacy']) return '走老了的县城路上，还有一辆肯停下来捎你的车。'
     if (flags['water-friend-legacy']) return '当年分过半夜水的两户人家，如今还轮着提灯走渠。'
     if (flags['cart-child-legacy']) return '孩子接过你的熟路，县里和田边都有一扇为家人开着的门。'
@@ -36,10 +100,14 @@ function legacyFor(state) {
     if (flags['flood-sheltered-kin']) return '大水那年你带孩子去高处投亲，回来时田界石已经找不着了。'
     if (flags['grain-field-sold']) return '田卖过，仓门空过，后来的人只记得你算得清每一袋粮。'
     if (flags['grain-debt-settled'] || flags['grain-line-kept']) return '仓门的木闩和选种的法子一起交了下去，旧账也在木板上划清了。'
-    if (flags['study-story-office-county'] || flags['study-story-office-law'] || flags['study-story-office-scribe']) return '书箱里那几卷旧书，后来跟着你进了县衙/官署。'
-    if (flags['study-story-village-teacher'] || flags['study-story-fail-teach']) return '你教过的孩子认得了字，农忙时仍旧下地。'
+    if (flags['study-story-office-county']) return '书箱里那几卷旧书，后来跟着你进了县衙。'
+    if (flags['study-story-office-law']) return '书箱里那几卷旧书，后来跟着你进了官署。'
+    if (flags['study-story-office-scribe']) return '书箱里那几卷旧书，后来跟着你进了衙门的值房。'
+    if (flags['study-story-village-teacher'] || flags['study-story-fail-teach'] || flags['study-story-teacher-village']) return '你教过的孩子认得了字，农忙时仍旧下地。'
     if (flags['study-story-child-schooled']) return '孩子识了字，后来能自己读契、写信。'
     if (flags['study-story-bookbox-given']) return '书箱交了出去，里面的旧书有人接着读。'
+    if (flags['study-story-bookbox-kept']) return '书箱留在屋角，里面的旧书和字纸都还在。'
+    if (flags['study-story-books-sold']) return '书卖了，换过几斗粮；箱底还留着几页没写完的字。'
     if (flags['tax-corrected']) return '税簿上争回过一斗，里正后来见你，总要先把数目念一遍。'
     if (flags['farmer-master']) return '把辨种、看水、养地的办法传给了后辈。'
     if (flags['farmer-handover']) return '田界、旧账和邻里的往来交给了孩子。'
@@ -47,13 +115,85 @@ function legacyFor(state) {
     if ((skills.farm ?? 0) >= 4) return '留下几季试出来的种法和一条走熟的田埂。'
     return '留下几亩田和一本没算完的旧账。'
   }
-  if (state.character.role === 'potter') {
-    if (flags['potter-master']) return '把火候、泥性和器样传给了学徒。'
-    if (flags['potter-handover']) return '窑有人接着烧，旧客商也认这口窑。'
-    if ((skills.kiln ?? 0) >= 4) return '留下一窑烧熟的器样和几个认得的客商。'
-    return '留下一口旧窑和几件没卖完的器物。'
-  }
+
   return '把读过的书和做过的事，留给了后来的人。'
+}
+
+function originFor(state) {
+  const place = state.world.place ?? '关中'
+  if (state.character.role === 'official') return `你本是${place}的农家子，后来入了官`
+  if (state.character.role === 'teacher') return `你本是${place}的读书人，后来以教书为业`
+  if (state.character.role === 'potter') return `你生在${place}的窑户人家`
+  return `你生在${place}的农户人家`
+}
+
+function mainLineFor(state) {
+  const line = state.story?.line
+  if (line && line !== 'adult') return `这一生沿着${lineLabels[line] ?? line}走下来`
+  if (state.character.role === 'official') return '一生在案牍、簿书和考课里'
+  if (state.character.role === 'teacher') return '一生与书箱、学童为伴'
+  if (state.character.role === 'potter') return '一生守着窑火与泥性'
+  return '一生守着田里的活'
+}
+
+function turningFor(state) {
+  const flags = flagsOf(state)
+  const records = recordsOf(state)
+  const office = state.character.office ?? { status: 'none' }
+  if (records.includes('wrongful-conviction') && flags['wrongful-exonerated']) return '你递状申诉，旧日那桩案子终于重新开审，把压在身上的案底翻了过去。'
+  if (flags['wrongful-cleared'] || flags['wrongful-cleared-partial']) return '一场官物官司，你在县厅里把凭据说清，最后空着手出了县门。'
+  if (flags['war-served'] || flags['served-war-winter']) return '兵灾那年你应募入营，在营里熬过一冬，回来时田里的活已经换了一季。'
+  if (flags['war-fled']) return '兵灾起时你带着家人往西走，再回来，村口的路已经换了样子。'
+  if (flags['drought-left-village'] || flags['locust-left-field']) return '荒年你锁了门，去别处找活，回来时田里只剩一季的残秆。'
+  if (flags['flood-sheltered-kin']) return '大水那年你带孩子去高处投亲，回来时田界石已经找不着了。'
+  if (flags['official-retired']) {
+    const route = flags['exam-passed'] || flags['exam-prefectural'] ? '你从州县榜下走进官府，' : ''
+    return `${route}在任上熬到年老，把印信交回，回到乡里。`
+  }
+  if (flags['exam-passed'] || flags['exam-prefectural']) return '你从州县榜下一路考到省试，把名字留在了榜上。'
+  if (flags['study-story-office-county'] || flags['study-story-office-law'] || flags['study-story-office-scribe']) return '后来你凭着几卷旧书进了官府，从案卷和簿书里学做事。'
+  if (office.status === 'serving') return '你在县衙里坐堂理案，考课簿一年年记下去。'
+  if (flags['grain-field-sold']) return '荒年卖过田，仓门空过，后来又一点点把日子接上。'
+  if (flags['war-an-shi']) return '安史兵起，粮价一年年涨，你把一家的口粮算了又算。'
+  return ''
+}
+
+function familyFor(state, compact = false) {
+  const partner = state.household.partnerId
+    ? state.people[state.household.partnerId]?.name ?? '伴侣'
+    : null
+  const children = state.household.children?.length ?? 0
+  if (compact) {
+    if (partner && children) return `家里有${partner}和${children}个孩子送终。`
+    if (partner) return `${partner}一直陪你到晚年。`
+    if (children) return `${children}个孩子后来各自立了户。`
+    return '没有成家，也没有子女送终。'
+  }
+  if (partner && children) return `成家后，${partner}和你把${children}个孩子拉扯大。`
+  if (partner) return `成家后，${partner}一直陪你过到晚年。`
+  if (children) return `你独自把${children}个孩子带大。`
+  return '成家的事始终没有落定，日子大多一个人过。'
+}
+
+function oldAgeFor(state) {
+  const flags = flagsOf(state)
+  if (flags['neighbor-solidarity'] || flags['county-friend-legacy'] || flags['water-friend-legacy'] || flags['neighbor-helps-old']) {
+    return '晚年门口常有人来坐，缺什么也有人搭手。'
+  }
+  if ((state.character.reputation ?? 0) >= 45) return '晚年乡里还肯叫你一声，路上遇见的总要点个头。'
+  if ((state.character.reputation ?? 0) < 25) return '晚年门前的路冷清，来往的人不多。'
+  return '晚年日子过得慢，门前那条路走熟了。'
+}
+
+function buildLifeText({ core, turning, family, compactFamily, oldAge, legacy }) {
+  let text = [core, turning, family, oldAge, legacy].filter(Boolean).join('')
+  if (!/[。！？]$/.test(text)) text += '。'
+  if (textLength(text) < 90) text += '身后事按乡里的规矩办完，熟人送到村口。'
+  if (textLength(text) > 160) text = [core, turning, family, legacy].filter(Boolean).join('')
+  if (textLength(text) > 160) text = [core, turning, compactFamily, legacy].filter(Boolean).join('')
+  if (textLength(text) > 160) text = [core, turning, legacy].filter(Boolean).join('')
+  if (textLength(text) < 90) text += '身后事按乡里的规矩办完，熟人送到村口。'
+  return text
 }
 
 // 终局只读已经落下的状态：不再新增事件，也不改写前面的选择。
@@ -73,12 +213,14 @@ export function lifeEnding(state) {
     .map(object => `${objectLabels[object.id] ?? object.id}（${conditionLabels[object.condition] ?? object.condition ?? '旧物'}）`)
   const openObligations = Object.values(state.obligations)
     .filter(item => item.status !== 'settled' && item.status !== 'closed')
-    .map(item => item.note || item.kind)
+    .map(item => item.note || obligationKindLabels[item.kind] || item.kind)
   const publicEvents = (state.world.public ?? []).map(item => item.title)
   const choices = state.journal.filter(entry => entry.eventId !== 'life-end').length
   const age = death.age ?? state.character.age
   const office = state.character.office ?? { status: 'none' }
-  const officeFacts = office.status === 'none' ? [] : [['官职', (office.title ?? '在任') + (office.rank ? ` · ${office.rank}` : '')]]
+  const officeFacts = office.status === 'none'
+    ? []
+    : [['官职', `${office.title ?? '在任'}${office.rank ? ` · ${office.rank}` : ''}`], ['仕途', officeStatusLabels[office.status] ?? office.status]]
   const custody = state.character.custody ?? 'free'
   const wanted = state.character.wanted ?? 0
   const records = state.character.record ?? []
@@ -86,23 +228,49 @@ export function lifeEnding(state) {
     custody === 'free' ? null : ['境况', (custodyLabels[custody] ?? custody) + (state.character.custodyPlace ? ` · ${state.character.custodyPlace}` : '')],
     wanted > 0 ? ['通缉', `${wanted} 级`] : null,
     records.length ? ['案底', records.map(id => recordLabels[id] ?? id).join('、')] : null,
+    flagsOf(state)['wrongful-exonerated'] ? ['旧案', '已昭雪'] : null,
   ].filter(Boolean)
   const skillFacts = Object.entries(state.character.skills ?? {})
     .filter(([, value]) => value > 0)
     .map(([key, value]) => `${skillLabels[key] ?? key} ${value}`)
   const legacy = legacyFor(state)
   const counts = state.eventState?.counts ?? {}
+  const flags = flagsOf(state)
   const tradeFacts = state.character.role === 'farmer'
     ? [['收成', `${counts['farmer-harvest'] ?? 0} 季`], ['田土', conditionLabels[state.objects.field?.condition] ?? '旧田']]
     : state.character.role === 'potter'
-      ? [['烧窑', `${counts['potter-firing'] ?? 0} 窑`], ['客商', state.world.flags['regular-buyer'] ? '有长期主顾' : '靠集市零卖']]
-      : []
+      ? [
+        ['烧窑', `${counts['potter-firing'] ?? 0} 窑`],
+        ['窑口', flags['potter-story-sold'] ? '已卖' : conditionLabels[state.objects.kiln?.condition] ?? '旧窑'],
+        ['客商', flags['regular-buyer'] ? '有长期主顾' : '靠集市零卖'],
+        ['传艺', flags['potter-story-handed'] || flags['potter-master'] ? '有人接火' : flags['potter-story-sold'] ? '窑已易主' : '自己守火'],
+      ]
+      : state.character.role === 'teacher'
+        ? [
+          ['教席', flags['teacher-county'] ? '县学' : flags['teacher-village'] ? '村学' : '私塾'],
+          ['书箱', flags['teacher-bookbox-given'] ? '留给村学' : flags['teacher-bookbox-sold'] ? '已卖' : flags['teacher-bookbox-kept'] ? '留在身边' : '几卷旧书'],
+          ['学童', flags['teacher-student-recommended'] ? '替学生写过荐书' : `${counts['teacher-tuition'] ?? 0} 季束脩`],
+        ]
+        : state.character.role === 'official'
+          ? [
+            ['历任考课', `${office.evaluations ?? 0} 次`],
+            ['品阶', `${office.title ?? '未入官'}${office.rank ? ` · ${office.rank}` : ''}`],
+            ['官声', flags['official-farm-upright'] ? '劝农循吏' : flags['official-law-clear'] ? '理讼明察' : flags['official-tax-harsh'] ? '催科严急' : flags['official-duoqing'] ? '夺情留任' : '循例任事'],
+          ]
+          : []
+
+  const text = buildLifeText({
+    core: `你活到 ${age} 岁。${originFor(state)}，${mainLineFor(state)}。`,
+    turning: turningFor(state),
+    family: familyFor(state),
+    compactFamily: familyFor(state, true),
+    oldAge: oldAgeFor(state),
+    legacy: sentence(legacy),
+  })
 
   return {
     title: death.reason === 'age' ? '寿终' : custody === 'prison' ? '狱中病故' : custody === 'bandit' ? '亡命途中' : '伤病没有再起来',
-    text: death.reason === 'age'
-      ? `你活到 ${age} 岁，在${death.place ?? state.world.place}合上了眼。${legacy}`
-      : `伤病拖了这些日子，到 ${age} 岁这年终究没有再来。家里把该交代的事一件件交代完。${legacy}`,
+    text,
     facts: [
       ['享年', `${age} 岁`],
       ['卒年', `公元 ${death.year ?? state.clock.year} 年 · ${seasonLabels[death.season] ?? '冬'}`],
@@ -119,10 +287,12 @@ export function lifeEnding(state) {
       ...(skillFacts.length ? [['本事', skillFacts.join('、')]] : []),
       ...(state.story?.line ? [['主线', lineLabels[state.story.line] ?? state.story.line]] : []),
       ['传下', legacy],
-      ...(state.world.flags['child-supper-memory'] ? [['家事', '那一晚分吃烘粟，孩子把最好的一粒留给你。']] : []),
-      ...(state.world.flags['child-first-row'] ? [['家事', '孩子第一回独自播的那一垄，垄头插着你留下的树枝。']] : []),
-      ...(state.world.flags['child-schooled'] ? [['家事', '孩子认得字，能替家里读契、写信。']] : []),
-      ...(state.world.flags['served-war-winter'] ? [['旧事', '曾随车进京应募，在营中度过一冬。']] : []),
+      ...(flags['child-supper-memory'] ? [['家事', '那一晚分吃烘粟，孩子把最好的一粒留给你。']] : []),
+      ...(flags['child-first-row'] ? [['家事', '孩子第一回独自播的那一垄，垄头插着你留下的树枝。']] : []),
+      ...(flags['child-schooled'] ? [['家事', '孩子认得字，能替家里读契、写信。']] : []),
+      ...(flags['served-war-winter'] ? [['旧事', '曾随车进京应募，在营中度过一冬。']] : []),
+      ...(flags['official-retired'] ? [['旧事', '年老交印，致仕归乡。']] : []),
+      ...(flags['wrongful-exonerated'] ? [['旧事', '旧卷重翻，冤情昭雪。']] : []),
       ['未了欠约', openObligations.length ? openObligations.join('、') : '无'],
       ['亲历大事', publicEvents.length ? publicEvents.join('、') : '无'],
       ['手记', `${choices} 次抉择`],

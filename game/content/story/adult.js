@@ -24,7 +24,7 @@ export const adultStory = [
     options: [
       { id: 'settle', title: '把这一年挣的攒下来，先不折腾', days: 2, next: 'story-adult-crossroads', outcome: '你把钱和粮分开收好，第一次觉得日子有一点底。', effects: [effect('resource', { key: 'money', delta: 1 }), effect('flag', { key: 'adult-saved' })] },
       { id: 'move', title: '换个地方，再试一年', days: 3, next: 'story-adult-crossroads', outcome: '你收拾了行李，往另一个方向去。', effects: [effect('location', { value: 'road' }), effect('flag', { key: 'adult-moved' })] },
-      { id: 'learn', title: '把晚上的时间留给读书/学手艺', days: 2, next: 'story-adult-crossroads', outcome: '你白天做活，晚上学一点，日子紧，却没有白过。', effects: [effect('stat', { key: 'learning', delta: 2 }), effect('stat', { key: 'craft', delta: 1 }), effect('flag', { key: 'adult-learned' })] },
+      { id: 'learn', title: state => state.character.role === 'potter' ? '把晚上的时间留给学手艺' : '把晚上的时间留给读书', days: 2, next: 'story-adult-crossroads', outcome: state => state.character.role === 'potter' ? '你白天做活，晚上跟着父亲学一点火候和器样，日子紧，却没有白过。' : '你白天做活，晚上就着灯读几页书，日子紧，却没有白过。', effects: [effect('stat', { key: 'learning', delta: 2 }), effect('stat', { key: 'craft', delta: 1 }), effect('flag', { key: 'adult-learned' })] },
     ],
   },
   {

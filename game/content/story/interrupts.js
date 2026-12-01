@@ -6,6 +6,14 @@ const health = delta => effect('health', { delta })
 const stat = (key, delta) => effect('stat', { key, delta })
 const ties = delta => effect('stat', { key: 'ties', delta })
 const obligation = value => effect('obligation', value)
+const storyFocus = state => {
+  if (state.character.role === 'potter') return '窑'
+  if (state.character.role === 'teacher' || state.character.role === 'official') return '书箱'
+  if (state.story?.line === 'study') return '书箱'
+  if (state.story?.line === 'ox') return '牛'
+  if (state.story?.line === 'water') return '水渠'
+  return '田里的活'
+}
 
 // 历史事件不是背景数值，而是插进故事线的一幕。
 // 每一幕解决后用 resume 回到原线；也可以 next 到一条短支线。
@@ -170,9 +178,9 @@ export const familyStory = [
     basis: 'fiction',
     historyNote: '故事线中的议亲为游戏虚构；唐代婚配禁令与良贱界限见《唐律疏议》户婚第191、192条，具体人家与礼钱为推演。',
     title: '有人来问你的婚事',
-    text: '媒人坐在门槛上，说邻村有一户人家，儿女年纪相当，问你家愿不愿意先见一面。你手里有田/书/牛要照看，成家会多一双手，也会多一张嘴。',
+    text: state => `媒人坐在门槛上，说邻村有一户人家，儿女年纪相当，问你家愿不愿意先见一面。你手里还有${storyFocus(state)}要照看，成家会多一双手，也会多一张嘴。`,
     options: [
-      { id: 'marry', title: '应下这门亲事，先见一面', days: 3, resume: true, outcome: '两家换了庚帖，量过用度，把婚事定了下来。', effects: [effect('person', { id: 'spouse', value: { name: '配偶', role: '良人', trust: 60, known: true } }), effect('household', { value: { partnerId: 'spouse', members: ['player', 'father', 'mother', 'spouse'] } }), effect('flag', { key: 'married' }), effect('flag', { key: 'story-married' })] },
+      { id: 'marry', title: '应下这门亲事，先见一面', days: 3, resume: true, outcome: '两家换了庚帖，量过用度，把婚事定了下来。', effects: [effect('person', { id: 'spouse', value: { name: '配偶', role: '良人', trust: 60, known: true } }), effect('household', { value: { partnerId: 'spouse', members: ['player', 'spouse'] } }), effect('flag', { key: 'married' }), effect('flag', { key: 'story-married' })] },
       { id: 'wait', title: '先缓一缓，等手头宽裕', days: 1, resume: true, outcome: '你让媒人先回话。门关上后，屋里安静了一会儿。', effects: [effect('flag', { key: 'marriage-deferred' })] },
     ],
   },

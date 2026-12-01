@@ -31,6 +31,23 @@ export function lawAction(state, action, context = {}) {
   const legalStatus = state.household?.legalStatus ?? 'unknown'
 
   if (action === 'exam') {
+    const records = state.character?.record ?? []
+    if (records.includes('banditry') || records.includes('escape')) {
+      return result(state, 'prohibited', {
+        source: source.exam,
+        basis: 'inference',
+        reason: '身负盗案或逃亡案底，不得应举',
+        historyNote: '唐令与贡举条文中未见逐条列举“案底不得应举”的资格条文；此处由负案在身、不得辄入贡举的推断作禁，属游戏推演，不作唐律原文。',
+      })
+    }
+    if (records.includes('wrongful-conviction')) {
+      return result(state, 'prohibited', {
+        source: source.exam,
+        basis: 'inference',
+        reason: '有罪案在身，不得应举',
+        historyNote: '现存贡举资格条文未把“冤狱已结”逐条写死；本局按有罪案在身者先不得应举处理，属推演，翻案后可再议。',
+      })
+    }
     if (legalStatus === '良人') return result(state, 'allowed', { source: source.exam, reason: '良人应举' })
     if (restrictedExam.has(legalStatus)) return result(state, 'prohibited', { source: source.exam, reason: '身份限制，不得应举；具体资格待个案核' })
     return result(state, 'pending', { source: source.exam, reason: '该身份应举资格未见明确依据，标为待核' })

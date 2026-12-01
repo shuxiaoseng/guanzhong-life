@@ -7,7 +7,7 @@ import { optionHints } from './hints.js'
 import {
   seasonLabels, registrationLabels, custodyLabels, storyLineLabels, locationLabels,
   personRoleLabels, studyLabels, studyTrackLabels, recordLabels, objectKindLabels,
-  objectConditionLabels, obligationKindLabels, skillLabels, healthConditionLabels,
+  objectConditionLabels, obligationKindLabels, skillLabels, healthConditionLabels, officeStatusLabels,
 } from './labels.js'
 
 const engineStorageKey = 'guanzhong-engine-v1'
@@ -189,7 +189,11 @@ function engineView() {
   const office = engineLife.character.office ?? { status: 'none' }
   const officeLabel = office.status === 'serving'
     ? (office.title ?? '在任') + (office.rank ? ' · ' + office.rank : '') + ' · 考第 ' + office.evaluations
-    : office.status === 'mourning' ? '守制中' : '未入官'
+    : office.status === 'mourning'
+      ? '守制中'
+      : office.status === 'retired'
+        ? (office.title ? office.title + ' · ' : '') + '已致仕'
+        : officeStatusLabels[office.status] ?? '未入官'
 
   const event = currentEvent(engineLife)
   const last = engineLife.journal.at(-1)
