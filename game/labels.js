@@ -2,7 +2,7 @@
 export const seasonLabels = { spring: '春', summer: '夏', autumn: '秋', winter: '冬' }
 export const registrationLabels = { registered: '已登记', pending: '待附户', disputed: '有争' }
 export const custodyLabels = { free: '自由身', prison: '在狱', escape: '逃亡', bandit: '亡命' }
-export const lineLabels = { water: '水线', ox: '牛线', grain: '粮线', study: '学线' }
+export const lineLabels = { water: '水线', ox: '牛线', grain: '粮线', study: '学线', adult: '成家线', potter: '陶工线' }
 export const storyLineLabels = lineLabels
 
 export const locationLabels = {

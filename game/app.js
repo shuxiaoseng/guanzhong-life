@@ -511,8 +511,10 @@ root.addEventListener('click', (event) => {
     render(false)
   } else if (button.dataset.engineStart) {
     const year = selectedOrigin === 'adult' ? 755 : Number(selectedOrigin)
-    const story = selectedOrigin !== 'adult' && button.dataset.engineStart === 'farmer' ? 'farmer' : undefined
-    const newborn = createGame({ seed: Date.now() & 0xffff, year, roleId: button.dataset.engineStart, story, survival: true })
+    const roleId = button.dataset.engineStart
+    const story = roleId === 'farmer' ? (selectedOrigin === 'adult' ? 'adult' : 'farmer') : roleId === 'potter' ? 'potter' : undefined
+    const newborn = createGame({ seed: Date.now() & 0xffff, year, roleId, story, survival: true })
+    if (story === 'potter' && selectedOrigin === 'adult') newborn.story.scene = 'story-potter-teen'
     engineLife = selectedOrigin === 'adult' ? setAge(newborn, 16) : openNextEvent(newborn)
     lastEngineDeltas = []
     lastChangedKeys = new Set()

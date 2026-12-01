@@ -15,8 +15,8 @@ function isOfficial(state) {
 
 const MODES = [
   { id: 'farmer-story', label: '739 农户·出生故事', make: seed => createGame({ seed, year: 739, roleId: 'farmer', story: 'farmer', survival: true }) },
-  { id: 'farmer-adult', label: '755 农户·16 岁开局', make: seed => setAge(createGame({ seed, year: 755, roleId: 'farmer', survival: true }), 16) },
-  { id: 'potter', label: '739 陶工·无故事线', make: seed => createGame({ seed, year: 739, roleId: 'potter', survival: true }) },
+  { id: 'farmer-adult', label: '755 农户·16 岁开局', make: seed => setAge(createGame({ seed, year: 755, roleId: 'farmer', story: 'adult', survival: true }), 16) },
+  { id: 'potter', label: '739 陶工·无故事线', make: seed => createGame({ seed, year: 739, roleId: 'potter', story: 'potter', survival: true }) },
 ]
 
 function play(seed, mode) {

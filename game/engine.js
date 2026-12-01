@@ -314,9 +314,11 @@ export function createGame(options = {}) {
     for (const id of profile.objects) state.objects[id] ??= { id, kind: id, condition: 'new', tags: [] }
   }
   if (options.story) {
+    const starts = { farmer: 'story-farmer-birth', adult: 'story-adult-start', potter: 'story-potter-birth' }
     state.story = {
-      line: null, scene: 'story-farmer-birth', seeds: ['water', 'ox', 'grain', 'study'],
-      history: [], done: false, resume: null, interrupts: [],
+      line: options.story === 'adult' ? 'adult' : options.story === 'potter' ? 'potter' : null,
+      scene: starts[options.story] ?? 'story-farmer-birth',
+      seeds: ['water', 'ox', 'grain', 'study'], history: [], done: false, resume: null, interrupts: [],
     }
   }
   return state
