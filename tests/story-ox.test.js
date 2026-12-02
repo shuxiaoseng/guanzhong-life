@@ -29,7 +29,7 @@ const AGE_BANDS = {
   'story-ox-young': [16, 19],
   'story-ox-adult': [25, 30],
   'story-ox-middle': [35, 45],
-  'story-ox-old': [60, 70],
+  'story-ox-old': [60, 85],
 }
 
 test('the ox line is six authored scenes, from story-ox-child to story-ox-old', () => {

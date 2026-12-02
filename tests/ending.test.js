@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { advance, choose, createGame, eligibleEvents, openNextEvent } from '../game/engine.js'
-import { deserializeState, setAge } from '../game/model.js'
+import { deserializeState, MAX_AGE, setAge } from '../game/model.js'
 import { lifeEnding } from '../game/ending.js'
 
 const pending = (state, eventId) => ({ ...state, pending: { eventId, openedDay: state.clock.day } })
@@ -32,20 +32,20 @@ test('fatal illness ends the life and writes one closing entry', () => {
 
 test('a life ends at the age limit and stops advancing', () => {
   const state = setAge(createGame({ seed: 2, year: 755 }), 20)
-  const before = advance(state, 360 * 49)
-  assert.equal(before.character.age, 69)
+  const before = advance(state, 360 * (MAX_AGE - 21))
+  assert.equal(before.character.age, MAX_AGE - 1)
   assert.equal(before.character.alive, true)
 
   const dead = advance(before, 360)
-  assert.equal(dead.character.age, 70)
+  assert.equal(dead.character.age, MAX_AGE)
   assert.equal(dead.character.alive, false)
   assert.equal(dead.character.death.reason, 'age')
-  assert.equal(dead.character.death.year, 755 + 50)
+  assert.equal(dead.character.death.year, 755 + (MAX_AGE - 20))
 
   const ending = lifeEnding(dead)
   assert.equal(ending.title, '寿终')
-  assert.ok(ending.text.includes('70 岁'))
-  assert.equal(ending.facts.find(([key]) => key === '卒年')[1], '公元 805 年 · 春')
+  assert.ok(ending.text.includes(`${MAX_AGE} 岁`))
+  assert.equal(ending.facts.find(([key]) => key === '卒年')[1], `公元 ${755 + (MAX_AGE - 20)} 年 · 春`)
 
   const after = advance(dead, 360)
   assert.equal(after.clock.day, dead.clock.day)

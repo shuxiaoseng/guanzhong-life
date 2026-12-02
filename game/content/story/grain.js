@@ -144,7 +144,7 @@ export const grainStory = [
   },
   {
     id: 'story-grain-old', story: true, line: 'grain', roles: ['farmer'],
-    requires: { ageMin: 60, ageMax: 70 }, basis: 'fiction',
+    requires: { ageMin: 60, ageMax: 85 }, basis: 'fiction',
     historyNote: '仓门、种袋与旧账交后辈为游戏虚构；唐代家户传承、田宅与债务继承需按律令及出土文书另核，本幕只收束粮线。',
     title: '仓门的木闩',
     text: '仓门的木闩换过三回，门槛也被踩得凹下去。后辈站在仓里，问哪一袋是明年的种，哪一袋该先吃。你把袋上的记号一一指过去，又想起当年父亲把一袋粟推到门槛上的那个秋后。风从门缝进来，吹动梁下挂着的旧簸箕。后辈没有立刻接话，只把袋口重新扎紧。',

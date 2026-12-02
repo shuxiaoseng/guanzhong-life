@@ -79,12 +79,24 @@ export function settleYear(state, year) {
     state.character.health -= 15
     flags.push('窑烟伤肺')
   }
-  if (age >= 50) state.character.health -= 1
-  if (age >= 60 && randomFor(state.seed, `aging-60:${year}`) < 0.5) state.character.health -= 1
+  // 晚年不是一刀切：越往后，一年的自然亏损越重，康健高低才真正拉开寿命。
+  if (age >= 75) {
+    state.character.health -= 6
+    if (randomFor(state.seed, `aging-75:${year}`) < 0.5) state.character.health -= 2
+  } else if (age >= 68) {
+    state.character.health -= 4
+    if (randomFor(state.seed, `aging-68:${year}`) < 0.5) state.character.health -= 1
+  } else if (age >= 60) {
+    state.character.health -= 2
+    if (randomFor(state.seed, `aging-60:${year}`) < 0.5) state.character.health -= 1
+  } else if (age >= 50) {
+    state.character.health -= 1
+  }
 
-  const illnessChance = age >= 60 ? 0.14 : age >= 40 ? 0.07 : 0.005
+  // 高龄冬病更凶：七十二岁以后概率抬到 0.18，六十至七十一岁维持 0.12。
+  const illnessChance = age >= 72 ? 0.18 : age >= 60 ? 0.12 : age >= 40 ? 0.07 : 0.005
   if (randomFor(state.seed, `survival-illness:${year}`) < illnessChance) {
-    state.character.health -= 10
+    state.character.health -= age >= 72 ? 10 : age >= 60 ? 9 : 10
     flags.push('病了一冬')
   }
 

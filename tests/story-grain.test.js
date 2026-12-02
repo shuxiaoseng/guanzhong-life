@@ -106,7 +106,7 @@ test('the four age bands and branch scenes line up with young/middle/old stages'
     'story-grain-rent-tax': [25, 30],
     'story-grain-famine': [35, 45],
     'story-grain-debt': [35, 45],
-    'story-grain-old': [60, 70],
+    'story-grain-old': [60, 85],
   }
   assert.deepEqual([...byId.keys()], Object.keys(bands), 'no unlisted scene sneaks into the chain')
   for (const [id, [ageMin, ageMax]] of Object.entries(bands)) {

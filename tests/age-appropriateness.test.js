@@ -4,7 +4,7 @@ import {
   advance, advanceToNextEvent, choose, createGame, eligibleEvents, openNextEvent,
 } from '../game/engine.js'
 import { availableOptions, childAgeOf, matches, resolveEvent } from '../game/events.js'
-import { deserializeState, setAge, stageForAge } from '../game/model.js'
+import { deserializeState, MAX_AGE, setAge, stageForAge } from '../game/model.js'
 import { getEvent } from '../game/content/index.js'
 import { lifeEnding } from '../game/ending.js'
 
@@ -219,11 +219,15 @@ const ageRules = {
   'farmer-winter-work': [16, 59],
   'common-rain': [8, 59],
   'elder-child-marriage': [40, 65],
-  'elder-grandchild': [52, 70],
-  'elder-old-friend': [55, 70],
-  'elder-will-ledger': [60, 70],
-  'elder-winter-hearth': [63, 70],
-  'elder-spring-eaves': [66, 70],
+  'elder-grandchild': [52, 85],
+  'elder-old-friend': [55, 85],
+  'elder-will-ledger': [60, 85],
+  'elder-winter-hearth': [63, 85],
+  'elder-spring-eaves': [66, 85],
+  'elder-frail-winter': [60, 85],
+  'elder-lamp-low': [60, 85],
+  'elder-seventy-banquet': [70, 85],
+  'elder-eighty-sun': [77, 85],
 }
 
 const childAgeRules = {
@@ -256,13 +260,13 @@ function auditLife(seed, mode, useGoal) {
   for (let guard = 0; guard < 900 && state.character.alive; guard += 1) {
     state = openNextEvent(state)
     if (!state.pending) {
-      state = advanceToNextEvent(state, undefined, 70)
+      state = advanceToNextEvent(state, undefined, MAX_AGE)
       continue
     }
     const event = getEvent(state.pending.eventId)
     const options = availableOptions(event, state)
     if (!options.length) {
-      state = advanceToNextEvent(state, undefined, 70)
+      state = advanceToNextEvent(state, undefined, MAX_AGE)
       continue
     }
     log.push({
@@ -277,7 +281,7 @@ function auditLife(seed, mode, useGoal) {
     const chosen = preferred.map(id => options.find(option => option.id === id)).find(Boolean) ?? options[0]
     state = choose(state, event.id, chosen.id)
     state = openNextEvent(state)
-    if (!state.pending && state.character.alive) state = openNextEvent(advanceToNextEvent(state, undefined, 70))
+    if (!state.pending && state.character.alive) state = openNextEvent(advanceToNextEvent(state, undefined, MAX_AGE))
   }
   return log
 }

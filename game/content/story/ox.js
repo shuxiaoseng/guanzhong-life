@@ -173,7 +173,7 @@ export const oxStory = [
   },
   {
     id: 'story-ox-old', story: true, line: 'ox', roles: ['farmer'],
-    requires: { ageMin: 60, ageMax: 70 }, basis: 'inference',
+    requires: { ageMin: 60, ageMax: 85 }, basis: 'inference',
     source: {
       title: '《唐六典》卷三·尚书户部',
       quote: '六十为“老”。……凡庶人年八十及笃疾，给侍丁一人；九十，给二人；百岁，三人。皆先尽子孙，次取近亲，次取轻色丁。',

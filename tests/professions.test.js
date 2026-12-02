@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { advance, checkDeath, choose, createGame, eligibleEvents, openNextEvent } from '../game/engine.js'
 import { availableOptions, matches } from '../game/events.js'
 import { getEvent } from '../game/content/index.js'
-import { setAge } from '../game/model.js'
+import { MAX_AGE, setAge } from '../game/model.js'
 import { lifeEnding } from '../game/ending.js'
 
 const pending = (state, eventId) => ({ ...state, pending: { eventId, openedDay: state.clock.day } })
@@ -135,7 +135,7 @@ test('both starting trades can live to old age without a dead end', () => {
   const play = (roleId, seed) => {
     let state = createGame({ seed, year: 755, roleId })
     let guard = 0
-    while (state.character.alive && state.character.age < 70 && guard < 30000) {
+    while (state.character.alive && state.character.age < MAX_AGE && guard < 30000) {
       state = openNextEvent(state)
       if (state.pending) {
         const event = getEvent(state.pending.eventId)
@@ -152,7 +152,7 @@ test('both starting trades can live to old age without a dead end', () => {
 
   for (const [roleId, seed] of [['farmer', 1], ['potter', 2]]) {
     const state = play(roleId, seed)
-    assert.equal(state.character.age, 70, roleId)
+    assert.ok(state.character.age >= 60 && state.character.age <= MAX_AGE, roleId)
     assert.equal(state.character.alive, false, roleId)
     assert.equal(state.character.death.reason, 'age', roleId)
     assert.equal(lifeEnding(state).title, '寿终', roleId)

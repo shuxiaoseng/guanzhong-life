@@ -245,7 +245,11 @@ function familyFor(state, compact = false) {
 function oldAgeFor(state) {
   const flags = flagsOf(state)
   let text
-  if (flags['neighbor-solidarity'] || flags['county-friend-legacy'] || flags['water-friend-legacy'] || flags['neighbor-helps-old']) {
+  if (flags['final-words-spoken']) {
+    text = '临走前把家里人叫到榻前，把最后几句话交代清楚。'
+  } else if (flags['last-look-home']) {
+    text = '临走前让人扶到门前，又看了一眼自家的田垄与村路。'
+  } else if (flags['neighbor-solidarity'] || flags['county-friend-legacy'] || flags['water-friend-legacy'] || flags['neighbor-helps-old']) {
     text = '晚年门口常有人来坐，缺什么也有人搭手。'
   } else if ((state.character.reputation ?? 0) >= 45) {
     text = '晚年乡里还肯叫你一声，路上遇见的总要点个头。'
@@ -257,6 +261,8 @@ function oldAgeFor(state) {
   if (flags['child-married']) text += '孩子成了家，屋里的半间房空了出来。'
   if (flags['grandchild']) text += '院里添了孙辈，檐下常有一双小手翻弄谷种。'
   if (flags['elder-settled-house']) text += '家底和旧账早立了字据，屋里的事交代得清楚。'
+  if (flags['elder-seventy']) text += '活过七十，家里备过一碗热面。'
+  if (flags['elder-eighty']) text += '同辈多已不在，来人常问旧界旧事。'
   return text
 }
 
@@ -376,6 +382,10 @@ export function lifeEnding(state) {
       ...(flags['grandchild'] ? [['家事', '院里添了孙辈，檐下晒日头时有人递谷种。']] : []),
       ...(flags['old-friend-gone'] ? [['旧事', '当年换过工的老邻故人走了，你去送了一程。']] : []),
       ...(flags['elder-settled-house'] ? [['家事', '趁眼还没花，把家底、旧账和身后规矩立了字据。']] : []),
+      ...(flags['elder-seventy'] ? [['高寿', '活过七十，家里或邻里备过一碗热面薄酒。']] : []),
+      ...(flags['elder-eighty'] ? [['高寿', '成了村里最老的人，后辈来问旧界与旧事。']] : []),
+      ...(flags['final-words-spoken'] ? [['临终', '把家里人叫到榻前，把最后几句话交代清楚。']] : []),
+      ...(flags['last-look-home'] ? [['临终', '让人扶到门前，最后看了一眼自家的田垄与村路。']] : []),
       ...(flags['served-war-winter'] ? [['旧事', '曾随车进京应募，在营中度过一冬。']] : []),
       ...(flags['changan-fall-756'] ? [['旧事', '亲历潼关失守与长安陷落。']] : []),
       ...(flags['changan-recovery-757'] ? [['旧事', '官军收复长安，朝廷给复战亡之家、蠲减租庸。']] : []),

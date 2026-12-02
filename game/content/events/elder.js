@@ -187,4 +187,117 @@ export const elderEvents = [
       },
     ],
   },
+  {
+    id: 'elder-frail-winter',
+    basis: 'fiction',
+    historyNote: '唐代乡村老人如何过冬、请医抓药与后辈侍奉，正史只留下零散礼制，具体家户情形无考。本幕的见衰、调养与硬撑均属游戏虚构，只借《唐六典》卷三“六十为老”的生命阶段作背景，不称唐制。',
+    stages: ['elder'], seasons: ['winter'], location: 'home',
+    priority: 60, weight: 4, cooldownDays: 720, maxPerLife: 2,
+    requires: { ageMin: 60, maxHealth: 38, minHealth: 17 },
+    title: '入冬见衰',
+    text: '入冬后第一场北风刮过屋脊，你起身时膝盖发软，手也比往年凉得早。灶上还有半锅稀粥，后辈问你今年要不要请医，你嘴上说不用，心里却知道这一冬比去年难熬。炭盆、汤药和后辈搭手，总得先定下一头。',
+    options: [
+      {
+        id: 'medicine', title: '抓几服药，在热炕上静养过冬',
+        requires: { minResource: { money: 2 } }, days: 3,
+        outcome: '你请人抓了药，把炕烧得比往年暖。苦味在屋里散了几天，起身时腰背总算松了一些。',
+        effects: [resource('money', -2), health(8), flag('elder-winter-recovered')],
+      },
+      {
+        id: 'family-care', title: '让家里后辈接过杂事，按时热汤饭照看',
+        requires: { any: [{ flag: 'child' }, { minStat: { ties: 45 } }] }, days: 4,
+        outcome: '后辈把担水、劈柴的活接了过去，每日把热汤端到炕边。你少走了几趟路，胸口那口寒气慢慢散开。',
+        effects: [resource('food', -1), health(5), ties(1), flag('elder-winter-cared')],
+      },
+      {
+        id: 'endure', title: '不惊动家里人，靠炭盆慢慢熬过去', days: 5,
+        outcome: '你把炭盆挪近了些，夜里咳醒也不叫人。天暖时还能坐着，只是这一个冬天把底子又磨薄了一层。',
+        effects: [health(-5), flag('elder-winter-endured')],
+      },
+    ],
+  },
+  {
+    id: 'elder-lamp-low',
+    basis: 'fiction',
+    historyNote: '临终交代、再看一眼家门与请医续命都是游戏虚构，并非唐代礼制原文。唐人“下寿六十、中寿七十、上寿八十”的寿命分层只作文化背景，具体寿数与家户反应仍由本局推演。',
+    stages: ['elder'], urgent: true,
+    priority: 96, weight: 4, cooldownDays: 180, maxPerLife: 2,
+    requires: { ageMin: 60, any: [{ maxHealth: 16 }, { ageMin: 84 }] },
+    title: state => state.character.age >= 80 ? '灯油将尽' : '半生亏空',
+    text: state => state.character.age >= 80
+      ? '你已经年过八旬，耳目一天比一天远，屋里的说话声像隔着一层纸。气力收束得很快，这一季连坐久些都吃力。家里人都明白时候到了，只等你把最后的话说完。'
+      : '这半年你总在夜里醒来，胸口发空，白天走几步也要扶墙。半生操劳积下的亏空在这一季一起浮上来，你自己知道日子不多了。家里人守在门外，不敢先开口。',
+    options: [
+      {
+        id: 'gather-kin', title: '把家里人叫到榻前，把最后几句话交代清楚', days: 1,
+        outcome: '你让人把家里人一一叫到榻前，田界、旧账和往后要照应的人都说了。话说得很慢，屋里没有人打断。',
+        effects: [flag('peaceful-passing'), flag('final-words-spoken'), health(-30)],
+      },
+      {
+        id: 'look-out', title: '让人扶到门前，再看一眼自家的田垄与村路', days: 1,
+        outcome: '后辈把你扶到门槛边。田垄在日头下泛着浅黄，村路上有人走过，朝这边望了一眼。你看够了，才让人扶回屋里。',
+        effects: [flag('peaceful-passing'), flag('last-look-home'), health(-30)],
+      },
+      {
+        id: 'hold-on', title: '请医抓药，再往后撑一程',
+        requires: { ageMax: 82, minHealth: 6, minResource: { money: 2 }, notFlag: 'elder-held-on' }, days: 4,
+        outcome: '药煎了一夜，后辈轮着守。几天后你能坐起来喝半碗粥，虽知道这是借来的日子，到底又多看了几季庄稼。',
+        effects: [resource('money', -2), health(12), flag('elder-held-on')],
+      },
+    ],
+  },
+  {
+    id: 'elder-seventy-banquet',
+    basis: 'fiction',
+    historyNote: '“人生七十古来稀”是后人对高龄难得的感叹，不能直接当作唐代乡村设宴的礼制。本幕的热面、薄酒与邻里道贺都是游戏虚构，只写一家人活过七十岁的心情。',
+    stages: ['elder'], location: 'home',
+    priority: 55, weight: 4, maxPerLife: 1,
+    requires: { ageMin: 70, minHealth: 20 },
+    title: '年过古稀',
+    text: '过了这个年，你就是村里少有的七十岁老人。后辈说该擀一碗热面，邻家也提了半壶薄酒来。院里的旧凳不够坐，孩子又去搬了两块石头。你坐在日头里，看他们忙来忙去，忽然想起自己年轻时也觉得七十岁是很远的事。',
+    options: [
+      {
+        id: 'noodles', title: '吃一碗后辈擀的热面，卧一个蛋', days: 2,
+        outcome: '面端上来时还冒着热气，后辈把唯一的蛋卧在碗底。你吃得很慢，连汤也喝完了。',
+        effects: [flag('elder-seventy'), health(2), ties(1)],
+      },
+      {
+        id: 'wine', title: '与老邻分饮半壶薄酒，说几句旧话', days: 2,
+        outcome: '酒薄，话却长。你们从早年的渠水说到谁家添了孙，日头偏西时才各自回屋。',
+        effects: [flag('elder-seventy'), ties(2), health(-1), reputation(1)],
+      },
+      {
+        id: 'quiet', title: '不声张，只在门前晒半日太阳', days: 2,
+        outcome: '你把面吃了，把酒留到晚上。门前没有人来，风从麦地那边吹过来，你觉得这样也很好。',
+        effects: [flag('elder-seventy'), health(1)],
+      },
+    ],
+  },
+  {
+    id: 'elder-eighty-sun',
+    basis: 'fiction',
+    historyNote: '唐代乡里尊老与老人指点田界旧事，只见于礼制与地方惯例的零星记载，具体问答无考。本幕的年轻里正登门、旧界与旧事重提均属游戏虚构，不作制度依据。',
+    stages: ['elder'], location: 'home',
+    priority: 55, weight: 4, maxPerLife: 1,
+    requires: { ageMin: 77, minHealth: 18 },
+    title: '村里最老的人',
+    text: '同辈的人这些年陆续走了，村口晒太阳的位置换了后生。年轻里正拿着一卷旧簿来问几十年前的田界，又有人来问早年渠口在哪、谁家和谁家换过工。你记得的未必都对，可村里如今只剩你还见过那些旧事。',
+    options: [
+      {
+        id: 'old-boundary', title: '指着旧界石，把几十年前的地界说清楚', days: 2,
+        outcome: '你让人扶着走到地头，摸着那块半埋的石头，把几家田界一处处说过去。里正蹲在地上记了很久。',
+        effects: [flag('elder-eighty'), ties(1), reputation(1), health(-1)],
+      },
+      {
+        id: 'old-stories', title: '把旧人旧事慢慢讲给年轻人听', days: 2,
+        outcome: '你从早年的渠水讲到兵灾那年，年轻人听得安静。讲到后来，你自己也分不清哪些是亲见，哪些是听来的。',
+        effects: [flag('elder-eighty'), ties(2), stat('learning', 1)],
+      },
+      {
+        id: 'rest', title: '说不动了，让他们自己去问后来的人', days: 2,
+        outcome: '你摆摆手，让他们去问还在地里做活的人。日头照在门槛上，你靠着门框闭了一会儿眼。',
+        effects: [flag('elder-eighty'), health(2)],
+      },
+    ],
+  },
 ]

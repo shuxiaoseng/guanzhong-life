@@ -10,8 +10,9 @@ export const STAGES = [
   { id: 'elder', label: '老年', fromAge: 60, toAge: 200, agency: 'elder' },
 ]
 
-// 首版把七十岁作为寿终节点（设计稿“约七十岁”，可按试玩调整）。伤病会让人更早离世。
-export const MAX_AGE = 70
+// 依唐人“下寿六十、中寿七十、上寿八十”的生命尺度，把极寿硬上限设在八十五岁。
+// 康健低的人在六十岁后会更早油尽灯枯；到了这里则无论康健多高都必定寿终。
+export const MAX_AGE = 85
 
 export const stageForAge = age => STAGES.find(stage => age >= stage.fromAge && age <= stage.toAge) ?? STAGES.at(-1)
 

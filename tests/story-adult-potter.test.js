@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { advanceToNextEvent, choose, createGame, openNextEvent } from '../game/engine.js'
-import { setAge } from '../game/model.js'
+import { MAX_AGE, setAge } from '../game/model.js'
 import { availableOptions } from '../game/events.js'
 import { getEvent } from '../game/content/index.js'
 
@@ -14,7 +14,7 @@ function walk(make) {
   for (let guard = 0; guard < 240 && !state.story.done; guard++) {
     state = openNextEvent(state)
     if (!state.pending) {
-      state = advanceToNextEvent(state, undefined, 70)
+      state = advanceToNextEvent(state, undefined, MAX_AGE)
       continue
     }
     const event = getEvent(state.pending.eventId)

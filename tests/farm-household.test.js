@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createGame, eligibleEvents, choose, advance, openNextEvent } from '../game/engine.js'
-import { setAge } from '../game/model.js'
+import { MAX_AGE, setAge } from '../game/model.js'
 import { getEvent } from '../game/content/index.js'
 import { availableOptions } from '../game/events.js'
 import { lifeEnding } from '../game/ending.js'
@@ -20,7 +20,7 @@ test('two sales decisions produce different county contacts and old-age choices'
   const field = act(s, 'farmer-cart-work', 'field')
   assert.ok(!options(field, 'farmer-elder-handover').includes('county-friend'))
   assert.ok(options(road, 'farmer-elder-handover').includes('county-friend'))
-  const end = advance(act(setAge(road, 69), 'farmer-elder-handover', 'county-friend'), 360)
+  const end = advance(act(setAge(road, MAX_AGE - 1), 'farmer-elder-handover', 'county-friend'), 360)
   assert.match(lifeEnding(end).text, /捎你的车/)
 })
 
@@ -77,5 +77,5 @@ test('the granary door can reserve seed or lend grain, and the loan returns', ()
   const opened = { ...due }
   const forgiven = act(opened, 'farmer-grain-return', 'forgive')
   assert.equal(forgiven.world.flags['grain-forgiven'], true)
-  assert.match(lifeEnding(advance(setAge(forgiven, 69), 360)).text, /半袋粮|春耕|种粮/)
+  assert.match(lifeEnding(advance(setAge(forgiven, MAX_AGE - 1), 360)).text, /半袋粮|春耕|种粮/)
 })

@@ -15,23 +15,36 @@ function randomFor(seed, key) {
 }
 
 // 一生只会结束一次：伤病把康健耗到零，或活到寿终年龄。
+// 临终事件留下的 peaceful-passing 旗标优先于康健归零；六十八岁以后在自由身、
+// 又非缺粮而死的康健归零，也算高龄油尽灯枯的寿终，而不是青壮年的伤病不起。
 export function checkDeath(state) {
   if (state.character.alive === false) return state
   const age = state.character.age
-  const reason = state.character.health <= 0 ? 'illness' : age >= MAX_AGE ? 'age' : null
+  const peaceful = state.world.flags?.['peaceful-passing'] === true
+  const famine = state.world.lastSettlement?.flags?.some(flag => flag.startsWith('缺粮')) ?? false
+  const oldAgeExhaustion = state.character.health <= 0
+    && age >= 68
+    && (state.character.custody ?? 'free') === 'free'
+    && !famine
+  let reason = null
+  if (peaceful || age >= MAX_AGE) reason = 'age'
+  else if (state.character.health <= 0) reason = oldAgeExhaustion ? 'age' : 'illness'
   if (!reason) return state
   const season = state.clock.season
   const death = { reason, year: state.clock.year, age, place: state.world.place, season }
   state.character.alive = false
   state.character.death = death
   state.pending = null
+  const outcome = reason === 'age'
+    ? oldAgeExhaustion || peaceful
+      ? `你活到 ${age} 岁，年事已高，精力耗尽，在${state.world.place}安然走完了一生。`
+      : `你活到 ${age} 岁，在${state.world.place}走完了一生。`
+    : `伤病拖到 ${age} 岁这一年，终究没能再起来。`
   state.journal = [...state.journal, {
     day: state.clock.day, year: death.year, season,
     eventId: 'life-end', optionId: reason,
     title: reason === 'age' ? '寿终' : '伤病不起',
-    outcome: reason === 'age'
-      ? `你活到 ${age} 岁，在${state.world.place}走完了一生。`
-      : `伤病拖到 ${age} 岁这一年，终究没能再起来。`,
+    outcome,
     deltas: 0,
   }]
   return state
@@ -211,16 +224,18 @@ export function openNextEvent(state, content) {
   // 集市里的连续场景是同一趟出门的延续，不另起一桩“日常”。
   const marketContinuation = state.world.location === 'market' && event.location != null
   const ordinary = state.survival === true && !dueScheduled && !marketContinuation
-  // 岁时节律：青壮年大半年至一年一桩，老年一年至多一桩。故事、中断、排期与集市连续场景不受此限。
+  // 临终一类 urgent 事件直通，不受老年 360 天的日常节律拦截。
+  const urgent = event.urgent === true
+  // 岁时节律：青壮年大半年至一年一桩，老年一年至多一桩。故事、中断、排期、集市连续场景与 urgent 事件不受此限。
   const gap = state.character.stage === 'elder' ? 360 : 240
   const lastDailyDay = state.eventState.lastDailyDay ?? 0
-  if (ordinary && state.clock.day - lastDailyDay < gap) return state
+  if (ordinary && !urgent && state.clock.day - lastDailyDay < gap) return state
   const next = clone(state)
   next.scheduled = next.scheduled.filter(item => !(item.eventId === event.id && item.dueDay <= next.clock.day))
   next.pending = { eventId: event.id, openedDay: next.clock.day, scheduled: true }
   next.eventState.counts[event.id] = (next.eventState.counts[event.id] ?? 0) + 1
   next.eventState.lastDay[event.id] = next.clock.day
-  if (ordinary) next.eventState.lastDailyDay = next.clock.day
+  if (ordinary && !urgent) next.eventState.lastDailyDay = next.clock.day
   return next
 }
 
@@ -313,7 +328,7 @@ export function advance(state, days = 1) {
   return checkDeath(settleYears(applied, state.clock.year, applied.clock.year))
 }
 
-export function advanceToNextEvent(state, content, maxYears = 70) {
+export function advanceToNextEvent(state, content, maxYears = MAX_AGE) {
   let next = state
   // 按季推进：一季 90 天，逐年上限相应乘四。每推一季就看一眼，
   // 故事幕、历史中断、排期跟进和冷却已满的日常都会在最近的季节停下。

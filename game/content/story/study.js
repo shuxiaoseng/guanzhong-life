@@ -403,7 +403,7 @@ export const studyStory = [
   // ── 晚年：书箱 ───────────────────────────────────────────────
   {
     id: 'story-study-old', story: true, line: 'study', roles: ['farmer'],
-    requires: { ageMin: 60, ageMax: 70 }, basis: 'fiction',
+    requires: { ageMin: 60, ageMax: 85 }, basis: 'fiction',
     historyNote: '晚年翻书箱、卖书、教村童为游戏虚构；唐代民间藏书的规模与书籍流通需另核，本幕只收束这条学线，不做结局判定。',
     title: '晚年书箱',
     text: '你已经很久没有翻那口书箱。箱底压着抄了一半的《论语》、一叠写废的纸、先生当年的旧信。孩子从外头回来，说县里又贴了榜。你把箱子推开一条缝，闻见旧墨和潮气，想了一想，还是叫他过来认几个字。这一次，没有人催他去割草。',

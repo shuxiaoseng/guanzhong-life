@@ -23,7 +23,7 @@ const AGE_WINDOWS = {
   'story-study-clerk': [20, 30],
   'story-study-home': [20, 30],
   'story-study-child-book': [35, 45],
-  'story-study-old': [60, 70],
+  'story-study-old': [60, 85],
 }
 
 const start = (seed = 601) => {

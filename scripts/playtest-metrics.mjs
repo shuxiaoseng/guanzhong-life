@@ -1,6 +1,6 @@
 // 30 局可玩性基线：node scripts/playtest-metrics.mjs
 import { advance, advanceToNextEvent, choose, createGame, openNextEvent } from '../game/engine.js'
-import { setAge } from '../game/model.js'
+import { MAX_AGE, setAge } from '../game/model.js'
 import { availableOptions } from '../game/events.js'
 import { getEvent } from '../game/content/index.js'
 
@@ -24,10 +24,10 @@ const AGE_BANDS = [
   { id: '15-29', label: '15-29岁', min: 15, max: 29 },
   { id: '30-49', label: '30-49岁', min: 30, max: 49 },
   { id: '50-59', label: '50-59岁', min: 50, max: 59 },
-  { id: '60-70', label: '60-70岁', min: 60, max: 70 },
+  { id: '60+', label: '60岁+', min: 60, max: MAX_AGE },
 ]
 
-const bandForAge = age => AGE_BANDS.find(band => age >= band.min && age <= band.max)?.id ?? '60-70'
+const bandForAge = age => AGE_BANDS.find(band => age >= band.min && age <= band.max)?.id ?? '60+'
 
 // “读书策略”优先走科举，但先要留出盘缠：没钱时先做活，够钱再应举。
 function goalPreference(event, options, state) {
@@ -64,13 +64,13 @@ function play(seed, mode) {
     state = openNextEvent(state)
     if (!state.pending) {
       idle += 1
-      state = advanceToNextEvent(state, undefined, 70)
+      state = advanceToNextEvent(state, undefined, MAX_AGE)
       continue
     }
     const event = getEvent(state.pending.eventId)
     const options = availableOptions(event, state)
     if (!options.length) {
-      state = advanceToNextEvent(state, undefined, 70)
+      state = advanceToNextEvent(state, undefined, MAX_AGE)
       continue
     }
     counts.set(event.id, (counts.get(event.id) ?? 0) + 1)
@@ -82,7 +82,7 @@ function play(seed, mode) {
       : options[0]
     state = choose(state, event.id, chosen.id)
     state = openNextEvent(state)
-    if (!state.pending && state.character.alive) state = openNextEvent(advanceToNextEvent(state, undefined, 70))
+    if (!state.pending && state.character.alive) state = openNextEvent(advanceToNextEvent(state, undefined, MAX_AGE))
   }
   const top = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5)
   return {
@@ -105,7 +105,7 @@ const rows = Array.from({ length: LIVES }, (_, index) => {
   const mode = MODES[index % MODES.length]
   return play(1000 + index, mode)
 })
-const early = rows.filter(row => row.reason !== 'age' && row.age < 70)
+const early = rows.filter(row => row.reason !== 'age' && row.age < 60)
 const officials = rows.filter(row => row.official)
 const married = rows.filter(row => row.married)
 const totalChoices = rows.reduce((sum, row) => sum + row.choices, 0)
@@ -133,7 +133,7 @@ console.log('| 模式 | 局数 | 60 岁前死亡 | 入官 | 成家 | 平均选�
 console.log('|---|---|---|---|---|---|---|---|')
 for (const mode of MODES) {
   const subset = rows.filter(row => row.mode === mode.id)
-  const death = subset.filter(row => row.reason !== 'age' && row.age < 70).length
+  const death = subset.filter(row => row.reason !== 'age' && row.age < 60).length
   const off = subset.filter(row => row.official).length
   const mar = subset.filter(row => row.married).length
   const mc = subset.reduce((sum, row) => sum + row.choices, 0) / Math.max(1, subset.length)

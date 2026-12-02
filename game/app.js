@@ -1,6 +1,6 @@
 import { advance, advanceToNextEvent, choose as chooseEngine, createGame, currentEvent, openNextEvent } from './engine.js'
 import { publicEvents } from './content/world/index.js'
-import { deserializeState, relationshipRoster, setAge, STAGES, stageForAge } from './model.js'
+import { deserializeState, MAX_AGE, relationshipRoster, setAge, STAGES, stageForAge } from './model.js'
 import { roleProfile, roleProfiles } from './content/index.js'
 import { lifeEnding } from './ending.js'
 import { optionHints } from './hints.js'
@@ -535,7 +535,7 @@ root.addEventListener('click', (event) => {
     if (!next) return
     engineLife = openNextEvent(next)
     if (!engineLife.pending && engineLife.character.alive !== false) {
-      engineLife = openNextEvent(advanceToNextEvent(engineLife, undefined, 70))
+      engineLife = openNextEvent(advanceToNextEvent(engineLife, undefined, MAX_AGE))
     }
     const diff = computeEngineDiff(prev, engineLife)
     lastEngineDeltas = diff.pills
@@ -545,7 +545,7 @@ root.addEventListener('click', (event) => {
     render(true)
   } else if (button.hasAttribute('data-engine-continue')) {
     const prev = engineLife
-    engineLife = openNextEvent(advanceToNextEvent(engineLife, undefined, 70))
+    engineLife = openNextEvent(advanceToNextEvent(engineLife, undefined, MAX_AGE))
     const diff = computeEngineDiff(prev, engineLife)
     lastEngineDeltas = diff.pills
     lastChangedKeys = diff.keys

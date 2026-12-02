@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { advance, choose, createGame, openNextEvent } from '../game/engine.js'
 import { availableOptions } from '../game/events.js'
 import { getEvent } from '../game/content/index.js'
-import { setAge } from '../game/model.js'
+import { MAX_AGE, setAge } from '../game/model.js'
 
 const live = (overrides = {}) => {
   const state = setAge(createGame({ seed: 71, year: 750, roleId: overrides.role ?? 'farmer', survival: true }), 40)
@@ -42,7 +42,7 @@ test('survival off leaves the old test economy untouched', () => {
   assert.equal(next.household.resources.debt, 0)
 })
 
-test('six ordinary farmer lives do not all end at seventy', () => {
+test('six ordinary farmer lives follow health-linked old age instead of all ending at seventy', () => {
   const endings = []
   for (let seed = 1; seed <= 6; seed++) {
     let state = createGame({ seed, year: 739, roleId: 'farmer', survival: true })
@@ -60,7 +60,14 @@ test('six ordinary farmer lives do not all end at seventy', () => {
       }
       state = choose(state, event.id, options[0].id)
     }
-    endings.push(state.character.alive ? 'alive' : state.character.death.reason)
+    endings.push({
+      age: state.character.age,
+      reason: state.character.alive ? 'alive' : state.character.death.reason,
+    })
   }
-  assert.ok(endings.some(reason => reason === 'illness'))
+
+  assert.ok(endings.every(ending => ending.age <= MAX_AGE), 'no life may pass the hard cap')
+  assert.ok(endings.every(ending => ending.reason === 'age'), 'old-age decline should close these lives')
+  assert.ok(new Set(endings.map(ending => ending.age)).size >= 3, 'old-age deaths should not collapse onto one age')
+  assert.ok(endings.some(ending => ending.age < 70) && endings.some(ending => ending.age >= 70))
 })
