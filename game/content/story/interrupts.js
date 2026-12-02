@@ -61,14 +61,14 @@ export const interruptStory = [
     title: '营里的一冬',
     text: '营里的饭是稀的，兵器是旧的。同伍的人有市井子弟，也有被征来的农家子和窑户子。第一场仗还没打，已经有人夜里逃走。你摸了摸贴身藏着的家里地址，想起县门外那张榜。',
     options: [
-      { id: 'endure', title: '熬到开春，领了遣散的钱回家', days: 2 * 360, resume: true, outcome: '你熬过一冬，领了不多的钱，沿原路回家。村里有人没回来。', effects: [flag('war-served'), health(-3), resource('money', 2), stat('force', 1)] },
-      { id: 'desert', title: '趁夜逃回去，不再吃这口粮', days: 2 * 360, resume: true, outcome: '你趁夜离营，绕小路回村。没人追来，但这个名字从此不能随便提。', effects: [flag('war-deserted'), health(-1), resource('food', -1), stat('ties', -1)] },
-      { id: 'recapture', title: '留在行营，随军收复京师', requires: { ageMin: 16 }, days: 2 * 360, next: 'story-war-recapture', outcome: '你没有走。开春后队伍没有散，操演一天紧过一天。同伍的人开始议论，什么时候打回长安去。', effects: [flag('war-served'), flag('war-stayed-camp'), health(-2), stat('force', 1)] },
+      { id: 'endure', title: '熬到开春，领了遣散的钱回家', days: 180, resume: true, outcome: '你熬过一冬，领了不多的钱，沿原路回家。村里有人没回来。', effects: [flag('war-served'), health(-3), resource('money', 2), stat('force', 1)] },
+      { id: 'desert', title: '趁夜逃回去，不再吃这口粮', days: 180, resume: true, outcome: '你趁夜离营，绕小路回村。没人追来，但这个名字从此不能随便提。', effects: [flag('war-deserted'), health(-1), resource('food', -1), stat('ties', -1)] },
+      { id: 'recapture', title: '留在行营，随军收复京师', requires: { ageMin: 16 }, days: 180, next: 'story-war-recapture', outcome: '你没有走。开春后队伍没有散，操演一天紧过一天。同伍的人开始议论，什么时候打回长安去。', effects: [flag('war-served'), flag('war-stayed-camp'), health(-2), stat('force', 1)] },
     ],
   },
   {
     id: 'story-war-recapture', story: true, line: null, roles: ['farmer', 'potter'],
-    requires: { ageMin: 16 }, basis: 'inference',
+    requires: { ageMin: 16, year: 757 }, basis: 'inference',
     source: {
       title: '《资治通鉴》卷二二〇',
       quote: '癸卯，大军入西京。',

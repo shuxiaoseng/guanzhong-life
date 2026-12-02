@@ -209,9 +209,12 @@ test('recruiting in 755 can lead through recapture to a clean soldier transfer',
   const stay = step(enlisted, 'story-war-service', 'recapture')
   assert.equal(stay.story.scene, 'story-war-recapture')
   assert.equal(stay.story.resume, 'story-water-ox')
-  assert.equal(stay.clock.year, 757)
+  assert.equal(stay.clock.year, 755)
   assert.equal(stay.world.flags['war-served'], true)
 
+  // 熬过一冬只推进半年；收复长安这一幕按史事等 757 年再开。
+  stay.clock.year = 757
+  stay.world.year = 757
   const recapture = openNextEvent(stay)
   assert.equal(recapture.pending.eventId, 'story-war-recapture')
   const merit = step(recapture, 'story-war-recapture', 'vanguard')
@@ -244,6 +247,9 @@ test('a veteran may return to the old story line instead of staying in camp', ()
   const exposed = findInterrupt(seed => storyState('potter', seed, 755, 18), 'story-war-755')
   const enlisted = step(exposed, 'story-war-755', 'enlist')
   const staying = step(enlisted, 'story-war-service', 'recapture')
+  assert.equal(staying.clock.year, 755)
+  staying.clock.year = 757
+  staying.world.year = 757
   const recapture = openNextEvent(staying)
   const restrained = step(recapture, 'story-war-recapture', 'restrain')
   const aftermath = openNextEvent(restrained)

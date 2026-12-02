@@ -237,8 +237,8 @@ test('赴京的四条门路各自留下关系、钱或欠约，晚年还能写�
     assert.equal(state.story.scene, 'story-study-result')
     assert.ok(state.character.study.patron)
   }
-  // 车马门路攒下一点盘缠；行程跨过 757，收复长安的公共事件再补一份钱。
-  assert.equal(caravan.household.resources.money, capital.household.resources.money + 2)
+  // 车马门路只攒一点盘缠；新节奏下赴京不再跨年，公共事件不会额外补钱。
+  assert.equal(caravan.household.resources.money, capital.household.resources.money + 1)
   assert.ok(Object.values(relative.obligations).some(item => item.id === 'study-story-kin-favor' && item.status === 'open'))
   assert.equal(classmate.people.classmate.trust, 56)
   assert.equal(letter.people.teacher.trust, 60)

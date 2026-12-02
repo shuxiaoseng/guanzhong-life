@@ -19,8 +19,8 @@ export const potterStory = [
     title: '泥棚里的第一双手',
     text: '父亲把一团泥放在你面前，说先别急着做器，先摸清土的脾气。泥里有细砂，也有小石子；母亲在窑口添柴，火光照着她的脸。',
     options: [
-      { id: 'clay', title: '跟着父亲认泥、拣石', days: 6 * 360, next: 'story-potter-teen', outcome: '你学会了看土的黏性，也记住了哪一坑土烧出来容易裂。', effects: [effect('stat', { key: 'craft', delta: 1 }), effect('flag', { key: 'potter-clay-eye' })] },
-      { id: 'fire', title: '蹲在窑口看火色', days: 6 * 360, next: 'story-potter-teen', outcome: '你看不懂火候，却记住了父亲在哪一刻封窑。', effects: [effect('stat', { key: 'craft', delta: 1 }), effect('flag', { key: 'potter-fire-eye' })] },
+      { id: 'clay', title: '跟着父亲认泥、拣石', days: 10, next: 'story-potter-teen', outcome: '你学会了看土的黏性，也记住了哪一坑土烧出来容易裂。', effects: [effect('stat', { key: 'craft', delta: 1 }), effect('flag', { key: 'potter-clay-eye' })] },
+      { id: 'fire', title: '蹲在窑口看火色', days: 10, next: 'story-potter-teen', outcome: '你看不懂火候，却记住了父亲在哪一刻封窑。', effects: [effect('stat', { key: 'craft', delta: 1 }), effect('flag', { key: 'potter-fire-eye' })] },
     ],
   },
   {
@@ -30,9 +30,9 @@ export const potterStory = [
     title: '第一次独自看一窑',
     text: '父亲去县里送器，把窑棚交给你。泥已经醒好，坯要装窑，火候却没有人替你看着。你知道这一窑烧坏，家里这个月就白干。',
     options: [
-      { id: 'wheel', title: '先做一窑碗盏，稳稳出手', days: 4 * 360, next: 'story-potter-adult', outcome: '你做得慢，碗口却齐。父亲回来看了，没有夸你，只把下一批泥指给你。', effects: [effect('stat', { key: 'craft', delta: 2 }), effect('resource', { key: 'money', delta: 2 }), effect('flag', { key: 'potter-steady' })] },
-      { id: 'risk', title: '试做一批大缸，赌一个好价', days: 4 * 360, next: 'story-potter-adult', outcome: '大缸占窑，火候难匀。出窑时坏了两口，剩下的却卖出了好价。', effects: [effect('stat', { key: 'craft', delta: 1 }), effect('resource', { key: 'money', delta: 3 }), effect('flag', { key: 'potter-risk' })] },
-      { id: 'ask', title: '去请老窑工来看火', requires: { minStat: { ties: 45 } }, days: 4 * 360, next: 'story-potter-adult', outcome: '老窑工替你守了半夜，教你看火色。你欠下一份人情。', effects: [effect('person', { id: 'neighbor', value: { trust: 60 } }), effect('flag', { key: 'potter-asked' })] },
+      { id: 'wheel', title: '先做一窑碗盏，稳稳出手', days: 20, next: 'story-potter-adult', outcome: '你做得慢，碗口却齐。父亲回来看了，没有夸你，只把下一批泥指给你。', effects: [effect('stat', { key: 'craft', delta: 2 }), effect('resource', { key: 'money', delta: 2 }), effect('flag', { key: 'potter-steady' })] },
+      { id: 'risk', title: '试做一批大缸，赌一个好价', days: 20, next: 'story-potter-adult', outcome: '大缸占窑，火候难匀。出窑时坏了两口，剩下的却卖出了好价。', effects: [effect('stat', { key: 'craft', delta: 1 }), effect('resource', { key: 'money', delta: 3 }), effect('flag', { key: 'potter-risk' })] },
+      { id: 'ask', title: '去请老窑工来看火', requires: { minStat: { ties: 45 } }, days: 20, next: 'story-potter-adult', outcome: '老窑工替你守了半夜，教你看火色。你欠下一份人情。', effects: [effect('person', { id: 'neighbor', value: { trust: 60 } }), effect('flag', { key: 'potter-asked' })] },
     ],
   },
   {
@@ -42,9 +42,9 @@ export const potterStory = [
     title: '窑棚里的中年',
     text: '窑已经旧了，订单却比从前多。修窑要停火，接单要添人手，带徒要分走一部分活。你手里的钱只够先做一样。',
     options: [
-      { id: 'repair', title: '先修窑，宁可少接一单', days: 5 * 360, next: 'story-potter-old', outcome: '窑壁补好，火稳了。少挣的一单，换来后面几窑的安稳。', effects: [effect('resource', { key: 'money', delta: -2 }), effect('stat', { key: 'craft', delta: 1 }), effect('flag', { key: 'potter-kiln-fixed' })] },
-      { id: 'orders', title: '先接单，窑等下一季再修', days: 5 * 360, next: 'story-potter-old', outcome: '订单接下来了，窑壁的裂缝却又长了一寸。', effects: [effect('resource', { key: 'money', delta: 4 }), effect('flag', { key: 'potter-orders-first' })] },
-      { id: 'apprentice', title: '收一个学徒，把手艺分出去', days: 5 * 360, next: 'story-potter-old', outcome: '学徒笨手笨脚，却肯学。你第一次把火候讲给别人听。', effects: [effect('person', { id: 'apprentice', value: { name: '学徒', role: '学徒', trust: 55, known: true } }), effect('flag', { key: 'potter-apprentice' })] },
+      { id: 'repair', title: '先修窑，宁可少接一单', days: 45, next: 'story-potter-old', outcome: '窑壁补好，火稳了。少挣的一单，换来后面几窑的安稳。', effects: [effect('resource', { key: 'money', delta: -2 }), effect('stat', { key: 'craft', delta: 1 }), effect('flag', { key: 'potter-kiln-fixed' })] },
+      { id: 'orders', title: '先接单，窑等下一季再修', days: 45, next: 'story-potter-old', outcome: '订单接下来了，窑壁的裂缝却又长了一寸。', effects: [effect('resource', { key: 'money', delta: 4 }), effect('flag', { key: 'potter-orders-first' })] },
+      { id: 'apprentice', title: '收一个学徒，把手艺分出去', days: 45, next: 'story-potter-old', outcome: '学徒笨手笨脚，却肯学。你第一次把火候讲给别人听。', effects: [effect('person', { id: 'apprentice', value: { name: '学徒', role: '学徒', trust: 55, known: true } }), effect('flag', { key: 'potter-apprentice' })] },
     ],
   },
   {
@@ -54,9 +54,9 @@ export const potterStory = [
     title: '窑火该交给谁',
     text: '你的手已经不稳，拉坯时要靠臂力补。窑棚里有人愿意接，也有人只想要这口窑的旧客商。你站在窑口，火光照着几十年的裂纹。',
     options: [
-      { id: 'hand', title: '把手艺和窑一起交给学徒', days: 2, next: null, outcome: '你把火候、泥性和老客商一处处指给学徒。窑火没有灭。', effects: [effect('flag', { key: 'potter-story-handed' }), effect('stat', { key: 'craft', delta: 1 })] },
-      { id: 'sell', title: '卖掉窑，换养老的钱', days: 2, next: null, outcome: '买主量了窑，付了钱。你最后看一眼窑口，转身走了。', effects: [effect('resource', { key: 'money', delta: 3 }), effect('object', { id: 'kiln', value: { condition: 'sold' } }), effect('flag', { key: 'potter-story-sold' })] },
-      { id: 'keep', title: '再烧最后一窑，自己留着', days: 2, next: null, outcome: '你烧了最后一窑，器物没有卖，摆在屋里。', effects: [effect('flag', { key: 'potter-story-kept' })] },
+      { id: 'hand', title: '把手艺和窑一起交给学徒', days: 10, next: null, outcome: '你把火候、泥性和老客商一处处指给学徒。窑火没有灭。', effects: [effect('flag', { key: 'potter-story-handed' }), effect('stat', { key: 'craft', delta: 1 })] },
+      { id: 'sell', title: '卖掉窑，换养老的钱', days: 10, next: null, outcome: '买主量了窑，付了钱。你最后看一眼窑口，转身走了。', effects: [effect('resource', { key: 'money', delta: 3 }), effect('object', { id: 'kiln', value: { condition: 'sold' } }), effect('flag', { key: 'potter-story-sold' })] },
+      { id: 'keep', title: '再烧最后一窑，自己留着', days: 10, next: null, outcome: '你烧了最后一窑，器物没有卖，摆在屋里。', effects: [effect('flag', { key: 'potter-story-kept' })] },
     ],
   },
 ]

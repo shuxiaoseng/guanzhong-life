@@ -69,7 +69,7 @@ export function createInitialState({
     },
     obligations: {},
     scheduled: [],
-    eventState: { counts: {}, lastDay: {}, seen: [] },
+    eventState: { counts: {}, lastDay: {}, lastDailyDay: 0, seen: [] },
     pending: null,
     story: { line: null, scene: null, seeds: [], history: [], done: false, resume: null, interrupts: [] },
     journal: [],
@@ -147,6 +147,11 @@ export function migrateState(value) {
   state.world.public ??= []
   state.world.yearNotes ??= []
   state.survival ??= false
+  state.eventState ??= { counts: {}, lastDay: {}, seen: [] }
+  state.eventState.counts ??= {}
+  state.eventState.lastDay ??= {}
+  state.eventState.lastDailyDay ??= 0
+  state.eventState.seen ??= []
   state.story ??= { line: null, scene: null, seeds: [], history: [], done: false }
   state.story.history ??= []
   state.story.resume ??= null

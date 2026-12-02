@@ -61,7 +61,7 @@ export const crimeEvents = [
     id: 'common-false-accusation',
     basis: 'fiction',
     historyNote: '栽赃、行李纠纷与失主告讼为游戏虚构；唐代告讼、搜查与断狱程序需另核，本事件只提供一条“被冤枉”的入口。',
-    common: false, priority: 100, maxPerLife: 1, stages: ['young', 'middle', 'elder'], location: ['market', 'county-gate'],
+    common: false, priority: 100, maxPerLife: 1, stages: ['young', 'middle'], location: ['market', 'county-gate'],
     requires: { flag: 'official-case', not: { officeStatus: 'serving' } },
     title: '一只不属于你的钱袋',
     text: '你替一个面生的客人看了半日行李。傍晚他带着里正找上门，说袋里的钱少了。里正把手伸向你的行李。',

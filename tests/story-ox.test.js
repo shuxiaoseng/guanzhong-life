@@ -133,11 +133,11 @@ test('a farmer can walk the whole ox line from child to old', () => {
     assert.equal(state.story.history.at(-1).scene, id)
     assert.equal(state.story.scene, next, `${id}/${optionId} goes to ${next}`)
     assert.equal(state.story.done, false)
-    // 从最小年龄进入时，days 正好把人物送进下一幕的年龄段（不跳幕、不空等）。
-    const [nextMin, nextMax] = AGE_BANDS[next]
+    // 新节奏：故事幕只走事件本身的自然耗时，不再用 days 硬跨到下一幕的年龄段；
+    // 幕与幕之间的年月交给引擎按岁时节律穿插日常事件。
     assert.ok(
-      state.character.age >= nextMin && state.character.age <= nextMax,
-      `${id}/${optionId} leaves the farmer at ${state.character.age}, outside ${next}'s ${nextMin}-${nextMax}`,
+      state.character.age >= age && state.character.age - age <= 1,
+      `${id}/${optionId} jumps from ${age} to ${state.character.age}`,
     )
   }
 

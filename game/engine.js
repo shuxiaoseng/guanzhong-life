@@ -207,11 +207,20 @@ export function openNextEvent(state, content) {
   }
   const event = pickEvent(state, content)
   if (!event) return state
+  const dueScheduled = (state.scheduled ?? []).some(item => item.eventId === event.id && item.dueDay <= state.clock.day)
+  // 集市里的连续场景是同一趟出门的延续，不另起一桩“日常”。
+  const marketContinuation = state.world.location === 'market' && event.location != null
+  const ordinary = state.survival === true && !dueScheduled && !marketContinuation
+  // 岁时节律：青壮年大半年至一年一桩，老年一年至多一桩。故事、中断、排期与集市连续场景不受此限。
+  const gap = state.character.stage === 'elder' ? 360 : 240
+  const lastDailyDay = state.eventState.lastDailyDay ?? 0
+  if (ordinary && state.clock.day - lastDailyDay < gap) return state
   const next = clone(state)
   next.scheduled = next.scheduled.filter(item => !(item.eventId === event.id && item.dueDay <= next.clock.day))
   next.pending = { eventId: event.id, openedDay: next.clock.day, scheduled: true }
   next.eventState.counts[event.id] = (next.eventState.counts[event.id] ?? 0) + 1
   next.eventState.lastDay[event.id] = next.clock.day
+  if (ordinary) next.eventState.lastDailyDay = next.clock.day
   return next
 }
 
@@ -306,8 +315,12 @@ export function advance(state, days = 1) {
 
 export function advanceToNextEvent(state, content, maxYears = 70) {
   let next = state
-  for (let year = 0; year < maxYears; year += 1) {
-    next = advance(next, 360)
+  // 按季推进：一季 90 天，逐年上限相应乘四。每推一季就看一眼，
+  // 故事幕、历史中断、排期跟进和冷却已满的日常都会在最近的季节停下。
+  const stepDays = 90
+  const maxSteps = maxYears * 4
+  for (let step = 0; step < maxSteps; step += 1) {
+    next = advance(next, stepDays)
     if (next.character.alive === false) return next
     next = openNextEvent(next, content)
     if (next.pending) return next

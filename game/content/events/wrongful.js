@@ -17,7 +17,7 @@ export const wrongfulEvents = [
     id: 'wrongful-market-toll',
     basis: 'fiction',
     historyNote: '集市差役收摊钱、邻里争执为游戏虚构；唐代差役、市易与官物管理需另核，本事件只写场景和人情。',
-    common: false, priority: 100, maxPerLife: 1, stages: ['young', 'middle', 'elder'], places: ['关中'], location: 'market',
+    common: false, priority: 100, maxPerLife: 1, stages: ['young', 'middle'], places: ['关中'], location: 'market',
     requires: { not: { any: [{ flag: 'wrongful-toll-seen' }, { flag: 'wrongful-toll-missed' }, { officeStatus: 'serving' }] } },
     title: '收摊钱',
     text: '日头偏西，集市散了半条街。王五把佩刀往摊板上一搁，挨户收摊钱。周老六的菜筐被踢翻，青菜滚进泥里；王五说少一文，明天就别摆。周围人低头收摊，没人接话。你手里攥着几文钱，前面还有两个摊子，王五的靴子已经踩到你脚边。你听见周老六低声骂了一句，又咽回去。',

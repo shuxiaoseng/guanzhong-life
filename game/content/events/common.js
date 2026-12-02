@@ -24,7 +24,7 @@ export const commonEvents = [
     id: 'common-market-day', family: 'market',
     basis: 'fiction',
     historyNote: '日常/灰色事件的具体人物与选择为游戏虚构；制度背景见公共事件与律法资料。', location: 'market', stages: ['young', 'middle'], seasons: ['spring', 'summer', 'autumn'],
-    weight: 8, cooldownDays: 4, maxPerLife: 6, priority: 50,
+    weight: 8, cooldownDays: 4, maxPerLife: 4, priority: 50,
     requires: { not: { officeStatus: 'serving' } },
     title: '集日开摊', text: state => marketDayTexts[(state.eventState?.counts?.['common-market-day'] ?? 0) % marketDayTexts.length],
     options: [
@@ -145,7 +145,7 @@ export const commonEvents = [
     id: 'common-study',
     basis: 'fiction',
     historyNote: '夜读生活场景为虚构；识字与应举制度背景见项目律法/科举资料。', stages: ['youth', 'young', 'middle'], seasons: ['autumn', 'winter'],
-    priority: 20, weight: 5, cooldownDays: 12, maxPerLife: 12, requires: { maxStat: { learning: 90 } },
+    priority: 40, weight: 5, cooldownDays: 12, maxPerLife: 12, requires: { maxStat: { learning: 90 } },
     title: '夜里还有一点空', text: '手边的活做完了。识字的熟人愿意借你一本旧书，只是灯油和时间都要自己出。',
     options: [
       { id: 'work', title: '先多接一点活，攒些现钱', days: 1, outcome: '你把手边的活做完，钱袋里多了一点。', effects: [effect('resource', { key: 'money', delta: 2 })] },
@@ -188,7 +188,7 @@ export const commonEvents = [
     id: 'common-exam-pass',
     basis: 'inference',
     historyNote: '放榜结果用识字阈值模拟；不是完整科举流程。', stages: ['young'], priority: 100, weight: 0, common: false,
-    maxPerLife: 3, requires: { flag: 'exam-registered', examStage: 'registered', minStat: { learning: 65 } },
+    maxPerLife: 3, requires: { flag: 'exam-registered', examStage: 'registered', minStat: { learning: 60 } },
     title: (state) => '州县' + examTrackName(state) + '榜上有你的名字',
     text: (state) => '州县放榜，你的' + examTrackName(state) + '卷子中了榜。这只是第一道门，往后还要看省试。',
     options: [
@@ -199,7 +199,7 @@ export const commonEvents = [
     id: 'common-exam-fail',
     basis: 'inference',
     historyNote: '落榜后的处理为游戏推演；具体举子去向未展开。', stages: ['young'], priority: 100, weight: 0, common: false,
-    maxPerLife: 3, requires: { flag: 'exam-registered', examStage: 'registered', maxStat: { learning: 64 } },
+    maxPerLife: 3, requires: { flag: 'exam-registered', examStage: 'registered', maxStat: { learning: 59 } },
     title: '榜上没有你的名字', text: '你把榜从头看到尾，没有找到自己的名字。回乡的路上，同行的人也没有多问。',
     options: [
       { id: 'return', title: '收起卷子，先回乡', days: 2, outcome: '你把卷子收进箱底，回去继续做活。下一回还去不去，等以后再说。', effects: [effect('stat', { key: 'learning', delta: 2 }), effect('trait', { id: 'exam-failed' }), effect('flag', { key: 'exam-failed' }), effect('exam', { value: { stage: 'failed', result: 'fail' } }), effect('study', { value: { stage: 'failed' } }), effect('schedule', { eventId: 'study-after-fail', inDays: 2, reason: '落第以后' })] },
@@ -372,13 +372,13 @@ export const commonEvents = [
     title: (state) => examTrackName(state) + '省试',
     text: (state) => '州县榜帖在手，' + examTrackName(state) + '省试还要另备盘缠和住处。',
     options: [
-      { id: 'attempt', title: '再备盘缠，赴省试', requires: { minResource: { money: 2 } }, days: 3, outcome: '你带上州县榜帖和卷子，往京城去。', effects: [effect('resource', { key: 'money', delta: -2 }), effect('flag', { key: 'exam-capital-registered' }), effect('exam', { value: { stage: 'capital' } }), effect('schedule', { eventId: 'common-exam-final-pass', inDays: 12, reason: '省试放榜' }), effect('schedule', { eventId: 'common-exam-final-fail', inDays: 12, reason: '省试放榜' })] },
+      { id: 'attempt', title: '再备盘缠，赴省试', requires: { minResource: { money: 1 } }, days: 3, outcome: '你带上州县榜帖和卷子，往京城去。', effects: [effect('resource', { key: 'money', delta: -1 }), effect('flag', { key: 'exam-capital-registered' }), effect('exam', { value: { stage: 'capital' } }), effect('schedule', { eventId: 'common-exam-final-pass', inDays: 12, reason: '省试放榜' }), effect('schedule', { eventId: 'common-exam-final-fail', inDays: 12, reason: '省试放榜' })] },
       { id: 'defer', title: '先不去省试，回乡再读', days: 1, outcome: '你把榜帖收好，决定先回乡。', effects: [effect('stat', { key: 'learning', delta: 2 })] },
     ],
   },
   {
     id: 'common-exam-final-pass', stages: ['young', 'middle'], priority: 100, weight: 0, common: false,
-    maxPerLife: 2, requires: { flag: 'exam-capital-registered', examStage: 'capital', minStat: { learning: 70 } },
+    maxPerLife: 2, requires: { flag: 'exam-capital-registered', examStage: 'capital', minStat: { learning: 65 } },
     basis: 'inference',
     historyNote: '省试中榜为游戏结果；用识字阈值模拟，不是完整科举。',
     title: (state) => examTrackName(state) + '省试榜上有你的名字',
@@ -389,7 +389,7 @@ export const commonEvents = [
   },
   {
     id: 'common-exam-final-fail', stages: ['young', 'middle'], priority: 100, weight: 0, common: false,
-    maxPerLife: 2, requires: { flag: 'exam-capital-registered', examStage: 'capital', maxStat: { learning: 69 } },
+    maxPerLife: 2, requires: { flag: 'exam-capital-registered', examStage: 'capital', maxStat: { learning: 64 } },
     basis: 'inference',
     historyNote: '省试落榜后的处理为游戏推演；具体举子去向未展开。',
     title: (state) => examTrackName(state) + '省试榜上没有你',
