@@ -24,17 +24,25 @@ test('a place outside the public event region is not charged its local effect', 
   assert.equal(next.world.flags['war-an-shi'], undefined)
 })
 
-test('later policy and war events apply on year jumps and only once', () => {
+test('later policy and war events apply on year jumps, only once, and personal follow-ups expire after their historical window', () => {
   const state = setAge(createGame({ seed: 43, year: 755, place: '关中', roleId: 'farmer' }), 20)
-  const later = advance(state, 30 * 360)
+  const at780 = advance(state, 25 * 360)
+  assert.ok(at780.world.public.some(item => item.id === 'two-tax-780'))
+  assert.equal(at780.world.flags['two-tax'], true)
+  assert.ok(eligibleEvents(at780).some(item => item.event.id === 'common-tax-register'))
+
+  const at783 = advance(at780, 3 * 360)
+  assert.ok(at783.world.public.some(item => item.id === 'jingyuan-783'))
+  assert.equal(at783.world.flags.jingyuan, true)
+  assert.ok(eligibleEvents(at783).some(item => item.event.id === 'common-jingyuan'))
+
+  const later = advance(at783, 2 * 360)
   const ids = later.world.public.map(item => item.id)
   assert.ok(ids.includes('an-shi-755'))
   assert.ok(ids.includes('two-tax-780'))
   assert.ok(ids.includes('jingyuan-783'))
-  assert.equal(later.world.flags['two-tax'], true)
-  assert.equal(later.world.flags.jingyuan, true)
-  assert.ok(eligibleEvents(later).some(item => item.event.id === 'common-tax-register'))
-  assert.ok(eligibleEvents(later).some(item => item.event.id === 'common-jingyuan'))
+  assert.equal(eligibleEvents(later).some(item => item.event.id === 'common-tax-register'), false)
+  assert.equal(eligibleEvents(later).some(item => item.event.id === 'common-jingyuan'), false)
   const again = advance(later, 1)
   assert.equal(again.world.public.length, ids.length)
 })
@@ -51,11 +59,13 @@ test('the 790 drought affects farmer and potter differently and opens relief', (
   assert.ok(eligibleEvents(farmerLater).some(item => item.event.id === 'common-drought-relief'))
 })
 
-test('locust and flood add disaster and relief layers for both trades', () => {
+test('locust and flood add disaster and relief layers within their historical years', () => {
   const locust = setAge(createGame({ seed: 45, year: 755, place: '关中', roleId: 'farmer' }), 20)
-  const locustLater = advance(locust, 38 * 360)
+  const locustLater = advance(locust, 29 * 360)
   assert.ok(locustLater.world.public.some(item => item.id === 'locust-784'))
   assert.ok(eligibleEvents(locustLater).some(item => item.event.id === 'common-locust-relief'))
+  const locustExpired = advance(locustLater, 3 * 360)
+  assert.equal(eligibleEvents(locustExpired).some(item => item.event.id === 'common-locust-relief'), false)
   const flood = setAge(createGame({ seed: 45, year: 755, place: '江南', roleId: 'farmer' }), 20)
   const floodLater = advance(flood, 38 * 360)
   const ids = floodLater.world.public.map(item => item.id)

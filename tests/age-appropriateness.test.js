@@ -216,10 +216,14 @@ const ageRules = {
   'farmer-broken-plough': [0, 55],
   'farmer-ox-loan': [0, 55],
   'potter-kiln-build': [0, 55],
-  'elder-child-marriage': [48, 65],
+  'farmer-winter-work': [16, 59],
+  'common-rain': [8, 59],
+  'elder-child-marriage': [40, 65],
   'elder-grandchild': [52, 70],
   'elder-old-friend': [55, 70],
   'elder-will-ledger': [60, 70],
+  'elder-winter-hearth': [63, 70],
+  'elder-spring-eaves': [66, 70],
 }
 
 const childAgeRules = {
@@ -227,7 +231,7 @@ const childAgeRules = {
   'farmer-child-school': [6, 14],
   'farmer-child-supper': [7, 16],
   'farmer-child-row': [7, 16],
-  'elder-child-marriage': [16, 99],
+  'elder-child-marriage': [18, 99],
 }
 
 const earlyStudy = new Set([

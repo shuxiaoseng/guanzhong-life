@@ -44,8 +44,8 @@ export const commonEvents = [
 {
     id: 'common-rain', family: 'weather',
     basis: 'fiction',
-    historyNote: '日常/灰色事件的具体人物与选择为游戏虚构；制度背景见公共事件与律法资料。', stages: ['youth', 'young', 'middle', 'elder'], seasons: ['spring', 'summer', 'autumn'],
-    weight: 7, cooldownDays: 40, maxPerLife: 5, priority: 10,
+    historyNote: '日常/灰色事件的具体人物与选择为游戏虚构；制度背景见公共事件与律法资料。', stages: ['youth', 'young', 'middle'], seasons: ['spring', 'summer', 'autumn'],
+    weight: 7, cooldownDays: 40, maxPerLife: 4, priority: 10,
     title: { default: '连雨几日', farmer: '连雨压住了田里的活', potter: '连雨让窑和泥都受了潮' },
     text: {
       default: '雨下个不停，家里的活和外面的路都慢了下来。',
@@ -210,7 +210,7 @@ export const commonEvents = [
     id: 'common-war-shortage',
     basis: 'inference',
     historyNote: '安史之乱引发粮价波动为背景；本局粮价、囤粮和邻里反应为推演。', stages: ['young', 'middle', 'elder'], priority: 45, weight: 8,
-    cooldownDays: 12, maxPerLife: 4, requires: { flag: 'war-an-shi' },
+    cooldownDays: 12, maxPerLife: 4, requires: { flag: 'war-an-shi', yearMax: 763 },
     title: '粮价又涨了一截', text: '北边起兵的消息传开后，集上的粮价接连涨了几回。家里有存粮，也有邻人开始借粮。',
     options: [
       { id: 'share', title: '匀一点给缺粮的邻人', days: 1, outcome: '你分出一点粮，邻人记下这份情。家里也要紧着吃。', effects: [effect('resource', { key: 'food', delta: -1 }), effect('stat', { key: 'ties', delta: 3 }), effect('person', { id: 'neighbor', value: { trust: 55, known: true } })] },
@@ -262,7 +262,7 @@ export const commonEvents = [
     basis: 'inference',
     source: { title: '《资治通鉴》卷二二六', quote: '两税法按现居、资产定等，夏秋征收。', url: 'https://ancient-china-books.github.io/zizhitongjian/OEBPS/Text/6370.html#p23' },
     historyNote: '两税法登记原则为史实；本局核户、凭据和钱粮折算为推演。', stages: ['young', 'middle', 'elder'], priority: 40, weight: 6,
-    cooldownDays: 80, maxPerLife: 2, requires: { flag: 'two-tax' },
+    cooldownDays: 80, maxPerLife: 2, requires: { flag: 'two-tax', yearMax: 782 },
     title: '县里重新核家户', text: '两税法按现居和家计登记。里正拿着簿子来问住处、营生和家里几口人。',
     options: [
       { id: 'record', title: '照实报住处和营生', requires: { minResource: { money: 1 } }, days: 1, outcome: '里正把现居和营生记下，你交了这一回的折算钱。', effects: [effect('resource', { key: 'money', delta: -1 }), effect('reputation', { delta: 1 }), effect('flag', { key: 'tax-registered' })] },
@@ -274,7 +274,7 @@ export const commonEvents = [
     basis: 'inference',
     source: { title: '《资治通鉴》卷二二八', quote: '泾原兵变，德宗出奔奉天。', url: 'https://ancient-china-books.github.io/zizhitongjian/OEBPS/Text/6372.html#p31' },
     historyNote: '兵变与关中动荡为史实；集市消息和个人选择为推演。', stages: ['young', 'middle', 'elder'], priority: 40, weight: 6,
-    cooldownDays: 60, maxPerLife: 2, requires: { flag: 'jingyuan' },
+    cooldownDays: 60, maxPerLife: 2, requires: { flag: 'jingyuan', yearMax: 784 },
     title: '长安的消息又传到集上', text: '近京的路变了，旧雇主停了一批活。你手里的钱粮要重新安排。',
     options: [
       { id: 'store', title: '先留粮过冬，推掉这趟差事', days: 1, outcome: '你把能存的粮收好，冬天不必急着出门。', effects: [effect('resource', { key: 'food', delta: 2 })] },
@@ -326,7 +326,7 @@ export const commonEvents = [
 
   {
     id: 'common-locust-relief', stages: ['young', 'middle', 'elder'], priority: 45, weight: 7,
-    cooldownDays: 16, maxPerLife: 3, requires: { flag: 'locust-784' },
+    cooldownDays: 16, maxPerLife: 3, requires: { flag: 'locust-784', yearMax: 785 },
     basis: 'inference',
     source: { title: '《资治通鉴》卷二二九', quote: '蝗灾涉及多地，关中谷价高、仓储吃紧。', url: 'https://ancient-china-books.github.io/zizhitongjian/OEBPS/Text/6375.html#p60' },
     historyNote: '蝗灾与饥荒为史实；捕蝗、买粮和邻里互助为游戏推演。',
@@ -339,7 +339,7 @@ export const commonEvents = [
   },
   {
     id: 'common-flood-relief', stages: ['young', 'middle', 'elder'], priority: 45, weight: 7,
-    cooldownDays: 16, maxPerLife: 3, requires: { flag: 'flood-792' },
+    cooldownDays: 16, maxPerLife: 3, requires: { flag: 'flood-792', yearMax: 793 },
     basis: 'inference',
     source: { title: '《资治通鉴》卷二三四', quote: '陆贽请遣使赈抚。', url: 'https://ancient-china-books.github.io/zizhitongjian/OEBPS/Text/6378.html#p18' },
     historyNote: '大水与请赈为史实；到户的赈粮、修屋和投亲选择为游戏推演。',
@@ -352,7 +352,7 @@ export const commonEvents = [
   },
   {
     id: 'common-relief-register', stages: ['young', 'middle', 'elder'], priority: 35, weight: 5,
-    cooldownDays: 30, maxPerLife: 2, requires: { flag: 'relief-792' },
+    cooldownDays: 30, maxPerLife: 2, requires: { flag: 'relief-792', yearMax: 793 },
     basis: 'inference',
     source: { title: '《资治通鉴》卷二三四', quote: '陆贽请遣使赈抚。', url: 'https://ancient-china-books.github.io/zizhitongjian/OEBPS/Text/6378.html#p18' },
     historyNote: '赈抚之议为史实；登记、折免和实际发放为游戏推演。',
@@ -467,11 +467,13 @@ export const commonEvents = [
     basis: 'fiction',
     historyNote: '家中歇工养身的选择为游戏虚构；唐代农户、工匠的劳作强度与就医条件见项目职业名册。',
     title: '身子有些撑不住',
-    text: '这些天起身时头发沉，手上的活也慢了。家里劝你歇两日，可地里的活和窑上的火都不等人。',
+    text: state => state.character.age >= 60
+      ? '一入冷天，腿脚和胸口都比往年沉。家里人把重活接了过去，劝你这几日只管在屋里歇着。'
+      : '这些天起身时头发沉，手上的活也慢了。家里劝你歇两日，可地里的活和窑上的火都不等人。',
     options: [
       { id: 'rest', title: '听家里的，歇上几日', days: 3, outcome: '你躺了几日，喝了些热水和草药。再起身时，脚下稳了些。', effects: [effect('health', { delta: 5 }), effect('resource', { key: 'food', delta: -1 })] },
-      { id: 'half', title: '只歇半日，剩下的活慢慢做', days: 2, outcome: '你把重活挪到明天，先把轻省的做完。身子松了一点，活也没有全落下。', effects: [effect('health', { delta: 2 })] },
-      { id: 'push', title: '咬牙撑过去，活不能停', days: 1, outcome: '你把这一天撑完了，晚上却咳了半宿。', effects: [effect('health', { delta: -1 }), effect('resource', { key: 'money', delta: 1 })] },
+      { id: 'half', title: '只歇半日，做点轻省的活', days: 2, outcome: '你把重活放一放，只顺手理了屋边杂物。身子松了一点。', effects: [effect('health', { delta: 2 })] },
+      { id: 'push', title: '咬牙撑过去，活不能停', requires: { ageMax: 59 }, days: 1, outcome: '你把这一天撑完了，晚上却咳了半宿。', effects: [effect('health', { delta: -1 }), effect('resource', { key: 'money', delta: 1 })] },
     ],
   },
   {

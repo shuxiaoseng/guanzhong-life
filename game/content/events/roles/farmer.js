@@ -75,8 +75,8 @@ export const farmerEvents = [
     id: 'farmer-winter-work',
     basis: 'fiction',
     historyNote: '冬闲修具、积肥、编筐是农事推演；唐代农户副业背景见项目《唐代职业与出身名册》。',
-    stages: ['young', 'middle', 'elder'], seasons: ['winter'], roles: ['farmer'], priority: 24, weight: 5,
-    cooldownDays: 80, maxPerLife: 40,
+    stages: ['young', 'middle'], seasons: ['winter'], roles: ['farmer'], priority: 24, weight: 5,
+    cooldownDays: 80, maxPerLife: 8,
     title: '冬闲不闲',
     text: '地里没有急活，屋里却还有一堆事：农具要修，肥要积，编好的筐也能挑去集上换钱。',
     options: [
