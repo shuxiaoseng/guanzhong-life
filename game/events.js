@@ -2,6 +2,23 @@
 import { lawAction } from './law.js'
 const has = (list, value) => Array.isArray(list) && list.includes(value)
 
+export const hasChild = state => (state.household?.children?.length ?? 0) > 0 || Boolean(state.world?.flags?.child)
+
+export const hasLivingParent = state => ['father', 'mother']
+  .some(id => state.people?.[id] && state.people[id].dead !== true)
+
+// 子女年龄：新档用添子当年的 clock.year；旧档没有记录时，按父母二十四岁得子推算，
+// 这样既不让旧档卡死，也不会把六十岁的角色算成有幼儿。
+export function childAgeOf(state) {
+  if ((state.household?.children?.length ?? 0) === 0) return null
+  const year = state.clock?.year ?? state.world?.year
+  const fallback = (state.character?.birthYear ?? year) + 24
+  const birthYear = Number.isInteger(state.household?.childBirthYear)
+    ? state.household.childBirthYear
+    : fallback
+  return year - birthYear
+}
+
 export function matches(condition, state) {
   if (!condition) return true
   if (Array.isArray(condition)) return condition.every(item => matches(item, state))
@@ -37,6 +54,13 @@ export function matches(condition, state) {
   }
   if (condition.flag && !state.world.flags[condition.flag]) return false
   if (condition.notFlag && state.world.flags[condition.notFlag]) return false
+  if (condition.parentAlive != null && hasLivingParent(state) !== condition.parentAlive) return false
+  if (condition.minChildAge != null || condition.maxChildAge != null) {
+    const age = childAgeOf(state)
+    if (age == null) return false
+    if (condition.minChildAge != null && age < condition.minChildAge) return false
+    if (condition.maxChildAge != null && age > condition.maxChildAge) return false
+  }
   if (condition.trait && !has(state.character.traits, condition.trait)) return false
   if (condition.notTrait && has(state.character.traits, condition.notTrait)) return false
   if (condition.record && !has(state.character.record, condition.record)) return false
@@ -197,6 +221,12 @@ export function applyEffects(source, effects = []) {
           const current = (state.household.members ?? []).filter(id => !state.people[id]?.dead)
           const additions = patch.members.filter(id => !state.people[id]?.dead)
           patch.members = [...new Set([...current, ...additions])]
+        }
+        // 所有设 children 的效果都在这里记下添子当年的年份；同一个孩子只认第一次。
+        if (Array.isArray(patch.children) && patch.children.length && patch.childBirthYear === undefined) {
+          patch.childBirthYear = Number.isInteger(state.household.childBirthYear)
+            ? state.household.childBirthYear
+            : state.clock?.year ?? null
         }
         state.household = { ...state.household, ...patch }
         break

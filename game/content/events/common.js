@@ -121,7 +121,7 @@ export const commonEvents = [
     basis: 'inference',
     source: { title: '《唐律疏议》户婚第191、192条', quote: '奴娶良人女、杂户不得娶良人，各还正之。', url: 'https://zh.wikisource.org/zh-hans/唐律疏議/卷第十四#192_雜戶不得娶良人' },
     historyNote: '婚配禁令与良贱界限为律文；具体议亲场景、两户选择为游戏推演。', stages: ['young', 'middle'], priority: 35, weight: 5,
-    cooldownDays: 120, maxPerLife: 3, requires: { notFlag: 'married' },
+    cooldownDays: 120, maxPerLife: 3, requires: { ageMin: 18, ageMax: 36, notFlag: 'married' },
     title: '有人来议亲', text: '媒人说起两家子女。你手里没有成家的定论，先要看清对方是什么身份，也要看自家能不能办得起。',
     options: [
       { id: 'marry-free', title: '与良人家议定婚事', requires: { law: { action: 'marriage', with: '良人', result: 'allowed' } }, days: 2, outcome: '两家查明簿籍，量过用度，把婚事定了下来。', effects: [effect('person', { id: 'spouse', value: { name: '配偶', role: '良人', trust: 60, known: true } }), effect('household', { value: { partnerId: 'spouse', members: ['player', 'spouse'] } }), effect('resource', { key: 'money', delta: -2 }), effect('flag', { key: 'married' })] },
@@ -134,7 +134,7 @@ export const commonEvents = [
     id: 'common-child',
     basis: 'inference',
     historyNote: '婚内添子在唐代家庭中常见；具体生育事件、照护选项为游戏虚构；孩子法律身份尚未细分。', stages: ['young', 'middle'], priority: 35, weight: 4,
-    cooldownDays: 180, maxPerLife: 1, requires: { flag: 'married', notFlag: 'child' },
+    cooldownDays: 180, maxPerLife: 1, requires: { ageMin: 19, ageMax: 40, flag: 'married', notFlag: 'child' },
     title: '家中添了一口人', text: '孩子出生了。照料要占去人手，家里的用度也要重新算。',
     options: [
       { id: 'care', title: '自己多照看孩子', days: 2, outcome: '你少接了一些活，孩子渐渐认得你的声音。', effects: [effect('resource', { key: 'money', delta: -1 }), effect('person', { id: 'child', value: { name: '孩子', role: '幼儿', trust: 70, known: true } }), effect('household', { value: { children: ['child'] } }), effect('flag', { key: 'child' })] },
@@ -145,7 +145,7 @@ export const commonEvents = [
     id: 'common-study',
     basis: 'fiction',
     historyNote: '夜读生活场景为虚构；识字与应举制度背景见项目律法/科举资料。', stages: ['youth', 'young', 'middle'], seasons: ['autumn', 'winter'],
-    priority: 40, weight: 5, cooldownDays: 12, maxPerLife: 12, requires: { maxStat: { learning: 90 } },
+    priority: 40, weight: 5, cooldownDays: 12, maxPerLife: 12, requires: { ageMin: 12, ageMax: 40, maxStat: { learning: 90 } },
     title: '夜里还有一点空', text: '手边的活做完了。识字的熟人愿意借你一本旧书，只是灯油和时间都要自己出。',
     options: [
       { id: 'work', title: '先多接一点活，攒些现钱', days: 1, outcome: '你把手边的活做完，钱袋里多了一点。', effects: [effect('resource', { key: 'money', delta: 2 })] },
@@ -158,7 +158,7 @@ export const commonEvents = [
     historyNote: '成年后夜读、借书、找先生为游戏虚构；唐代成人识字与应举机会需另核，本事件只给成年开局和陶工一条读书入口。',
     stages: ['young', 'middle'], seasons: ['autumn', 'winter'], priority: 30, weight: 6,
     cooldownDays: 120, maxPerLife: 3,
-    requires: { ageMin: 16, maxStat: { learning: 74 }, any: [{ studyStage: 'none' }, { studyStage: 'curious' }] },
+    requires: { ageMin: 16, ageMax: 32, maxStat: { learning: 74 }, any: [{ studyStage: 'none' }, { studyStage: 'curious' }] },
     title: '白天做活，晚上还能读一点',
     text: '白天忙完，屋里还剩一盏灯。你认得几个字，却不够读县里的文书。镇上有人愿意借书，先生也肯收几个铜钱教一晚。只是灯油、束脩和明天的活，总要从别处省出来。',
     options: [
@@ -172,8 +172,8 @@ export const commonEvents = [
     id: 'common-exam-notice',
     basis: 'inference',
     source: { title: '《唐六典》卷四·礼部', quote: '凡举试之制，每岁仲冬，率与计偕。其科有六：一曰秀才，二曰明经，三曰进士，四曰明法，五曰书，六曰算。', url: 'https://zh.wikisource.org/zh-hans/唐六典/卷004' },
-    historyNote: '应举制度骨架为史实；识字门槛、盘缠和放榜情节为游戏推演。', stages: ['young'], priority: 40, weight: 5,
-    cooldownDays: 120, maxPerLife: 3, requires: { minStat: { learning: 55 }, law: { action: 'exam', result: 'allowed' }, examStage: 'none' },
+    historyNote: '应举制度骨架为史实；识字门槛、盘缠和放榜情节为游戏推演。', stages: ['young', 'middle'], priority: 40, weight: 5,
+    cooldownDays: 120, maxPerLife: 4, requires: { ageMin: 18, ageMax: 38, minStat: { learning: 55 }, law: { action: 'exam', result: 'allowed' }, examStage: 'none' },
     title: '县里传下应举的文书', text: '县里传出乡贡应举的消息。唐制有秀才、明经、进士、明法、书、算六科；秀才贞观以后渐绝，本局只开明经、进士、明法、书、算。',
     options: [
       { id: 'defer', title: '这一回先不赴，继续读书', days: 2, outcome: '你把盘缠留在家中，继续抄写旧卷。', effects: [effect('stat', { key: 'learning', delta: 2 })] },
@@ -187,8 +187,8 @@ export const commonEvents = [
   {
     id: 'common-exam-pass',
     basis: 'inference',
-    historyNote: '放榜结果用识字阈值模拟；不是完整科举流程。', stages: ['young'], priority: 100, weight: 0, common: false,
-    maxPerLife: 3, requires: { flag: 'exam-registered', examStage: 'registered', minStat: { learning: 60 } },
+    historyNote: '放榜结果用识字阈值模拟；不是完整科举流程。', stages: ['young', 'middle'], priority: 100, weight: 0, common: false,
+    maxPerLife: 3, requires: { ageMin: 18, ageMax: 38, flag: 'exam-registered', examStage: 'registered', minStat: { learning: 60 } },
     title: (state) => '州县' + examTrackName(state) + '榜上有你的名字',
     text: (state) => '州县放榜，你的' + examTrackName(state) + '卷子中了榜。这只是第一道门，往后还要看省试。',
     options: [
@@ -198,8 +198,8 @@ export const commonEvents = [
   {
     id: 'common-exam-fail',
     basis: 'inference',
-    historyNote: '落榜后的处理为游戏推演；具体举子去向未展开。', stages: ['young'], priority: 100, weight: 0, common: false,
-    maxPerLife: 3, requires: { flag: 'exam-registered', examStage: 'registered', maxStat: { learning: 59 } },
+    historyNote: '落榜后的处理为游戏推演；具体举子去向未展开。', stages: ['young', 'middle'], priority: 100, weight: 0, common: false,
+    maxPerLife: 3, requires: { ageMin: 18, ageMax: 38, flag: 'exam-registered', examStage: 'registered', maxStat: { learning: 59 } },
     title: '榜上没有你的名字', text: '你把榜从头看到尾，没有找到自己的名字。回乡的路上，同行的人也没有多问。',
     options: [
       { id: 'return', title: '收起卷子，先回乡', days: 2, outcome: '你把卷子收进箱底，回去继续做活。下一回还去不去，等以后再说。', effects: [effect('stat', { key: 'learning', delta: 2 }), effect('trait', { id: 'exam-failed' }), effect('flag', { key: 'exam-failed' }), effect('exam', { value: { stage: 'failed', result: 'fail' } }), effect('study', { value: { stage: 'failed' } }), effect('schedule', { eventId: 'study-after-fail', inDays: 2, reason: '落第以后' })] },
@@ -224,7 +224,7 @@ export const commonEvents = [
     basis: 'inference',
     source: { title: '《唐律疏议》卫禁第83条', quote: '不应度关而给过所，有禁。', url: 'https://zh.wikisource.org/zh-hans/唐律疏議/卷第八#83_不應度關而給過所' },
     historyNote: '过所制度与关津查验有律文依据；具体出行事件、地点迁移为游戏推演。', stages: ['young', 'middle'], priority: 20, weight: 4,
-    cooldownDays: 60, maxPerLife: 2, requires: { law: { action: 'pass', result: 'allowed' } },
+    cooldownDays: 60, maxPerLife: 2, requires: { ageMax: 50, law: { action: 'pass', result: 'allowed' } },
     title: '要出一趟远门', text: '邻县有人捎来口信，说那边有一趟活。出关要申领过所，路上的盘缠和日子也得先算清。',
     options: [
       { id: 'apply', title: '照实申领过所，走这一趟', requires: { minResource: { money: 1 }, law: { action: 'pass', result: 'allowed' } }, days: 3, outcome: '关司验过文书，你跟着商队出了关。跑完这趟差事，你挣回盘缠和工钱，仍旧回到家里。', effects: [effect('resource', { key: 'money', delta: -1 }), effect('resource', { key: 'money', delta: 2 }), effect('stat', { key: 'ties', delta: 1 }), effect('flag', { key: 'traveled' })] },
@@ -365,7 +365,7 @@ export const commonEvents = [
 
   {
     id: 'common-exam-capital', stages: ['young', 'middle'], priority: 40, weight: 5,
-    cooldownDays: 120, maxPerLife: 2, requires: { flag: 'exam-prefectural', notFlag: 'exam-capital-registered' },
+    cooldownDays: 120, maxPerLife: 4, requires: { ageMin: 19, ageMax: 42, flag: 'exam-prefectural', notFlag: 'exam-capital-registered' },
     basis: 'inference',
     source: { title: '《唐六典》礼部 / 《唐会要》贡举', quote: '州县举送之后，再赴省试；具体科目与年份随时变化。', url: 'https://zh.wikisource.org/zh-hans/唐六典/卷004' },
     historyNote: '州县—省试的两级骨架为制度背景；具体考试、盘缠和放榜为游戏推演。',
@@ -378,7 +378,7 @@ export const commonEvents = [
   },
   {
     id: 'common-exam-final-pass', stages: ['young', 'middle'], priority: 100, weight: 0, common: false,
-    maxPerLife: 2, requires: { flag: 'exam-capital-registered', examStage: 'capital', minStat: { learning: 65 } },
+    maxPerLife: 2, requires: { ageMin: 19, ageMax: 42, flag: 'exam-capital-registered', examStage: 'capital', minStat: { learning: 65 } },
     basis: 'inference',
     historyNote: '省试中榜为游戏结果；用识字阈值模拟，不是完整科举。',
     title: (state) => examTrackName(state) + '省试榜上有你的名字',
@@ -389,7 +389,7 @@ export const commonEvents = [
   },
   {
     id: 'common-exam-final-fail', stages: ['young', 'middle'], priority: 100, weight: 0, common: false,
-    maxPerLife: 2, requires: { flag: 'exam-capital-registered', examStage: 'capital', maxStat: { learning: 64 } },
+    maxPerLife: 2, requires: { ageMin: 19, ageMax: 42, flag: 'exam-capital-registered', examStage: 'capital', maxStat: { learning: 64 } },
     basis: 'inference',
     historyNote: '省试落榜后的处理为游戏推演；具体举子去向未展开。',
     title: (state) => examTrackName(state) + '省试榜上没有你',
@@ -401,7 +401,7 @@ export const commonEvents = [
 
   {
     id: 'common-exam-waiting', stages: ['young', 'middle'], priority: 60, weight: 5,
-    cooldownDays: 60, maxPerLife: 3, requires: { examStage: 'passed', not: { any: [{ flag: 'office-entry' }, { flag: 'mourning' }] } },
+    cooldownDays: 60, maxPerLife: 3, requires: { ageMin: 20, ageMax: 46, examStage: 'passed', not: { any: [{ flag: 'office-entry' }, { flag: 'mourning' }] } },
     basis: 'inference',
     source: { title: '《唐六典》卷二·吏部', quote: '吏部掌选，选人需待选、注拟；具体年限和科目随时变化。', url: 'https://zh.wikisource.org/zh-hans/唐六典/卷002' },
     historyNote: '中举后待选、入官的制度骨架为史实；具体等待时间和生活选项为游戏推演。',
@@ -414,7 +414,7 @@ export const commonEvents = [
   },
   {
     id: 'common-office-entry', stages: ['young', 'middle'], priority: 70, weight: 5,
-    cooldownDays: 60, maxPerLife: 1, requires: { examStage: 'passed', flag: 'office-seeking', not: { any: [{ flag: 'office-entry' }, { flag: 'mourning' }] } },
+    cooldownDays: 60, maxPerLife: 1, requires: { ageMin: 20, ageMax: 46, examStage: 'passed', flag: 'office-seeking', not: { any: [{ flag: 'office-entry' }, { flag: 'mourning' }] } },
     basis: 'inference',
     source: { title: '《唐六典》卷二·吏部', quote: '吏部注拟，选人授官；具体品秩和差遣随时变化。', url: 'https://zh.wikisource.org/zh-hans/唐六典/卷002' },
     historyNote: '吏部选授为制度背景；具体官缺、品秩和入官情节为游戏推演。',

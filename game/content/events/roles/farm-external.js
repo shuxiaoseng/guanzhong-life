@@ -7,6 +7,7 @@
 // 接入方式见 tests/farm-external.test.js：本文件不改注册表，需要主 agent 把
 // farmExternalEvents 并入 roleEvents，并把 id 加进 farmer profile 的 dailyEvents。
 import { effect } from '../../effect.js'
+import { hasChild } from '../../../events.js'
 
 const resource = (key, delta) => effect('resource', { key, delta })
 const stat = (key, delta) => effect('stat', { key, delta })
@@ -84,8 +85,8 @@ export const farmExternalEvents = [
         effects: [resource('food', -2), resource('money', 3), health(-2), flag('jingyuan-grain-run')],
       },
       {
-        id: 'kin', title: '带孩子去邻县亲戚家挤几日', days: 12,
-        outcome: '亲戚家的灶房也挤，你们铺了草席。回来时村口的车辙重新压了出来，田里的活已经落下十几天。',
+        id: 'kin', title: state => hasChild(state) ? '带孩子去邻县亲戚家挤几日' : '去邻县亲戚家挤几日', days: 12,
+        outcome: state => hasChild(state) ? '亲戚家的灶房也挤，你们铺了草席。回来时村口的车辙重新压了出来，田里的活已经落下十几天。' : '亲戚家的灶房也挤，你在灶边铺了草席。回来时村口的车辙重新压了出来，田里的活已经落下十几天。',
         effects: [resource('food', -1), stat('ties', 1), flag('jingyuan-sheltered-kin'), health(-1)],
       },
     ],
@@ -102,7 +103,9 @@ export const farmExternalEvents = [
     },
     historyNote: '兴元元年（784）秋蝗，“螟蝗自山而东际于海，晦天蔽野，草木叶皆尽”见《新唐书》卷三六·五行三；《通鉴》卷二三一记兴元元年“蝗徧远近，草木无遗，惟不食稻，大饥”，卷中所记即关辅一带。本户田在蝗区、扑蝗与抢收的具体得失、向邻村借粮的数额为推演，人物与对白为虚构；蝗区之外的农户不受此场景。',
     title: '蝗虫落在自家田里',
-    text: '蝗虫从东边压过来，落在田里，粟叶半日就只剩秆。有人说蝗不吃稻，可这一带种的多是粟。里正催各家自救，邻家已经在田头点火、挖沟。你站在地头，听见一片啃叶子的声音，像下雨。孩子蹲在田埂上伸手去捉，被你拉住了。',
+    text: state => hasChild(state)
+      ? '蝗虫从东边压过来，落在田里，粟叶半日就只剩秆。有人说蝗不吃稻，可这一带种的多是粟。里正催各家自救，邻家已经在田头点火、挖沟。你站在地头，听见一片啃叶子的声音，像下雨。孩子蹲在田埂上伸手去捉，被你拉住了。'
+      : '蝗虫从东边压过来，落在田里，粟叶半日就只剩秆。有人说蝗不吃稻，可这一带种的多是粟。里正催各家自救，邻家已经在田头点火、挖沟。你站在地头，听见一片啃叶子的声音，像下雨。田埂上落了一层蝗虫，踩上去咔嚓响。',
     options: [
       {
         id: 'fight', title: '全家下地，点火挖沟扑蝗', days: 3,
@@ -116,7 +119,7 @@ export const farmExternalEvents = [
       },
       {
         id: 'borrow', title: '向邻村粮多的人家借两袋', days: 1,
-        outcome: '你从邻村借回两袋粟，说好来年秋后还。门后的木板上又添了一笔，孩子蹲在旁边看你刻字。',
+        outcome: state => hasChild(state) ? '你从邻村借回两袋粟，说好来年秋后还。门后的木板上又添了一笔，孩子蹲在旁边看你刻字。' : '你从邻村借回两袋粟，说好来年秋后还。门后的木板上又添了一笔。',
         effects: [
           resource('food', 2),
           obligation({ id: 'locust-grain-loan', kind: 'grain-loan', creditor: 'neighbor', amount: 2, note: '蝗年借粮', dueDay: 120 }),
@@ -184,8 +187,8 @@ export const farmExternalEvents = [
         ],
       },
       {
-        id: 'kin', title: '带孩子去高处亲戚家挤一挤', days: 15,
-        outcome: '亲戚家的灶房也挤，你们搭了铺。水退后回来，田里的淤泥盖过脚面，界石也找不着了。',
+        id: 'kin', title: state => hasChild(state) ? '带孩子去高处亲戚家挤一挤' : '去高处亲戚家挤一挤', days: 15,
+        outcome: state => hasChild(state) ? '亲戚家的灶房也挤，你们搭了铺。水退后回来，田里的淤泥盖过脚面，界石也找不着了。' : '亲戚家的灶房也挤，你在灶边搭了铺。水退后回来，田里的淤泥盖过脚面，界石也找不着了。',
         effects: [resource('food', -1), stat('ties', 1), flag('flood-sheltered-kin'), flag('field-boundary-lost')],
       },
     ],

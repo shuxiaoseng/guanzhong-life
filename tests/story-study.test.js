@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { choose, createGame } from '../game/engine.js'
-import { availableOptions, matches, validateEvent } from '../game/events.js'
+import { availableOptions, matches, textFor, validateEvent } from '../game/events.js'
 import { setAge } from '../game/model.js'
 import { studyStory } from '../game/content/story/study.js'
 
@@ -81,7 +81,9 @@ test('学线每一幕都是独立的 story 场景：显式 next、文本 100–1
     assert.deepEqual(event.roles, ['farmer'], event.id)
     assert.ok(['fiction', 'inference'].includes(event.basis), `${event.id} needs basis fiction/inference`)
     assert.ok(event.historyNote && event.historyNote.length >= 20, `${event.id} needs a historyNote`)
-    const length = [...event.text.replace(/\s/g, '')].length
+    const [ageMin, ageMax] = AGE_WINDOWS[event.id]
+    const sample = setAge(createGame({ seed: 601, year: 739, roleId: 'farmer' }), Math.min(ageMax, ageMin + 2))
+    const length = [...textFor(event, sample).replace(/\s/g, '')].length
     assert.ok(length >= 100 && length <= 180, `${event.id} text is ${length} chars`)
     for (const option of event.options) {
       assert.ok(Object.hasOwn(option, 'next'), `${event.id}/${option.id} needs an explicit next`)

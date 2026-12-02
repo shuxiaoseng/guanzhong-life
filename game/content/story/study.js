@@ -1,4 +1,5 @@
 import { effect } from '../effect.js'
+import { hasLivingParent } from '../../events.js'
 
 const flag = (key, value = true) => effect('flag', { key, value })
 const resource = (key, delta) => effect('resource', { key, delta })
@@ -151,12 +152,14 @@ export const studyStory = [
     source: TANG_LIUBU,
     historyNote: '史实：礼部所掌贡举岁有常科，明经、明法、书、算各有试法。推断：农家子弟应举须让出一季农时，故设州县试与秋收撞期；是否能一边收秋一边赴试，史无明文，此处为游戏推演。',
     title: '榜帖和镰刀撞在同一个月',
-    text: '州县试的文书到了，田里的粟也黄了。去应举，秋收就要托给别人；收完再赶路，又怕误了日子。父亲在仓门前算了一下午，母亲把干粮袋洗了又洗。先生说过，报哪一科，要看你这些年读的是什么书。你翻着书，听见场院里有人在扬粟。',
+    text: state => hasLivingParent(state) && state.character.age <= 30
+      ? '州县试的文书到了，田里的粟也黄了。去应举，秋收就要托给别人；收完再赶路，又怕误了日子。父亲在仓门前算了一下午，母亲把干粮袋洗了又洗。先生说过，报哪一科，要看你这些年读的是什么书。你翻着书，听见场院里有人在扬粟。'
+      : '州县试的文书到了，田里的粟也黄了。去应举，秋收就要托给别人；收完再赶路，又怕误了日子。仓门前的账你自己算了一下午，干粮袋也自己洗了。先生说过，报哪一科，要看你这些年读的是什么书。你翻着书，听见场院里有人在扬粟。',
     options: [
       {
         id: 'subject-classic', title: '以经应州县试，秋收托给家里', days: 45, next: 'story-study-capital',
         requires: { studyTrack: 'classic' },
-        outcome: '你把经卷和干粮一起捆好，天没亮就出了村。田里的粟交给父亲和邻人。',
+        outcome: '你把经卷和干粮一起捆好，天没亮就出了村。田里的粟托给邻人和家里人。',
         effects: [stat('learning', 8), health(-1), resource('food', -1), study({ stage: 'prefectural' }), flag('study-story-sat'), flag('study-story-subject-jinshi')],
       },
       {

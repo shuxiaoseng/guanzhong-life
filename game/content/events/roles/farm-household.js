@@ -4,7 +4,7 @@ const resource = (key, delta) => ({ type: 'resource', key, delta })
 const health = delta => ({ type: 'health', delta })
 const ties = delta => ({ type: 'stat', key: 'ties', delta })
 const household = {
-  roles: ['farmer'], location: 'home', stages: ['young', 'middle', 'elder'],
+  roles: ['farmer'], location: 'home', stages: ['young', 'middle'],
   basis: 'fiction', historyNote: '这户人家的来往、选择和后果为游戏虚构。',
   priority: 30, weight: 3, maxPerLife: 1,
 }
@@ -28,7 +28,7 @@ export const farmHouseholdEvents = [
     ],
   },
   {
-    ...household, id: 'farmer-child-supper', seasons: ['autumn'], requires: { flag: 'child', yearsSinceEvent: { id: 'common-child', years: 6 } },
+    ...household, id: 'farmer-child-supper', seasons: ['autumn'], requires: { flag: 'child', minChildAge: 7, maxChildAge: 16 },
     title: '孩子留了一把新粟', text: '你推门时孩子还醒着，摊开手给你看几颗饱满的新粟。灶上热着饭。今天还有一点光，够一起做一件小事。',
     options: [
       { id: 'seed', title: '一粒一粒挑，留一小包种', days: 1, outcome: '孩子在布包上系了个歪结，反复告诉你，明春要自己撒这一把。', effects: [flag('child-seed-pouch'), health(1)] },
@@ -37,7 +37,7 @@ export const farmHouseholdEvents = [
     ],
   },
   {
-    ...household, id: 'farmer-child-row', seasons: ['spring'], requires: { flag: 'child-seed-pouch' },
+    ...household, id: 'farmer-child-row', seasons: ['spring'], requires: { all: [{ flag: 'child' }, { flag: 'child-seed-pouch' }], minChildAge: 7, maxChildAge: 16 },
     title: '孩子解开那个歪结', text: '地头空着一条窄垄。孩子把去年挑的粟递给你，布包还扎着那个解不开的结。',
     options: [
       { id: 'teach', title: '把这一垄交给孩子', days: 2, outcome: '孩子播得有疏有密。你只在垄头插了根枝，约好等出苗再一起来看。', effects: [flag('child-first-row'), ties(1)] },

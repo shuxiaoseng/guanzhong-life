@@ -31,8 +31,8 @@ export const wrongfulEvents = [
     id: 'wrongful-warehouse-favor',
     basis: 'fiction',
     historyNote: '货栈托带货物、给货单为游戏虚构；唐代货栈、凭据与市券制度需另核，本事件只提供时间线和凭据。',
-    common: false, priority: 100, maxPerLife: 1, stages: ['young', 'middle', 'elder'], places: ['关中'],
-    requires: { flag: 'wrongful-toll-seen' },
+    common: false, priority: 100, maxPerLife: 1, stages: ['young', 'middle'], places: ['关中'],
+    requires: { ageMax: 50, flag: 'wrongful-toll-seen' },
     title: '货栈的托付',
     text: favorText,
     options: [
@@ -45,8 +45,8 @@ export const wrongfulEvents = [
     id: 'wrongful-broken-box',
     basis: 'fiction',
     historyNote: '官用漆匣摔碎、差役当场拿人为游戏虚构；唐代官物赔偿与诉讼程序需另核，本事件只写“被挑出来顶罪”的场景。',
-    common: false, priority: 100, maxPerLife: 1, stages: ['young', 'middle', 'elder'], places: ['关中'],
-    requires: { flag: 'wrongful-toll-seen', not: { any: [{ flag: 'wrongful-accused' }, { flag: 'wrongful-paid' }, { flag: 'wrongful-escaped' }] } },
+    common: false, priority: 100, maxPerLife: 1, stages: ['young', 'middle'], places: ['关中'],
+    requires: { ageMax: 50, flag: 'wrongful-toll-seen', not: { any: [{ flag: 'wrongful-accused' }, { flag: 'wrongful-paid' }, { flag: 'wrongful-escaped' }] } },
     title: '漆匣碎了',
     text: '县门口忽然乱了。一只官用漆匣从差役的担子上滑下来，匣角磕碎，封条也断了。王五一把抓住你的胳膊，说刚才只有你在旁边。失主从人群里挤出来，赵三的货栈在街那头，周老六站在更远的摊子边，谁都没有先开口。王五的手很重，像早就等着这一下。你闻到漆和土混在一起的气味。',
     options: [

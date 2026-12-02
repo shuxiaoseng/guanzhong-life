@@ -154,7 +154,7 @@ export const farmerEvents = [
     historyNote: '借牛、还工为村户推演；唐代耕牛与农具背景见项目《唐代职业与出身名册》T01。',
     stages: ['young', 'middle'], seasons: ['spring'], roles: ['farmer'],
     weight: 5, cooldownDays: 20, maxPerLife: 5, priority: 25,
-    requires: { not: { any: [{ obligation: { kind: 'ox-loan', status: 'open' } }, { object: { id: 'ox' } }] } },
+    requires: { ageMax: 55, not: { any: [{ obligation: { kind: 'ox-loan', status: 'open' } }, { object: { id: 'ox' } }] } },
     title: '春耕缺一头牛',
     text: '田里的土还硬，家里的旧犁翻不动。邻家有牛，集市上也有人出租，只是都要欠一份人情或一笔钱。',
     options: [

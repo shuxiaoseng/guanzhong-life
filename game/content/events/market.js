@@ -1,4 +1,5 @@
 import { effect } from '../effect.js'
+import { hasLivingParent } from '../../events.js'
 
 // 集市试点：地点优先，事件只是场景里的内容。
 // 在集市先处理到期剧情和本地事件，其他本地场景都不可用时才散集。
@@ -6,6 +7,13 @@ const goMarketTexts = [
   '今天不是非去不可，但家里缺点现钱，集上也许有活、有行情，也有闲话。母亲问你要不要顺路带点东西回来。',
   '村口有人往集上走。你看了看家里的盐罐和钱袋，想着这一趟值不值得。',
 ]
+const goMarketText = state => {
+  const index = (state.eventState?.counts?.['common-go-market'] ?? 0) % goMarketTexts.length
+  if (index === 0 && (!hasLivingParent(state) || state.character.age > 30)) {
+    return '今天不是非去不可，但家里缺点现钱，集上也许有活、有行情，也有闲话。你看了看家里的盐罐，把门带上。'
+  }
+  return goMarketTexts[index]
+}
 const rainTexts = [
   '雨来得急，摊子收了一半。地上都是烂菜叶和泥水，剩下的人挤在檐下等雨停。',
   '雨点砸在棚布上，集市一下子就空了。你站在檐下，看水从棚角往下滴。',
@@ -19,7 +27,7 @@ export const marketEvents = [
     location: 'home', stages: ['youth', 'young', 'middle'], priority: 30, weight: 4, cooldownDays: 10, maxPerLife: 4,
     requires: { ageMin: 8 },
     title: '去不去集市',
-    text: state => goMarketTexts[(state.eventState?.counts?.['common-go-market'] ?? 0) % goMarketTexts.length],
+    text: goMarketText,
     options: [
       { id: 'go', title: '去集市走一趟', days: 1, outcome: '你出了村口，顺着人声往集市去。', effects: [effect('location', { value: 'market' })] },
       { id: 'stay', title: '留在家里做活', days: 1, outcome: '你留在家里，把手上那点活做完了。', effects: [effect('resource', { key: 'food', delta: 1 })] },

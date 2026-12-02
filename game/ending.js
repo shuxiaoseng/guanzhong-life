@@ -244,12 +244,20 @@ function familyFor(state, compact = false) {
 
 function oldAgeFor(state) {
   const flags = flagsOf(state)
+  let text
   if (flags['neighbor-solidarity'] || flags['county-friend-legacy'] || flags['water-friend-legacy'] || flags['neighbor-helps-old']) {
-    return '晚年门口常有人来坐，缺什么也有人搭手。'
+    text = '晚年门口常有人来坐，缺什么也有人搭手。'
+  } else if ((state.character.reputation ?? 0) >= 45) {
+    text = '晚年乡里还肯叫你一声，路上遇见的总要点个头。'
+  } else if ((state.character.reputation ?? 0) < 25) {
+    text = '晚年门前的路冷清，来往的人不多。'
+  } else {
+    text = '晚年日子过得慢，门前那条路走熟了。'
   }
-  if ((state.character.reputation ?? 0) >= 45) return '晚年乡里还肯叫你一声，路上遇见的总要点个头。'
-  if ((state.character.reputation ?? 0) < 25) return '晚年门前的路冷清，来往的人不多。'
-  return '晚年日子过得慢，门前那条路走熟了。'
+  if (flags['child-married']) text += '孩子成了家，屋里的半间房空了出来。'
+  if (flags['grandchild']) text += '院里添了孙辈，檐下常有一双小手翻弄谷种。'
+  if (flags['elder-settled-house']) text += '家底和旧账早立了字据，屋里的事交代得清楚。'
+  return text
 }
 
 function buildLifeText({ core, turning, family, compactFamily, oldAge, legacy }) {
@@ -364,6 +372,10 @@ export function lifeEnding(state) {
       ...(flags['child-supper-memory'] ? [['家事', '那一晚分吃烘粟，孩子把最好的一粒留给你。']] : []),
       ...(flags['child-first-row'] ? [['家事', '孩子第一回独自播的那一垄，垄头插着你留下的树枝。']] : []),
       ...(flags['child-schooled'] ? [['家事', '孩子认得字，能替家里读契、写信。']] : []),
+      ...(flags['child-married'] ? [['家事', '孩子成了家，半间屋和几亩田分了出去。']] : []),
+      ...(flags['grandchild'] ? [['家事', '院里添了孙辈，檐下晒日头时有人递谷种。']] : []),
+      ...(flags['old-friend-gone'] ? [['旧事', '当年换过工的老邻故人走了，你去送了一程。']] : []),
+      ...(flags['elder-settled-house'] ? [['家事', '趁眼还没花，把家底、旧账和身后规矩立了字据。']] : []),
       ...(flags['served-war-winter'] ? [['旧事', '曾随车进京应募，在营中度过一冬。']] : []),
       ...(flags['changan-fall-756'] ? [['旧事', '亲历潼关失守与长安陷落。']] : []),
       ...(flags['changan-recovery-757'] ? [['旧事', '官军收复长安，朝廷给复战亡之家、蠲减租庸。']] : []),

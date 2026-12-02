@@ -57,6 +57,8 @@ test('dropping out schedules a farmer return scene that keeps the farm role', ()
 test('a farmer can send a child to school and the ending remembers it', () => {
   const state = farmer(304, 30)
   state.world.flags['child'] = true
+  state.household.children = ['child']
+  state.household.childBirthYear = state.clock.year - 6
   state.eventState.lastDay['common-child'] = state.clock.day - 6 * 360
   assert.equal(has(state, 'farmer-child-school'), true)
   const schooled = step(state, 'farmer-child-school', 'school')

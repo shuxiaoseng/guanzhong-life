@@ -187,7 +187,7 @@ export const potterEvents = [
     source: kilnSiteSource,
     historyNote: '京洛两都城内禁掘窑烧砖瓦见《唐会要》卷八六开元十九年敕；本局把选址、建窑成本与窑主身份当作推演，事件只放在关中。',
     stages: ['middle'], places: ['关中'], roles: ['potter'], priority: 38, weight: 4, maxPerLife: 1,
-    requires: { minResource: { money: 3 }, notFlag: 'potter-story-sold' },
+    requires: { ageMax: 55, minResource: { money: 3 }, notFlag: 'potter-story-sold' },
     title: '窑老了，是修还是另起一座',
     text: '旧窑的火路越来越不顺。城里不准穿地起窑，若要另建，只能去城外坡地；留下来修修补补也能再烧几年。',
     options: [

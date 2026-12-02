@@ -154,8 +154,8 @@ export const crimeEvents = [
       { id: 'home-clean', title: '回乡照旧过日子，把这事咽下去', requires: { not: { any: [{ record: 'wrongful-conviction' }, { record: 'escape' }] } }, days: 3, outcome: state => `你回到${homeWork(state)}，邻里问起，只说是一场误会。日子慢慢接上了。`, effects: [effect('reputation', { delta: 1 }), effect('stat', { key: 'ties', delta: 2 }), effect('flag', { key: 'returned-home' })] },
       { id: 'home-stained', title: '带着案底回乡，能过一日是一日', requires: { any: [{ record: 'wrongful-conviction' }, { record: 'escape' }] }, days: 3, outcome: state => `你回了${homePlace(state)}。有人背后指点，也有人照旧来借东西。`, effects: [effect('reputation', { delta: -2 }), effect('stat', { key: 'ties', delta: 1 }), effect('flag', { key: 'returned-home' })] },
       { id: 'leave', title: '离开关中，去远处另找活路', days: 4, outcome: '你收拾了能带走的东西，往西边去。身后的县界越来越远。', effects: [effect('resource', { key: 'money', delta: -1 }), effect('place', { value: '河西' }), effect('flag', { key: 'left-home' })] },
-      { id: 'revenge', title: '去找告你的人算账', requires: { flag: 'official-case' }, days: 3, outcome: '你打听到那差役常走的路，揣了一把旧刀。事情从这一步起，已经不由你一个人说了算。', effects: [effect('custody', { value: 'escape' }), effect('wanted', { delta: 2 }), effect('trait', { id: 'harbored-grievance' }), effect('flag', { key: 'feud' }), effect('schedule', { eventId: 'outlaw-road', inDays: 1, reason: '不敢走大路' })] },
-      { id: 'join', title: '往山里走，投一处山寨', requires: { any: [{ record: 'wrongful-conviction' }, { flag: 'official-case' }] }, days: 3, outcome: '你沿着小路进山。山口有人拦你，问你来做什么。', effects: [effect('custody', { value: 'bandit', place: '山寨' }), effect('record', { id: 'banditry' }), effect('trait', { id: 'harbored-grievance' }), effect('wanted', { delta: 1 }), effect('flag', { key: 'bandit' }), effect('schedule', { eventId: 'bandit-initiation', inDays: 1, reason: '山寨入伙' })] },
+      { id: 'revenge', title: '去找告你的人算账', requires: { ageMax: 48, flag: 'official-case' }, days: 3, outcome: '你打听到那差役常走的路，揣了一把旧刀。事情从这一步起，已经不由你一个人说了算。', effects: [effect('custody', { value: 'escape' }), effect('wanted', { delta: 2 }), effect('trait', { id: 'harbored-grievance' }), effect('flag', { key: 'feud' }), effect('schedule', { eventId: 'outlaw-road', inDays: 1, reason: '不敢走大路' })] },
+      { id: 'join', title: '往山里走，投一处山寨', requires: { ageMax: 48, any: [{ record: 'wrongful-conviction' }, { flag: 'official-case' }] }, days: 3, outcome: '你沿着小路进山。山口有人拦你，问你来做什么。', effects: [effect('custody', { value: 'bandit', place: '山寨' }), effect('record', { id: 'banditry' }), effect('trait', { id: 'harbored-grievance' }), effect('wanted', { delta: 1 }), effect('flag', { key: 'bandit' }), effect('schedule', { eventId: 'bandit-initiation', inDays: 1, reason: '山寨入伙' })] },
       { id: 'endure', title: '什么也不做，先把日子过下去', days: 2, outcome: '你把状纸收进箱底，第二天照常起身做活。心里那件事没有过去，只是不再提起。', effects: [effect('reputation', { delta: 1 }), effect('flag', { key: 'swallowed-case' })] },
     ],
   },
@@ -164,7 +164,8 @@ export const crimeEvents = [
     custody: 'escape',
     basis: 'fiction',
     historyNote: '逃亡、藏匿与投山寨为游戏虚构；《唐律疏议》捕亡条对拒捕、逃亡有处罚，具体路线和山寨情节不属于史实。',
-    common: false, priority: 100, weight: 6, cooldownDays: 5, maxPerLife: 100, stages: ['young', 'middle', 'elder'],
+    common: false, priority: 100, weight: 6, cooldownDays: 5, maxPerLife: 100, stages: ['young', 'middle'],
+    requires: { ageMin: 18, ageMax: 48 },
     title: '不敢走大路',
     text: state => `你沿着沟渠和小路走，白天躲在${state.character.role === 'potter' ? '废窑' : '草垛'}里，夜里才敢出来找吃的。前面山口有人影，不像公差。`,
     options: [
@@ -175,12 +176,27 @@ export const crimeEvents = [
     ],
   },
   {
+    // 49 岁以后不再入伙或拦路，但已经在逃的人仍要有一条自首或藏匿的出口。
+    id: 'outlaw-road-late',
+    custody: 'escape',
+    basis: 'fiction',
+    historyNote: '逃亡、藏匿与自首为游戏虚构；《唐律疏议》捕亡条对拒捕、逃亡有处罚，具体路线和投案情节不属于史实。此幕只为年长逃亡者保留出口，不写新的入伙或劫掠。',
+    common: true, priority: 100, weight: 6, cooldownDays: 5, maxPerLife: 100, stages: ['middle', 'elder'],
+    requires: { ageMin: 49 },
+    title: '走不动的那条路',
+    text: state => `你沿着沟渠和小路走，白天躲在${state.character.role === 'potter' ? '废窑' : '草垛'}里，夜里才敢出来找吃的。腿脚已经不如从前，前面山口有人影，不像公差。`,
+    options: [
+      { id: 'surrender', title: '回县里自首，认逃走的罪', days: 3, outcome: '你走回县门，报上姓名。差役愣了一下，还是把你带了进去。', effects: [effect('custody', { value: 'free' }), effect('wanted', { value: 0 }), effect('record', { id: 'escape' }), effect('flag', { key: 'released' }), effect('flag', { key: 'surrendered' }), effect('schedule', { eventId: 'after-prison', inDays: 0, reason: '自首以后' })] },
+      { id: 'hide', title: '继续躲，等风声过去', days: 3, outcome: '你换了几处藏身的地方，靠野菜和冷粮撑着。', effects: [effect('health', { delta: -2 }), effect('wanted', { delta: 1 }), effect('schedule', { eventId: 'outlaw-road-late', inDays: 4, reason: '换个地方躲' })] },
+    ],
+  },
+  {
     id: 'bandit-initiation',
     custody: 'bandit',
     basis: 'fiction',
     historyNote: '山寨入伙、投名状与寨规为游戏虚构；唐代盗匪、亡命与招安只见于史书零散记载，不能当作制度实录。',
-    common: false, priority: 100, maxPerLife: 1, stages: ['young', 'middle', 'elder'],
-    requires: { flag: 'bandit' },
+    common: false, priority: 100, maxPerLife: 1, stages: ['young', 'middle'],
+    requires: { ageMin: 18, ageMax: 48, flag: 'bandit' },
     title: '山寨入伙',
     text: '寨子不大，木栅后面搭着几间草棚。为首的人问你从哪里来、犯了什么事，又问你敢不敢留下。',
     options: [
@@ -194,8 +210,8 @@ export const crimeEvents = [
     custody: 'bandit',
     basis: 'fiction',
     historyNote: '下山劫掠、放人与寨中分赃为游戏虚构；唐代盗匪活动的具体情形需按史料另核，本事件只做叙事。',
-    common: false, priority: 45, weight: 8, cooldownDays: 20, maxPerLife: 100, stages: ['young', 'middle', 'elder'],
-    requires: { flag: 'joined' },
+    common: false, priority: 45, weight: 8, cooldownDays: 20, maxPerLife: 100, stages: ['young', 'middle'],
+    requires: { ageMin: 18, ageMax: 48, flag: 'joined' },
     title: '下山',
     text: '队里要去山下“借粮”。为首的人说，今日只动粮，不伤人；也有人说，遇上反抗就别留手。',
     options: [
@@ -218,8 +234,8 @@ export const crimeEvents = [
     options: [
       { id: 'amnesty', title: '接受招安，交出名册下山', requires: { maxWanted: 4 }, days: 4, outcome: '官军收了兵器，登记了姓名。你被放回家乡，案底却留在了县里的簿子上。', effects: [effect('custody', { value: 'free' }), effect('wanted', { value: 0 }), effect('flag', { key: 'released' }), effect('flag', { key: 'amnestied' }), effect('reputation', { delta: 1 }), effect('schedule', { eventId: 'after-bandit', inDays: 0, reason: '招安下山' })] },
       { id: 'surrender', title: '不等人招安，自己下山自首', days: 3, outcome: '你一个人走下山，把刀放在县门口。差役把你捆了，却没有再打。', effects: [effect('custody', { value: 'free' }), effect('wanted', { value: 0 }), effect('flag', { key: 'released' }), effect('flag', { key: 'left-bandit' }), effect('reputation', { delta: -1 }), effect('schedule', { eventId: 'after-bandit', inDays: 0, reason: '自首下山' })] },
-      { id: 'move', title: '趁夜转移，往更深的山里走', days: 4, outcome: '你们烧了草棚，沿山脊转移。官军扑了个空，寨里的人却少了一半。', effects: [effect('wanted', { delta: 1 }), effect('health', { delta: -1 }), effect('resource', { key: 'money', delta: -1 }), effect('schedule', { eventId: 'bandit-raid', inDays: 15, reason: '另寻落脚处' })] },
-      { id: 'fight', title: '守住山口，跟官军拼一场', requires: { minStat: { force: 48 } }, days: 5, outcome: '你们守到天黑，官军退了下去。寨里伤了数人，你身上也添了新伤。', effects: [effect('health', { delta: -6 }), effect('stat', { key: 'force', delta: 2 }), effect('wanted', { delta: 1 }), effect('resource', { key: 'money', delta: 3 }), effect('trait', { id: 'hardened' }), effect('schedule', { eventId: 'bandit-raid', inDays: 15, reason: '再下山' })] },
+      { id: 'move', title: '趁夜转移，往更深的山里走', requires: { ageMax: 48 }, days: 4, outcome: '你们烧了草棚，沿山脊转移。官军扑了个空，寨里的人却少了一半。', effects: [effect('wanted', { delta: 1 }), effect('health', { delta: -1 }), effect('resource', { key: 'money', delta: -1 }), effect('schedule', { eventId: 'bandit-raid', inDays: 15, reason: '另寻落脚处' })] },
+      { id: 'fight', title: '守住山口，跟官军拼一场', requires: { ageMax: 48, minStat: { force: 48 } }, days: 5, outcome: '你们守到天黑，官军退了下去。寨里伤了数人，你身上也添了新伤。', effects: [effect('health', { delta: -6 }), effect('stat', { key: 'force', delta: 2 }), effect('wanted', { delta: 1 }), effect('resource', { key: 'money', delta: 3 }), effect('trait', { id: 'hardened' }), effect('schedule', { eventId: 'bandit-raid', inDays: 15, reason: '再下山' })] },
     ],
   },
   {

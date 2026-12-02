@@ -1,4 +1,5 @@
 import { effect } from '../../effect.js'
+import { hasLivingParent } from '../../../events.js'
 
 // 农户与读书线的接桥：读书不是另一局，而是农忙、家计、孩子之间的一条岔路。
 const flag = (key, value = true) => effect('flag', { key, value })
@@ -32,11 +33,13 @@ export const farmStudyEvents = [
     id: 'farmer-exam-vs-harvest',
     roles: ['farmer'], location: 'home', seasons: ['autumn'], stages: ['young', 'middle'],
     priority: 40, weight: 3, cooldownDays: 360, maxPerLife: 2,
-    requires: { flag: 'path-study', studyStage: ['classics', 'prefectural'], ageMin: 18 },
+    requires: { flag: 'path-study', studyStage: ['classics', 'prefectural'], ageMin: 18, ageMax: 38 },
     basis: 'fiction',
     historyNote: '秋收与州县试/省试撞期、请人代收为游戏虚构；唐代举子盘缠与农时背景见项目科举、农事资料，本事件不写具体考试年份。',
     title: '榜帖和镰刀撞在同一个月',
-    text: '田里的粟已经黄了，县里却来了应举的文书。去考试，秋收就要托给别人；留下来收完，再赶路又怕误了日子。父亲在仓门前算了一下午，母亲把干粮口袋洗了又洗。',
+    text: state => hasLivingParent(state) && state.character.age <= 30
+      ? '田里的粟已经黄了，县里却来了应举的文书。去考试，秋收就要托给别人；留下来收完，再赶路又怕误了日子。父亲在仓门前算了一下午，母亲把干粮口袋洗了又洗。'
+      : '田里的粟已经黄了，县里却来了应举的文书。去考试，秋收就要托给别人；留下来收完，再赶路又怕误了日子。仓门前的账你自己算了一下午，干粮口袋也自己洗了。',
     options: [
       { id: 'harvest-first', title: '先把秋收收完，考试往后挪一挪', days: 2, outcome: '你和家人把粟割完，才重新翻开书。考试的日子已经近了，心里却没有那么慌。', effects: [resource('food', 1), stat('learning', 2), flag('exam-deferred')] },
       { id: 'exam-first', title: '把田托给邻人，先赶去应举', days: 2, outcome: '邻人答应替你看两天田。你背上书和干粮，天没亮就出了村。', effects: [stat('learning', 3), health(-1), flag('exam-first')] },
@@ -60,9 +63,9 @@ export const farmStudyEvents = [
   },
   {
     id: 'farmer-child-school',
-    roles: ['farmer'], location: 'home', stages: ['young', 'middle', 'elder'],
+    roles: ['farmer'], location: 'home', stages: ['young', 'middle'],
     priority: 34, weight: 3, cooldownDays: 360, maxPerLife: 2,
-    requires: { flag: 'child', yearsSinceEvent: { id: 'common-child', years: 6 } },
+    requires: { flag: 'child', minChildAge: 6, maxChildAge: 14 },
     basis: 'fiction',
     historyNote: '农家孩子识字、半读半农为游戏虚构；唐代乡学、私塾与童蒙教育需另核，本事件只写一家人对“认字”的安排。',
     title: '孩子到了认字的年纪',

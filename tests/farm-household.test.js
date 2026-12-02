@@ -29,7 +29,7 @@ test('child grows up before the shared supper and the adult cart return', () => 
   s.eventState.lastDay['common-child'] = 0
   s.world.season = 'autumn'
   assert.ok(!has(s, 'farmer-child-supper'))
-  s = advance(s, 6 * 360 + 180)
+  s = advance(s, 7 * 360 + 180)
   assert.ok(has(s, 'farmer-child-supper'))
   const seed = act(s, 'farmer-child-supper', 'seed')
   assert.ok(has(advance(seed, 180), 'farmer-child-row'))

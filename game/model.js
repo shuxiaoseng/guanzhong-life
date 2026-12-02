@@ -55,7 +55,7 @@ export function createInitialState({
       id: householdId, place, legalStatus,
       registration: { householdId, status: registrationStatus, basis: registrationBasis },
       members: ['player', 'father', 'mother'],
-      partnerId: null, children: [],
+      partnerId: null, children: [], childBirthYear: null,
       resources: { money: 4, food: 5, seed: 3, debt: 0 },
     },
     world: { place, year, season: seasonForMonth(month), location: 'home', flags: {}, public: [], events: [] },
@@ -142,6 +142,12 @@ export function migrateState(value) {
   state.character.office ??= { status: 'none', title: null, rank: null, grade: null, merit: 0, evaluations: 0, since: null }
   state.household.partnerId ??= null
   state.household.children ??= []
+  // 旧档只有 children 名单，没有出生年。按“二十四岁得子”的保守推定补一个年份，
+  // 让子女年龄从读档第一天起就有可计算的依据；新档由添子效果写入真实年份。
+  state.household.childBirthYear ??= null
+  if ((state.household.children?.length ?? 0) > 0 && !Number.isInteger(state.household.childBirthYear)) {
+    state.household.childBirthYear = (state.character.birthYear ?? state.clock?.year ?? 0) + 24
+  }
   state.world ??= {}
   state.world.location ??= 'home'
   state.world.public ??= []

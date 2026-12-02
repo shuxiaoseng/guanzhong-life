@@ -1,4 +1,5 @@
 import { effect } from '../effect.js'
+import { hasChild } from '../../events.js'
 
 const flag = (key, value = true) => effect('flag', { key, value })
 const resource = (key, delta) => effect('resource', { key, delta })
@@ -145,7 +146,7 @@ export const interruptStory = [
     options: [
       { id: 'stay', title: '留村，把粮挪进地窖', days: 2, resume: true, outcome: '你把粮袋挪到地窖最里头，又用柴草盖住窖口。夜里几个后生轮流守路口。', effects: [flag('jingyuan-stayed'), stat('ties', 1), health(-1)] },
       { id: 'grain', title: '装一车粮，趁乱进城换钱', requires: { minResource: { food: 2 } }, days: 3, resume: true, outcome: '城门口盘查得紧，你把粮卸给一个老主顾，价钱比平日高。回村时绕开了有兵的道。', effects: [resource('food', -2), resource('money', 3), health(-2), flag('jingyuan-grain-run')] },
-      { id: 'kin', title: '带孩子去邻县亲戚家挤几日', days: 12, resume: true, outcome: '亲戚家的灶房也挤，你们铺了草席。回来时田里的活已经落下十几天。', effects: [resource('food', -1), stat('ties', 1), flag('jingyuan-sheltered-kin'), health(-1)] },
+      { id: 'kin', title: state => hasChild(state) ? '带孩子去邻县亲戚家挤几日' : '去邻县亲戚家挤几日', days: 12, resume: true, outcome: state => hasChild(state) ? '亲戚家的灶房也挤，你们铺了草席。回来时田里的活已经落下十几天。' : '亲戚家的灶房也挤，你在灶边铺了草席。回来时田里的活已经落下十几天。', effects: [resource('food', -1), stat('ties', 1), flag('jingyuan-sheltered-kin'), health(-1)] },
       { id: 'kiln-hide', title: '先把器坯和存器藏进土窖', requires: { roles: ['potter'] }, days: 2, resume: true, outcome: '你和家人把成器裹上草，坯子码进土窖，窑门用土封了。能不能保住这一窑，只能等乱兵过去再说。', effects: [flag('jingyuan-kiln-hidden'), resource('money', -1), health(-1)] },
     ],
   },
@@ -220,7 +221,7 @@ export const interruptStory = [
     options: [
       { id: 'relief', title: '报上户名，排队领赈', requires: { registrationStatus: 'registered' }, days: 2, resume: true, outcome: '你在县衙前排了半日，按户领到一斗多粟。宣抚使的人还在簿上记了你家损田的亩数。', effects: [resource('food', 2), flag('relief-registered'), stat('ties', 1)] },
       { id: 'repair', title: '先借钱把塌的一角屋垒起来', requires: { minResource: { money: 1 } }, days: 4, resume: true, outcome: '你和邻人换工，把冲塌的一角墙重新垒起。屋顶补好那晚又下雨，屋里没有再进水。', effects: [resource('money', -1), health(-2), stat('ties', 1), flag('house-repaired'), obligation({ id: 'flood-repair-loan', kind: 'money-loan', creditor: 'neighbor', amount: 1, note: '修屋借邻家钱', dueDay: 180 })] },
-      { id: 'kin', title: '带孩子去高处亲戚家挤一挤', days: 15, resume: true, outcome: '亲戚家的灶房也挤，你们搭了铺。水退后回来，田里的淤泥盖过脚面，界石也找不着了。', effects: [resource('food', -1), stat('ties', 1), flag('flood-sheltered-kin'), flag('field-boundary-lost')] },
+      { id: 'kin', title: state => hasChild(state) ? '带孩子去高处亲戚家挤一挤' : '去高处亲戚家挤一挤', days: 15, resume: true, outcome: state => hasChild(state) ? '亲戚家的灶房也挤，你们搭了铺。水退后回来，田里的淤泥盖过脚面，界石也找不着了。' : '亲戚家的灶房也挤，你在灶边搭了铺。水退后回来，田里的淤泥盖过脚面，界石也找不着了。', effects: [resource('food', -1), stat('ties', 1), flag('flood-sheltered-kin'), flag('field-boundary-lost')] },
       { id: 'kiln-rescue', title: '先抢出没泡透的坯，再把湿泥重练', requires: { roles: ['potter'] }, days: 4, resume: true, outcome: '你从泥里抢出几排还没散架的坯，湿泥摊在棚下重练。塌掉的土墙要等天晴，这一季的窑期已经误了。', effects: [flag('flood-kiln-rescued'), resource('money', -1), health(-2), stat('craft', 1)] },
     ],
   },
@@ -307,7 +308,7 @@ export const familyStory = [
   {
     story: true, interrupt: true, line: null,
     id: 'story-family-marriage', roles: ['farmer', 'potter'],
-    requires: { ageMin: 20, ageMax: 35, notFlag: 'married' },
+    requires: { ageMin: 18, ageMax: 36, notFlag: 'married' },
     priority: 100, weight: 0, maxPerLife: 1,
     basis: 'fiction',
     historyNote: '故事线中的议亲为游戏虚构；唐代婚配禁令与良贱界限见《唐律疏议》户婚第191、192条，具体人家与礼钱为推演。',
@@ -321,7 +322,7 @@ export const familyStory = [
   {
     story: true, interrupt: true, line: null,
     id: 'story-family-child', roles: ['farmer', 'potter'],
-    requires: { ageMin: 20, ageMax: 40, flag: 'married', notFlag: 'child' },
+    requires: { ageMin: 19, ageMax: 40, flag: 'married', notFlag: 'child' },
     priority: 100, weight: 0, maxPerLife: 1,
     basis: 'fiction',
     historyNote: '婚后添子为游戏虚构；唐代家庭生育、照护与户籍登记需另核，本幕只写家里多一口人。',

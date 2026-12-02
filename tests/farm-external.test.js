@@ -5,7 +5,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createGame, eligibleEvents, randomFor } from '../game/engine.js'
 import { seasonForMonth, setAge } from '../game/model.js'
-import { availableOptions, validateEvent } from '../game/events.js'
+import { availableOptions, resolveEvent, validateEvent } from '../game/events.js'
 import { publicEvents } from '../game/content/world/tang.js'
 import { farmExternalEvents } from '../game/content/events/roles/farm-external.js'
 
@@ -81,7 +81,7 @@ test('five farmer-only external scenes, each a valid and bounded encounter', () 
     assert.ok(event.source?.title && event.source?.quote && event.source?.url, `${event.id} source`)
     assert.ok(event.historyNote && /史实|见《|记/.test(event.historyNote), `${event.id} historyNote`)
     assert.ok(event.historyNote.includes('推演') || event.historyNote.includes('虚构'), `${event.id} needs inference/fiction split`)
-    const length = [...event.text].length
+    const length = [...resolveEvent(event, household({ year: yearOf[event.id], age: 40 })).text].length
     assert.ok(length >= 100 && length <= 180, `${event.id} text ${length}`)
     assert.ok(event.options.length >= 2 && event.options.length <= 3, `${event.id} options`)
     assert.ok(event.contactTiers.length >= 2, `${event.id} contact tiers`)
