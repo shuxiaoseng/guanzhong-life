@@ -9,6 +9,8 @@ const skill = (id, delta = 1) => effect('skill', { id, delta })
 const person = (id, value) => effect('person', { id, value })
 const obligation = value => effect('obligation', value)
 
+const hasOpenOxLoan = state => state.obligations?.['ox-loan']?.status === 'open'
+
 // 水线垂直切片：从出生到第一次分家。每一幕的 next 都是作者指定，
 // 不由事件池抽选；history 记录“因为哪次选择走到这里”。
 export const waterStory = [
@@ -98,11 +100,15 @@ export const waterStory = [
     requires: { ageMin: 18, ageMax: 35 }, basis: 'fiction',
     historyNote: '秋收、还工与进城短工为游戏虚构；唐代农时、雇工与县城经济需另核，本幕只写一次“先还人情还是先挣钱”。',
     title: '秋收和县里的短工撞在一起',
-    text: '田里的粟黄了，县里有人来招短工，当天结钱。周老六也托人带话，说今年他家人手紧，问你哪天能来还工。两件事撞在同一旬。你站在仓门口，手里捏着两张不同的口信。',
+    text: state => hasOpenOxLoan(state)
+      ? '田里的粟黄了，县里有人来招短工，当天结钱。周老六也托人带话，说今年他家人手紧，问你哪天能来还工。两件事撞在同一旬。你站在仓门口，手里捏着两张不同的口信。'
+      : '田里的粟黄了，县里有人来招短工，当天结钱。两件事撞在同一旬，只是这一回没有欠工压在头上，你只需算自家的农时。你站在仓门口，手里捏着招工的口信，天边压着雨。',
     options: [
-      { id: 'return', days: 20, title: '先还周老六的工，自家秋收慢一天', requires: { obligation: { id: 'ox-loan', status: 'open' } }, next: 'story-water-end', outcome: '你去周老六家干了一天，他留你吃了饭。自家的粟晚收一天，好在没有下雨。', effects: [effect('obligation', { id: 'ox-loan', status: 'settled' }), person('neighbor', { trust: 65 }), ties(2), flag('ox-promise-kept')] },
-      { id: 'city', days: 20, title: '先去县里做短工，回来再还工', next: 'story-water-end', outcome: '你挣到一笔现钱，回村时周老六的秋收已经过了。他没有说什么，只把借牛的账记着。', effects: [resource('money', 3), person('neighbor', { trust: 45 }), flag('ox-promise-broken')] },
-      { id: 'family', days: 15, title: '让家人替你去还工，自己收自家的田', next: 'story-water-end', outcome: '家里人去周老六家帮了一天。你收完自家的粟，心里却记着这份替工。', effects: [ties(1), flag('family-returned-labor')] },
+      { id: 'return', days: 20, title: '先还周老六的工，自家秋收慢一天', requires: { obligation: { kind: 'ox-loan', status: 'open' } }, next: 'story-water-end', outcome: '你去周老六家干了一天，他留你吃了饭。自家的粟晚收一天，好在没有下雨。', effects: [effect('obligation', { id: 'ox-loan', status: 'settled' }), person('neighbor', { trust: 65 }), ties(2), flag('ox-promise-kept')] },
+      { id: 'city', days: 20, title: '先去县里做短工，回来再还工', requires: { obligation: { kind: 'ox-loan', status: 'open' } }, next: 'story-water-end', outcome: '你挣到一笔现钱，回村时周老六的秋收已经过了。他没有说什么，只把借牛的账记着。', effects: [resource('money', 3), person('neighbor', { trust: 45 }), flag('ox-promise-broken')] },
+      { id: 'family', days: 15, title: '让家人替你去还工，自己收自家的田', requires: { obligation: { kind: 'ox-loan', status: 'open' } }, next: 'story-water-end', outcome: '家里人去周老六家帮了一天。你收完自家的粟，心里却记着这份替工。', effects: [ties(1), flag('family-returned-labor')] },
+      { id: 'settled-harvest', days: 20, title: '先收自家秋粟，不欠谁的工', requires: { not: { obligation: { kind: 'ox-loan', status: 'open' } } }, next: 'story-water-end', outcome: '你把自家的粟收进仓里。田里没有误时，仓门也比往年关得早。', effects: [resource('food', 2)] },
+      { id: 'settled-city', days: 20, title: '请家里人看田，去县里做几天短工', requires: { not: { obligation: { kind: 'ox-loan', status: 'open' } } }, next: 'story-water-end', outcome: '家里人在田里看着，你去县里做了几天短工，当天结钱。回来时粟已经收了大半。', effects: [resource('money', 2), health(-1)] },
     ],
   },
   {

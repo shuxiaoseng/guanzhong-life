@@ -69,11 +69,15 @@ test('故事幕只保留出生五年的婴儿期跨越，其余都按自然耗�
   for (const event of storyEvents) {
     for (const option of event.options ?? []) {
       const label = `${event.id}/${option.id}`
-      assert.ok(Number.isInteger(option.days) && option.days > 0, `${label} needs positive integer days`)
       if (BIRTH_SCENES.has(event.id)) {
-        assert.equal(option.days, 5 * 360, `${label} should keep the five-year birth skip`)
+        assert.equal(typeof option.days, 'function', `${label} should decide the birth skip from the start year`)
+        assert.equal(option.days({ clock: { year: 739 } }), 5 * 360, `${label} should keep the five-year skip for 739`)
+        assert.equal(option.days({ clock: { year: 789 } }), 90, `${label} should only advance one season for 789`)
+        assert.equal(option.days({ clock: { year: 788 } }), 90, `${label} should only advance one season for 788`)
+        assert.equal(option.days({ clock: { year: 790 } }), 90, `${label} should only advance one season for 790`)
         continue
       }
+      assert.ok(Number.isInteger(option.days) && option.days > 0, `${label} needs positive integer days`)
       if (WAR_SCENES.has(event.id)) {
         assert.ok(option.days <= 180, `${label} war service should stay within one winter`)
         continue

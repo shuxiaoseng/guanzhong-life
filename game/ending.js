@@ -191,6 +191,7 @@ function mainLineFor(state) {
 function turningFor(state) {
   const flags = flagsOf(state)
   const records = recordsOf(state)
+  const counts = state.eventState?.counts ?? {}
   const office = state.character.office ?? { status: 'none' }
   const civilian = state.character.role === 'farmer' || state.character.role === 'potter'
   if (records.includes('wrongful-conviction') && flags['wrongful-exonerated']) return '你递状申诉，旧日那桩案子终于重新开审，把压在身上的案底翻了过去。'
@@ -201,10 +202,18 @@ function turningFor(state) {
   if (civilian && (flags['wrongful-cleared'] || flags['wrongful-cleared-partial'])) return '一场官物官司，你在县厅里把凭据说清，最后空着手出了县门。'
   if (civilian && flags['war-merit'] && flags['war-returned']) return '收复长安那年你随军登城，凭功放还，带着军中的赏钱与旧伤回到乡里。'
   if (civilian && flags['war-spared-civilians'] && flags['war-returned']) return '收复长安后你拦住同伍的刀，放还回乡时，城里有人记得你守在门前的样子。'
-  if (civilian && flags['story-recovery-757']) return '官军收复长安后，你回乡重认田界或重开冷窑，借着减免租庸的告示缓过一口气。'
-  if (civilian && (flags['tibetan-763'] || flags['story-tibetan-763'])) return '吐蕃入长安那年，你闭户守着家人与粮车，等郭令公收兵复了京师。'
+  // 终卷只写玩家亲手选出的经历：公共世界旗标只进“亲历大事”，不补写成个人行为。
+  if (civilian && flags['recovery-field-claimed']) return '官军收复长安后，你回乡重埋田界石，借着减免租庸的告示缓过一口气。'
+  if (civilian && flags['recovery-kiln-reopened']) return '官军收复长安后，你拆开封门的冷窑重烧，借着减免租庸的告示缓过一口气。'
+  if (civilian && flags['recovery-tax-relief']) return '官军收复长安后，你去县衙抄回蠲减租庸的告示，缓过一口气。'
+  if (civilian && flags['recovery-mutual-help']) return '官军收复长安后，你与邻家换工补起破墙，缓过一口气。'
+  if (civilian && flags['tibetan-kept-home']) return '吐蕃入长安那年，你把门闩顶死，和家人轮流守夜，等郭令公收兵复了京师。'
+  if (civilian && flags['tibetan-sheltered']) return '吐蕃入长安那年，你腾出灶房收留避兵的熟人，几家分粥熬过了兵乱。'
+  if (civilian && flags['tibetan-potter-fled']) return '吐蕃入长安那年，你护着成器与粮车连夜西避，乱平后又回窑重烧。'
   if (civilian && flags['fall-fled-756']) return '潼关失守那年，你带着家人避进山里；再回来时，长安已经换了旗。'
-  if (civilian && flags['changan-fall-756']) return '潼关失守、长安陷落那年，你把粮和值钱的东西藏进地窖，听马蹄从大道上过去。'
+  if (civilian && flags['fall-hid-756']) return '潼关失守那年，你把粮和值钱的东西藏进地窖，听马蹄从大道上过去。'
+  if (civilian && flags['fall-kiln-sealed-756']) return '潼关失守那年，你用土封了窑门、埋好成器，把火种留在灶里。'
+  if (civilian && flags['fall-corvee-756']) return '潼关失守那年，你交出存下的砖瓦应差，换回一袋救急的口粮。'
   if (flags['war-served'] || flags['served-war-winter']) return '兵灾那年你应募入营，在营里熬过一冬，回来时田里的活已经换了一季。'
   if (flags['war-fled']) return '兵灾起时你带着家人往西走，再回来，村口的路已经换了样子。'
   if (flags['drought-left-village'] || flags['locust-left-field']) return '荒年你锁了门，去别处找活，回来时田里只剩一季的残秆。'
@@ -217,7 +226,7 @@ function turningFor(state) {
   if (flags['study-story-office-county'] || flags['study-story-office-law'] || flags['study-story-office-scribe']) return '后来你凭着几卷旧书进了官府，从案卷和簿书里学做事。'
   if (office.status === 'serving') return '你在县衙里坐堂理案，考课簿一年年记下去。'
   if (flags['grain-field-sold']) return '荒年卖过田，仓门空过，后来又一点点把日子接上。'
-  if (flags['war-an-shi']) return '安史兵起，粮价一年年涨，你把一家的口粮算了又算。'
+  if ((counts['common-war-shortage'] ?? 0) > 0 || flags['story-war-755']) return '安史兵起，粮价连涨，你数着存粮把日子一季季接过来。'
   return ''
 }
 
@@ -258,7 +267,11 @@ function oldAgeFor(state) {
   } else {
     text = '晚年日子过得慢，门前那条路走熟了。'
   }
-  if (flags['child-married']) text += '孩子成了家，屋里的半间房空了出来。'
+  if (flags['child-married']) {
+    if (flags['child-got-house']) text += '孩子成了家，东屋和靠渠的田分了出去。'
+    else if (flags['child-married-simple']) text += '孩子的婚事从简办完，家里添了一门亲。'
+    else text += '你备下礼钱替孩子成了家。'
+  }
   if (flags['grandchild']) text += '院里添了孙辈，檐下常有一双小手翻弄谷种。'
   if (flags['elder-settled-house']) text += '家底和旧账早立了字据，屋里的事交代得清楚。'
   if (flags['elder-seventy']) text += '活过七十，家里备过一碗热面。'
@@ -378,7 +391,11 @@ export function lifeEnding(state) {
       ...(flags['child-supper-memory'] ? [['家事', '那一晚分吃烘粟，孩子把最好的一粒留给你。']] : []),
       ...(flags['child-first-row'] ? [['家事', '孩子第一回独自播的那一垄，垄头插着你留下的树枝。']] : []),
       ...(flags['child-schooled'] ? [['家事', '孩子认得字，能替家里读契、写信。']] : []),
-      ...(flags['child-married'] ? [['家事', '孩子成了家，半间屋和几亩田分了出去。']] : []),
+      ...(flags['child-married'] ? [['家事',
+        flags['child-got-house'] ? '孩子成了家，东屋和几亩田分给了小辈。'
+          : flags['child-married-simple'] ? '孩子的婚事从简办妥，两桌近亲见证。'
+            : '备下礼钱与庚帖，替孩子把婚事办妥。',
+      ]] : []),
       ...(flags['grandchild'] ? [['家事', '院里添了孙辈，檐下晒日头时有人递谷种。']] : []),
       ...(flags['old-friend-gone'] ? [['旧事', '当年换过工的老邻故人走了，你去送了一程。']] : []),
       ...(flags['elder-settled-house'] ? [['家事', '趁眼还没花，把家底、旧账和身后规矩立了字据。']] : []),
@@ -387,9 +404,9 @@ export function lifeEnding(state) {
       ...(flags['final-words-spoken'] ? [['临终', '把家里人叫到榻前，把最后几句话交代清楚。']] : []),
       ...(flags['last-look-home'] ? [['临终', '让人扶到门前，最后看了一眼自家的田垄与村路。']] : []),
       ...(flags['served-war-winter'] ? [['旧事', '曾随车进京应募，在营中度过一冬。']] : []),
-      ...(flags['changan-fall-756'] ? [['旧事', '亲历潼关失守与长安陷落。']] : []),
-      ...(flags['changan-recovery-757'] ? [['旧事', '官军收复长安，朝廷给复战亡之家、蠲减租庸。']] : []),
-      ...(flags['tibetan-763'] ? [['旧事', '吐蕃入长安，代宗幸陕州，郭子仪复京师。']] : []),
+      ...(flags['story-fall-756'] ? [['旧事', '亲历潼关失守与长安陷落。']] : []),
+      ...(flags['story-recovery-757'] ? [['旧事', '官军收复长安，朝廷给复战亡之家、蠲减租庸。']] : []),
+      ...(flags['story-tibetan-763'] ? [['旧事', '吐蕃入长安，代宗幸陕州，郭子仪复京师。']] : []),
       ...(flags['war-merit'] ? [['旧事', flags['soldier-transferred'] ? '收复京师时登城有功，留在军镇长戍。' : '收复京师时登城有功，后凭功放还。']] : []),
       ...(flags['soldier-letter-delivered'] ? [['旧事', '替阵亡同伍送过遗物家书。']] : []),
       ...(flags['official-retired'] ? [['旧事', '年老交印，致仕归乡。']] : []),

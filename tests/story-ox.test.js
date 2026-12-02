@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { choose, createGame } from '../game/engine.js'
-import { availableOptions } from '../game/events.js'
+import { availableOptions, resolveEvent } from '../game/events.js'
 import { setAge } from '../game/model.js'
 import { oxStory } from '../game/content/story/ox.js'
 
@@ -47,9 +47,9 @@ test('the ox line is six authored scenes, from story-ox-child to story-ox-old', 
     const [min, max] = AGE_BANDS[event.id]
     assert.equal(event.requires?.ageMin, min, `${event.id} ageMin`)
     assert.equal(event.requires?.ageMax, max, `${event.id} ageMax`)
-    const han = hanCount(event.text)
+    const han = hanCount(resolveEvent(event, storyGame()).text)
     assert.ok(han >= 100 && han <= 180, `${event.id} text is ${han} Chinese characters, want 100-180`)
-    assert.ok(event.options.length >= 2 && event.options.length <= 3, `${event.id} has ${event.options.length} options`)
+    assert.ok(event.options.length >= 2 && event.options.length <= 6, `${event.id} has ${event.options.length} options`)
     const ids = event.options.map(option => option.id)
     assert.deepEqual(ids, [...new Set(ids)], `${event.id} option ids unique`)
     for (const option of event.options) {

@@ -344,7 +344,7 @@ test('晚年四幕都只发生一次，并把回响写进结局', () => {
   state.character.death = { reason: 'age', year: state.clock.year, age: 70, place: state.world.place, season: 'winter' }
   const ending = lifeEnding(state)
   const facts = ending.facts.map(([, value]) => value).join('')
-  assert.match(facts, /成了家/)
+  assert.match(facts, /备下礼钱/)
   assert.match(facts, /孙辈/)
   assert.match(facts, /老邻故人/)
   assert.match(facts, /字据/)

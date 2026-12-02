@@ -12,7 +12,9 @@ export const teacherEvents = [
     ...teacher,
     id: 'teacher-tuition',
     title: '学童的束脩',
-    text: '学童的家里送来的束脩比去年薄。家长说秋后补，孩子的书却已经翻到下一册。你手里还有几本旧书，米缸也快见底。',
+    text: state => state.world.flags['teacher-bookbox-sold']
+      ? '学童的家里送来的束脩比去年薄。家长说秋后补，孩子的书却已经翻到下一册。书箱早就腾空了，米缸也快见底。'
+      : '学童的家里送来的束脩比去年薄。家长说秋后补，孩子的书却已经翻到下一册。你手里还有几本旧书，米缸也快见底。',
     options: [
       { id: 'demand', title: '照旧例收足，不能坏了规矩', days: 2, outcome: '家长把欠的束脩补齐，脸色却不太好看。', effects: [effect('resource', { key: 'money', delta: 2 }), effect('stat', { key: 'ties', delta: -1 }), effect('flag', { key: 'teacher-strict' })] },
       { id: 'waive', title: '免了这一季，让孩子继续读', days: 1, outcome: '孩子第二天照常来了，家长在门口站了很久。', effects: [effect('stat', { key: 'ties', delta: 2 }), effect('reputation', { delta: 1 }), effect('flag', { key: 'teacher-kind' })] },
@@ -22,6 +24,7 @@ export const teacherEvents = [
   {
     ...teacher,
     id: 'teacher-county-school',
+    requires: { notFlag: 'teacher-county' },
     title: '县学缺一个抄书的人',
     text: '县学来人，说缺一个会抄文书、也能教童子的先生。去县学，束脩稳定，却要离开村里的学屋；留下，村里的孩子还有人管。',
     options: [

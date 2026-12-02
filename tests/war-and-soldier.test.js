@@ -313,7 +313,7 @@ test('soldier income and the 756, 757 and 763 echoes reach the closing life text
   settleYear(soldier, 760)
   assert.equal(soldier.household.resources.debt, 0)
 
-  const fall = deadEnding('farmer', { 'changan-fall-756': true, 'fall-hid-756': true })
+  const fall = deadEnding('farmer', { 'changan-fall-756': true, 'story-fall-756': true, 'fall-hid-756': true })
   assert.match(fall.text, /潼关/)
   assert.ok(fall.facts.some(([key, value]) => key === '旧事' && /潼关/.test(value)))
 

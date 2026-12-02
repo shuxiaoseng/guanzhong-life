@@ -275,7 +275,7 @@ export function choose(state, eventId, optionId, content) {
       done: !option.next && !option.resume,
     }
   }
-  let days = option.days ?? 1
+  let days = typeof option.days === 'function' ? option.days(state) : (option.days ?? 1)
   if (event.story || event.interrupt) {
     const targetYear = advanceClock(state.clock, days).year
     const cutYear = nextStoryInterruptYear(state, targetYear)

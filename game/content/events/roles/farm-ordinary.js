@@ -184,7 +184,7 @@ export const farmOrdinaryEvents = [
     id: 'farmer-clerk-overcount',
     priority: 34, weight: 3, cooldownDays: 360, maxPerLife: 2,
     seasons: ['autumn'],
-    requires: { notFlag: 'tax-paid' },
+    requires: { notFlag: 'tax-paid', not: { any: [{ flag: 'sold-field' }, { flag: 'farmer-handover' }, { flag: 'farmer-last-season' }] } },
     basis: 'inference',
     source: { title: '《唐六典》卷三·户部', quote: '课户每丁租粟二石', url: 'https://zh.wikisource.org/zh-hans/唐六典/卷003' },
     historyNote: '课户租粟与里正催征为制度背景；簿上多算一斗、争执、找证人和忍下为游戏推演。780 年后两税另有口径，本场景只写簿上数目，不指税目。',

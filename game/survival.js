@@ -45,10 +45,14 @@ export function settleYear(state, year) {
   }
   const flags = []
 
-  const goodHarvest = role === 'farmer' && randomFor(state.seed, `harvest:${year}`) < 0.35
-  state.household.resources.food += income.food + (goodHarvest ? 1 : 0)
+  // 贞元六年（790）关辅大旱：农户当年只收一份残粮，没有好收成，也没有故事线的额外口粮补贴。
+  const drought790 = year === 790 && state.world.place === '关中'
+  const goodHarvest = role === 'farmer' && !drought790 && randomFor(state.seed, `harvest:${year}`) < 0.35
+  const harvestFood = drought790 && role === 'farmer' ? Math.max(0, income.food - 2) : income.food
+  state.household.resources.food += harvestFood + (goodHarvest ? 1 : 0)
   state.household.resources.money += income.money + (state.story?.scene && role === 'farmer' ? 1 : 0)
-  if (state.story?.scene && role === 'farmer') state.household.resources.food += 1
+  if (state.story?.scene && role === 'farmer' && !drought790) state.household.resources.food += 1
+  if (drought790 && role === 'farmer') flags.push('关辅大旱，只收一点残粮')
 
   if (state.household.resources.food < need) {
     const short = need - state.household.resources.food

@@ -1,5 +1,8 @@
 import { effect } from '../effect.js'
 
+// 788—790 年出生的窑户开局同样只推进一季，保留幼年旱灾与病后观察。
+const birthSkip = state => (state.clock.year >= 788 && state.clock.year <= 790 ? 90 : 5 * 360)
+
 // 陶工短故事线：从泥到窑，再到交窑。
 export const potterStory = [
   {
@@ -9,7 +12,7 @@ export const potterStory = [
     title: '你生在窑边',
     text: '你生在一间靠近窑棚的土屋里。父亲的手上总有泥，母亲说，窑火一亮，家里就有饭吃。你还看不清窑，只记得空气里有土和柴烟的味道。',
     options: [
-      { id: 'remember', title: '记住窑火的味道', days: 5 * 360, next: 'story-potter-child', outcome: '你记住了窑火的味道。后来很多事，都从这口窑开始。', effects: [effect('flag', { key: 'potter-story-born' })] },
+      { id: 'remember', title: '记住窑火的味道', days: birthSkip, next: 'story-potter-child', outcome: '你记住了窑火的味道。后来很多事，都从这口窑开始。', effects: [effect('flag', { key: 'potter-story-born' })] },
     ],
   },
   {

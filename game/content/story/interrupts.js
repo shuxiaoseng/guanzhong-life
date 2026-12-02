@@ -308,7 +308,7 @@ export const familyStory = [
   {
     story: true, interrupt: true, line: null,
     id: 'story-family-marriage', roles: ['farmer', 'potter'],
-    requires: { ageMin: 18, ageMax: 36, notFlag: 'married' },
+    requires: { ageMin: 18, ageMax: 36, married: false, notFlag: 'married' },
     priority: 100, weight: 0, maxPerLife: 1,
     basis: 'fiction',
     historyNote: '故事线中的议亲为游戏虚构；唐代婚配禁令与良贱界限见《唐律疏议》户婚第191、192条，具体人家与礼钱为推演。',
@@ -329,8 +329,8 @@ export const familyStory = [
     title: '家里添了一口人',
     text: '孩子出生在秋后。屋里多了一张小床，粮袋和柴火都要重新算。你抱着孩子，第一次觉得自己的手这么笨。',
     options: [
-      { id: 'care', title: '自己多照看，少接一点活', days: 3, resume: true, outcome: '你夜里起来几回，白天眼睛发涩，孩子却渐渐认得你的声音。', effects: [effect('resource', { key: 'money', delta: -1 }), effect('person', { id: 'child', value: { name: '孩子', role: '幼儿', trust: 70, known: true } }), effect('household', { value: { children: ['child'] } }), effect('flag', { key: 'child' })] },
-      { id: 'kin', title: '请亲族搭手，先把这一季熬过去', days: 2, resume: true, outcome: '亲族轮流来帮了几日，家里勉强周转。', effects: [effect('resource', { key: 'food', delta: 1 }), effect('person', { id: 'child', value: { name: '孩子', role: '幼儿', trust: 65, known: true } }), effect('household', { value: { children: ['child'] } }), effect('flag', { key: 'child' })] },
+      { id: 'care', title: '自己多照看，少接一点活', days: 3, resume: true, outcome: '你夜里起来几回，白天眼睛发涩，孩子却渐渐认得你的声音。', effects: [effect('resource', { key: 'money', delta: -1 }), effect('person', { id: 'child', value: { name: '孩子', role: '幼儿', trust: 70, known: true } }), effect('household', { value: { children: ['child'], members: ['player', 'spouse', 'child'] } }), effect('flag', { key: 'child' })] },
+      { id: 'kin', title: '请亲族搭手，先把这一季熬过去', days: 2, resume: true, outcome: '亲族轮流来帮了几日，家里勉强周转。', effects: [effect('resource', { key: 'food', delta: 1 }), effect('person', { id: 'child', value: { name: '孩子', role: '幼儿', trust: 65, known: true } }), effect('household', { value: { children: ['child'], members: ['player', 'spouse', 'child'] } }), effect('flag', { key: 'child' })] },
     ],
   },
 ]

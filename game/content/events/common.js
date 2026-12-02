@@ -1,4 +1,5 @@
 import { effect } from '../effect.js'
+import { kilnHandedOff } from './roles/potter.js'
 
 const examTrackName = state => {
   const track = state.character.exam?.track ?? (state.world.flags['exam-track-jinshi'] ? 'jinshi' : state.world.flags['exam-track-mingjing'] ? 'mingjing' : null)
@@ -35,7 +36,7 @@ export const commonEvents = [
       { id: 'stay', title: '收摊回家做手上的活', days: 1, outcome: '你没有再守下去，回家把剩下的活做了。', effects: [effect('resource', { key: 'food', delta: 1 }), effect('location', { value: 'home' })] },
       { id: 'watch-goods', title: '替一个面生的客人看一会儿行李', requires: { ageMin: 18, place: '关中', not: { any: [{ flag: 'official-case' }, { flag: 'wrongful-toll-seen' }] } }, days: 1, outcome: '客人说去去就回。你把行李挪到脚边，等到日头偏西，他才带着里正回来。', effects: [effect('flag', { key: 'official-case' }), effect('flag', { key: 'framed' }), effect('schedule', { eventId: 'common-false-accusation', inDays: 1, reason: '失主带里正上门' })] },
       { id: 'county-errand', title: '替人往县里送一趟货', requires: { ageMin: 18, place: '关中', not: { any: [{ flag: 'official-case' }, { flag: 'wrongful-toll-seen' }] } }, days: 2, outcome: '你把货送到县里的铺子，回程时天已经擦黑。县门口还站着几个差役。', effects: [effect('resource', { key: 'money', delta: 1 }), effect('schedule', { eventId: 'common-official-property', inDays: 1, reason: '县里遇上差役' })] },
-      { id: 'sell-craft', title: '把自家做的器物摆出来', requires: { roleTags: ['potter'], law: { action: 'market', result: 'allowed' } }, days: 1, outcome: '有人挑走两件器物，先付了一部分钱。', effects: [effect('resource', { key: 'money', delta: 3 }), effect('stat', { key: 'ties', delta: 1 })] },
+      { id: 'sell-craft', title: '把自家做的器物摆出来', requires: { roleTags: ['potter'], not: kilnHandedOff, law: { action: 'market', result: 'allowed' } }, days: 1, outcome: '有人挑走两件器物，先付了一部分钱。', effects: [effect('resource', { key: 'money', delta: 3 }), effect('stat', { key: 'ties', delta: 1 })] },
       { id: 'home-exit', title: '收摊回家', days: 1, outcome: '你收拾了摊子，顺着村路回家。', effects: [effect('location', { value: 'home' })] },
       { id: 'county-exit', title: '去县门看看', days: 1, outcome: '你离开集市，往县门走。', effects: [effect('location', { value: 'county-gate' })] },
       { id: 'school-exit', title: '去学堂门口站一会儿', requires: { flag: 'path-study' }, days: 1, outcome: '你离开集市，往学堂去。', effects: [effect('location', { value: 'school' })] },
@@ -54,7 +55,7 @@ export const commonEvents = [
     },
     options: [
       { id: 'drain', title: '去田里开沟排水', requires: { roleTags: ['farm'] }, days: 1, outcome: '你把积水引走，田里少受了一分损。', effects: [effect('health', { delta: -2 }), effect('object', { id: 'field', value: { condition: 'drained' } }), effect('flag', { key: 'field-drained' })] },
-      { id: 'cover', title: '先护住泥坯和窑口', requires: { roleTags: ['potter'] }, days: 1, outcome: '你用旧席把窑口遮住，泥坯保住了一半。', effects: [effect('resource', { key: 'money', delta: -1 }), effect('object', { id: 'kiln', value: { condition: 'covered' } }), effect('flag', { key: 'kiln-covered' })] },
+      { id: 'cover', title: '先护住泥坯和窑口', requires: { roleTags: ['potter'], not: kilnHandedOff }, days: 1, outcome: '你用旧席把窑口遮住，泥坯保住了一半。', effects: [effect('resource', { key: 'money', delta: -1 }), effect('object', { id: 'kiln', value: { condition: 'covered' } }), effect('flag', { key: 'kiln-covered' })] },
       { id: 'wait', title: '先歇一日，等雨小些', days: 1, outcome: '你在屋里补了旧衣，雨却没有停。', effects: [effect('health', { delta: 1 })] },
     ],
   },
@@ -121,7 +122,7 @@ export const commonEvents = [
     basis: 'inference',
     source: { title: '《唐律疏议》户婚第191、192条', quote: '奴娶良人女、杂户不得娶良人，各还正之。', url: 'https://zh.wikisource.org/zh-hans/唐律疏議/卷第十四#192_雜戶不得娶良人' },
     historyNote: '婚配禁令与良贱界限为律文；具体议亲场景、两户选择为游戏推演。', stages: ['young', 'middle'], priority: 35, weight: 5,
-    cooldownDays: 120, maxPerLife: 3, requires: { ageMin: 18, ageMax: 36, notFlag: 'married' },
+    cooldownDays: 120, maxPerLife: 3, requires: { ageMin: 18, ageMax: 36, married: false, notFlag: 'married' },
     title: '有人来议亲', text: '媒人说起两家子女。你手里没有成家的定论，先要看清对方是什么身份，也要看自家能不能办得起。',
     options: [
       { id: 'marry-free', title: '与良人家议定婚事', requires: { law: { action: 'marriage', with: '良人', result: 'allowed' } }, days: 2, outcome: '两家查明簿籍，量过用度，把婚事定了下来。', effects: [effect('person', { id: 'spouse', value: { name: '配偶', role: '良人', trust: 60, known: true } }), effect('household', { value: { partnerId: 'spouse', members: ['player', 'spouse'] } }), effect('resource', { key: 'money', delta: -2 }), effect('flag', { key: 'married' })] },
@@ -137,8 +138,8 @@ export const commonEvents = [
     cooldownDays: 180, maxPerLife: 1, requires: { ageMin: 19, ageMax: 40, flag: 'married', notFlag: 'child' },
     title: '家中添了一口人', text: '孩子出生了。照料要占去人手，家里的用度也要重新算。',
     options: [
-      { id: 'care', title: '自己多照看孩子', days: 2, outcome: '你少接了一些活，孩子渐渐认得你的声音。', effects: [effect('resource', { key: 'money', delta: -1 }), effect('person', { id: 'child', value: { name: '孩子', role: '幼儿', trust: 70, known: true } }), effect('household', { value: { children: ['child'] } }), effect('flag', { key: 'child' })] },
-      { id: 'kin', title: '请亲族搭手照看', days: 1, outcome: '亲族轮流来帮了几日，家里勉强周转。', effects: [effect('resource', { key: 'food', delta: 1 }), effect('person', { id: 'child', value: { name: '孩子', role: '幼儿', trust: 65, known: true } }), effect('household', { value: { children: ['child'] } }), effect('flag', { key: 'child' })] },
+      { id: 'care', title: '自己多照看孩子', days: 2, outcome: '你少接了一些活，孩子渐渐认得你的声音。', effects: [effect('resource', { key: 'money', delta: -1 }), effect('person', { id: 'child', value: { name: '孩子', role: '幼儿', trust: 70, known: true } }), effect('household', { value: { children: ['child'], members: ['player', 'spouse', 'child'] } }), effect('flag', { key: 'child' })] },
+      { id: 'kin', title: '请亲族搭手照看', days: 1, outcome: '亲族轮流来帮了几日，家里勉强周转。', effects: [effect('resource', { key: 'food', delta: 1 }), effect('person', { id: 'child', value: { name: '孩子', role: '幼儿', trust: 65, known: true } }), effect('household', { value: { children: ['child'], members: ['player', 'spouse', 'child'] } }), effect('flag', { key: 'child' })] },
     ],
   },
   {

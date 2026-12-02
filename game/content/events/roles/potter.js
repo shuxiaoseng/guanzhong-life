@@ -12,13 +12,25 @@ const kilnSiteSource = {
   url: 'https://zh.wikisource.org/zh-hans/唐會要/卷086',
 }
 
+// 卖掉、交出或封上窑口之后，陶工不再亲自练泥、制坯、接单、封窑。
+// 这一组旗标同时供 common.js 的集市与雨天选项复用，避免各写一套漏掉一个。
+export const kilnHandedOff = {
+  any: [
+    { flag: 'potter-story-sold' },
+    { flag: 'potter-story-handed' },
+    { flag: 'potter-story-kept' },
+    { flag: 'potter-handover' },
+    { flag: 'potter-last-firing' },
+  ],
+}
+
 export const potterEvents = [
   {
     id: 'potter-youth-clay',
     basis: 'fiction',
     historyNote: '少年在窑边学练泥、拉坯、看火的家庭场景为虚构；唐代陶工作坊与器类背景见《唐六典》卷二三甄官署。',
     stages: ['youth'], roles: ['potter'], priority: 35, weight: 7, maxPerLife: 1,
-    requires: { ageMin: 8, notFlag: 'potter-story-sold' },
+    requires: { ageMin: 8, not: kilnHandedOff },
     title: '窑边的第一件活',
     text: '父亲在院里摊开一堆泥。你蹲在旁边看了一上午，他只让你先选一样跟着做。',
     options: [
@@ -34,7 +46,7 @@ export const potterEvents = [
     historyNote: '陶土需练匀、陈腐是制陶工序推演；官营甄官署的器式标准为史实，民营窑场的具体做法为游戏虚构。',
     stages: ['young', 'middle'], seasons: ['spring', 'summer'], roles: ['potter'], priority: 30,
     weight: 7, cooldownDays: 30, maxPerLife: 12,
-    requires: { notFlag: 'potter-story-sold', not: { flag: 'clay-ready' } },
+    requires: { not: { any: [{ flag: 'clay-ready' }, kilnHandedOff] } },
     title: '泥要醒到什么时候',
     text: '泥堆在棚下，表面已经发硬。多练两日，泥性更顺；赶着做坯，能省出时间，也容易在窑里出裂。',
     options: [
@@ -50,7 +62,7 @@ export const potterEvents = [
     historyNote: '砖瓦、瓶缶各有器式见《唐六典》卷二三；本局把制坯、装窑排成一条工序，具体器形与产量为推演。',
     stages: ['young', 'middle'], seasons: ['spring', 'summer', 'autumn'], roles: ['potter'], priority: 32,
     weight: 8, cooldownDays: 30, maxPerLife: 12,
-    requires: { flag: 'clay-ready', notFlag: 'potter-story-sold' },
+    requires: { flag: 'clay-ready', not: kilnHandedOff },
     title: '这一窑做什么器形',
     text: '泥已经醒好。做碗盏来钱快，做缸瓮耐用，做砖瓦量大，只是装窑和烧火的法子不一样。',
     options: [
@@ -66,7 +78,7 @@ export const potterEvents = [
     historyNote: '窑温与火候决定成败为制陶常识与工序推演；唐代陶窑的具体形制、燃料和成品率为游戏假设。',
     stages: ['young', 'middle'], roles: ['potter'],
     weight: 8, cooldownDays: 20, maxPerLife: 12, priority: 30,
-    requires: { flag: 'greenware', notFlag: 'potter-story-sold' },
+    requires: { flag: 'greenware', not: kilnHandedOff },
     title: '窑火烧到一半',
     text: '窑里的火候到了，柴还够，天色却不稳。是现在封窑，还是再等一阵？',
     options: [
@@ -80,7 +92,7 @@ export const potterEvents = [
     basis: 'fiction',
     historyNote: '出窑、交货、邻里挑货为游戏虚构；唐代陶器在集市与客商间的流通背景见项目《唐代职业与出身名册》T21。',
     stages: ['young', 'middle'], roles: ['potter'], priority: 100, weight: 0, common: false, maxPerLife: 6,
-    requires: { flag: 'potter-fired', notFlag: 'potter-story-sold' },
+    requires: { flag: 'potter-fired', not: kilnHandedOff },
     title: '窑货出窑',
     text: '器物出了窑。有客商在等货，也有邻人想先挑两件。',
     options: [
@@ -96,7 +108,7 @@ export const potterEvents = [
     historyNote: '掺次土、赶工交货为游戏虚构；唐代陶器按器式交货的背景见《唐六典》卷二三甄官署。',
     stages: ['young', 'middle'], roles: ['potter'], priority: 25,
     weight: 6, cooldownDays: 12, maxPerLife: 8,
-    requires: { object: { id: 'kiln', condition: 'firing' }, notFlag: 'potter-story-sold' },
+    requires: { object: { id: 'kiln', condition: 'firing' }, not: kilnHandedOff },
     title: '客商催着要货',
     text: '窑里的货还不够数。客商说今日就要装车，你手边有一堆次土和几件有裂纹的坯。',
     options: [
@@ -110,7 +122,7 @@ export const potterEvents = [
     basis: 'fiction',
     historyNote: '退货、赔补与重烧为游戏虚构；唐代市券与器物质量纠纷的制度背景见唐律杂律第422条及项目律法资料。',
     stages: ['young', 'middle'], roles: ['potter'], priority: 100, weight: 0, common: false,
-    requires: { flag: 'shoddy-order' },
+    requires: { flag: 'shoddy-order', not: kilnHandedOff },
     title: '客商把货退回来了',
     text: '客商把一车器物退到窑前，说有几件一装水就裂。周围已经有人在看。',
     options: [
@@ -126,7 +138,7 @@ export const potterEvents = [
     historyNote: '陶土有黏性差异、需拣选练匀为工序推演；唐代陶土与器类背景见《唐六典》卷二三甄官署。',
     stages: ['young', 'middle'], seasons: ['spring', 'summer'], roles: ['potter'],
     weight: 6, cooldownDays: 25, maxPerLife: 8, priority: 25,
-    requires: { notFlag: 'potter-story-sold' },
+    requires: { not: kilnHandedOff },
     title: '新泥到了窑前',
     text: '送泥的人说这批土性黏，烧出来不易裂；另一批便宜，里面掺了砂。你手头的钱只够先要一批。',
     options: [
@@ -142,7 +154,7 @@ export const potterEvents = [
     historyNote: '窑壁裂缝需停窑修补为工序推演；唐代砖瓦、瓶缶的器式标准见《唐六典》卷二三。',
     stages: ['young', 'middle'], seasons: ['summer', 'autumn'], roles: ['potter'],
     weight: 5, cooldownDays: 30, maxPerLife: 8, priority: 25,
-    requires: { notFlag: 'potter-story-sold' },
+    requires: { not: kilnHandedOff },
     title: '窑壁裂了一道缝',
     text: '窑壁上的裂缝又宽了一点。修要花几日和一笔钱，不修则下一窑可能烧不匀。',
     options: [
@@ -158,7 +170,7 @@ export const potterEvents = [
     historyNote: '烧窑需柴、湿柴影响火候为工序推演；唐代陶窑燃料与器式标准见《唐六典》卷二三。',
     stages: ['young', 'middle'], seasons: ['autumn', 'winter'], roles: ['potter'],
     weight: 5, cooldownDays: 25, maxPerLife: 12, priority: 25,
-    requires: { notFlag: 'potter-story-sold' },
+    requires: { not: kilnHandedOff },
     title: '窑里的柴不够了',
     text: '下一窑要烧透，柴却只够半窑。买干柴、用湿柴凑数，还是先停一停？',
     options: [
@@ -173,7 +185,7 @@ export const potterEvents = [
     historyNote: '收徒、传艺的家庭作坊场景为游戏虚构；唐代工匠师徒与家传技艺背景见项目《唐代职业与出身名册》T21/T24。',
     stages: ['middle'], roles: ['potter'],
     weight: 4, cooldownDays: 60, maxPerLife: 2, priority: 25,
-    requires: { notFlag: 'potter-story-sold' },
+    requires: { not: kilnHandedOff },
     title: '有个后生想学烧窑',
     text: '邻家后生天天蹲在窑边看。你说可以教，但教出来的手艺，往后也会在集上接活。',
     options: [
@@ -187,7 +199,7 @@ export const potterEvents = [
     source: kilnSiteSource,
     historyNote: '京洛两都城内禁掘窑烧砖瓦见《唐会要》卷八六开元十九年敕；本局把选址、建窑成本与窑主身份当作推演，事件只放在关中。',
     stages: ['middle'], places: ['关中'], roles: ['potter'], priority: 38, weight: 4, maxPerLife: 1,
-    requires: { ageMax: 55, minResource: { money: 3 }, notFlag: 'potter-story-sold' },
+    requires: { ageMax: 55, minResource: { money: 3 }, not: kilnHandedOff },
     title: '窑老了，是修还是另起一座',
     text: '旧窑的火路越来越不顺。城里不准穿地起窑，若要另建，只能去城外坡地；留下来修修补补也能再烧几年。',
     options: [
@@ -202,7 +214,7 @@ export const potterEvents = [
     historyNote: '窑场与客商长期订货为游戏虚构；唐代陶器流通与器式标准背景见《唐六典》卷二三及项目职业名册 T21。',
     stages: ['young', 'middle'], roles: ['potter'], priority: 28, weight: 5,
     cooldownDays: 60, maxPerLife: 4,
-    requires: { flag: 'potter-fired', notFlag: 'potter-story-sold' },
+    requires: { flag: 'potter-fired', not: kilnHandedOff },
     title: '客商想定下下一窑',
     text: '常来的客商说，若这一窑能按期交货，往后可以长期要你的碗盏。他也在意价钱。',
     options: [
@@ -216,13 +228,27 @@ export const potterEvents = [
     basis: 'fiction',
     historyNote: '老窑工传火候、交窑给后辈为游戏虚构；唐代工匠家传与师徒背景见项目《唐代职业与出身名册》T21/T24。',
     stages: ['elder'], roles: ['potter'], priority: 55, weight: 6, maxPerLife: 1,
-    requires: { ageMin: 60, not: { any: [{ flag: 'potter-story-handed' }, { flag: 'potter-story-sold' }, { flag: 'potter-story-kept' }] } },
+    requires: { ageMin: 60, not: { any: [{ flag: 'potter-story-handed' }, { flag: 'potter-story-sold' }, { flag: 'potter-story-kept' }, { flag: 'potter-handover' }, { flag: 'potter-last-firing' }] } },
     title: '最后一窑怎么烧',
     text: '手已经稳不住轮了，窑边的后生却还没真正掌过火。你可以把火候教给他，也可以把窑交代出去。',
     options: [
       { id: 'teach', title: '把看火的门道教给学徒', requires: { flag: 'apprentice' }, days: 20, outcome: '你让学徒守在窑口，自己坐在旁边听火声。他问一句，你答一句，不再替他动手。', effects: [skill('kiln'), effect('flag', { key: 'potter-master' }), effect('reputation', { delta: 3 }), effect('stat', { key: 'ties', delta: 2 })] },
       { id: 'handover', title: '把窑和旧客商交给后辈', requires: { flag: 'child' }, days: 15, outcome: '孩子接过窑门的钥匙和一本记客商的旧账。你把哪几家要按期、哪几家爱压价，都指给他看。', effects: [effect('flag', { key: 'potter-handover' }), effect('resource', { key: 'money', delta: 2 }), effect('stat', { key: 'ties', delta: 2 })] },
       { id: 'last-firing', title: '再烧一窑，把火看到底', days: 20, outcome: '你最后一次守在窑口，看火从红转白。器物出窑时，你把最稳的那只碗留在了自己手边。', effects: [effect('health', { delta: -2 }), effect('resource', { key: 'money', delta: 3 }), effect('flag', { key: 'potter-last-firing' }), skill('kiln')] },
+    ],
+  },
+  {
+    id: 'potter-retired-visit',
+    basis: 'fiction',
+    historyNote: '交出或封上窑口后，老窑工到棚外听火声、指点后生、与旧客商叙旧，为游戏虚构；唐代工匠晚年传艺与养老的实际情形需另核，本事件不写重新接单或封窑。',
+    stages: ['middle', 'elder'], roles: ['potter'], priority: 20, weight: 4,
+    cooldownDays: 240, maxPerLife: 2, requires: kilnHandedOff,
+    title: '去窑棚边看一眼火色',
+    text: '窑已经交出去了，你还是习惯往棚边站一站。后生在里面添柴，火光从窑门缝里透出来。老主顾从坡下上来，远远就朝你拱手。你不再伸手拉坯，只想听一听这口窑的火声还顺不顺。',
+    options: [
+      { id: 'listen-fire', title: '站在棚外听一阵火声', days: 3, outcome: '火声匀，窑门没有漏气。你点了点头，没有进去打断后生。', effects: [effect('health', { delta: 1 }), effect('stat', { key: 'ties', delta: 1 })] },
+      { id: 'advise', title: '隔门指点后生看火色', days: 4, outcome: '后生问一句，你答一句。说到关键处，你让他自己看，不再替他动手。', effects: [skill('kiln'), effect('reputation', { delta: 1 }), effect('stat', { key: 'ties', delta: 1 })] },
+      { id: 'old-buyer', title: '陪老主顾在棚外叙几句旧', days: 3, outcome: '老主顾说还是认这口窑的器。你笑了笑，让他往后直接找棚里的后生。', effects: [effect('stat', { key: 'ties', delta: 2 }), effect('resource', { key: 'money', delta: 1 })] },
     ],
   },
 ]

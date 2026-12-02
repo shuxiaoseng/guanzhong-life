@@ -2,7 +2,7 @@
 export const soldier = {
   id: 'soldier', startable: false, label: '军士', tags: ['military', 'service'],
   dailyEvents: [
-    'soldier-drill', 'soldier-pay-delay', 'soldier-comrade-letter', 'soldier-old-wound', 'soldier-retire',
+    'soldier-drill', 'soldier-pay-delay', 'soldier-comrade-letter', 'soldier-old-wound', 'soldier-retire', 'soldier-retired-home',
   ],
   objects: [],
 }

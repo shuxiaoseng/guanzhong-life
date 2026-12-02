@@ -10,6 +10,9 @@ const person = (id, value) => effect('person', { id, value })
 const obligation = value => effect('obligation', value)
 const object = (id, value) => effect('object', { id, value })
 
+const hasOpenOxLoan = state => state.obligations?.['ox-loan']?.status === 'open'
+const noOpenOxLoan = { not: { obligation: { kind: 'ox-loan', status: 'open' } } }
+
 // 牛线垂直切片：从孩童第一次进牛棚，到晚年谁接过那把锄。
 // 六幕由 next 显式连接，不经事件池；年龄跨度为 child → teen → young → adult → middle → old。
 // 换工、合买、牛病细节为游戏虚构；市券与“六十为老”等制度处按项目史料原文标注。
@@ -70,8 +73,10 @@ export const oxStory = [
     id: 'story-ox-young', story: true, line: 'ox', roles: ['farmer'],
     requires: { ageMin: 16, ageMax: 19 }, basis: 'fiction',
     historyNote: '秋收与县里短工撞在同一旬为游戏虚构；唐代农时与雇工日钱没有可直接套用的条文，本幕只写“先还人情还是先挣现钱”。',
-    title: '秋收、短工和一笔没还的工',
-    text: '粟熟在田里，县里来的人站在村口招短工，当天结钱，一天还管两顿饭。同一天，周老六托人带话，问你哪天能来还春天借牛的那一天工。自家这块地也等着收，天边压着雨。母亲说先顾自家的粮，父亲没有开口，只把镰刀磨了又磨，刀刃在石头上响得很慢。',
+    title: state => hasOpenOxLoan(state) ? '秋收、短工和一笔没还的工' : '秋收与县里的短工',
+    text: state => hasOpenOxLoan(state)
+      ? '粟熟在田里，县里来的人站在村口招短工，当天结钱，一天还管两顿饭。同一天，周老六托人带话，问你哪天能来还春天借牛的那一天工。自家这块地也等着收，天边压着雨。母亲说先顾自家的粮，父亲没有开口，只把镰刀磨了又磨，刀刃在石头上响得很慢。'
+      : '春天借牛欠下的工，早些时候已经还清。周老六路过地头时还顺口打了个招呼。眼下粟熟在田里，县里招短工当天结钱，自家这块地也等着收。天边压着雨，母亲说先顾自家的粮，父亲没有开口，只把镰刀磨了又磨，刀刃在石头上响得很慢。你把镰刀从墙上取下来，先朝自家地里走。',
     options: [
       {
         id: 'return', title: '先上周家还工，自家秋收慢一天', requires: { obligation: { kind: 'ox-loan', status: 'open' } }, days: 15, next: 'story-ox-adult',
@@ -97,6 +102,21 @@ export const oxStory = [
           obligation({ id: 'ox-loan', kind: 'ox-loan', status: 'settled', creditor: 'neighbor', amount: 0, note: '家里替工，账已清' }),
           flag('ox-family-labor'), person('father', { trust: 64 }), person('neighbor', { trust: 56 }), ties(1),
         ],
+      },
+      {
+        id: 'settled-harvest', title: '先把自家的粟收进仓里', requires: noOpenOxLoan, days: 15, next: 'story-ox-adult',
+        outcome: '你家这块地先收完，粟装进瓮里。旧工已经清了，这一回只算自家的农时。',
+        effects: [resource('food', 2), skill('farm', 1), flag('kept-ox-promise')],
+      },
+      {
+        id: 'settled-work', title: '趁旧工已清，去县里做几天短工', requires: noOpenOxLoan, days: 15, next: 'story-ox-adult',
+        outcome: '旧工不欠，你安心在县里做了几天短工，当天结钱。回来时自家的秋收也只差一个尾巴。',
+        effects: [resource('money', 2), health(-1), flag('kept-ox-promise')],
+      },
+      {
+        id: 'settled-help', title: '旧工虽清，仍去周家搭半天手', requires: noOpenOxLoan, days: 15, next: 'story-ox-adult',
+        outcome: '你去周家搭了半天手，周老六留你喝了碗水。旧工早清了，这份来往却没有断。',
+        effects: [ties(2), person('neighbor', { trust: 66, facts: { laborReturned: true } }), flag('kept-ox-promise')],
       },
     ],
   },

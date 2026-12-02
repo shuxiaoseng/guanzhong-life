@@ -4,6 +4,9 @@ const has = (list, value) => Array.isArray(list) && list.includes(value)
 
 export const hasChild = state => (state.household?.children?.length ?? 0) > 0 || Boolean(state.world?.flags?.child)
 
+// 已成家既认家户里的配偶，也兼容只写了 married 旗标的旧档与剧情状态。
+export const isMarried = state => Boolean(state.household?.partnerId || state.world?.flags?.married)
+
 export const hasLivingParent = state => ['father', 'mother']
   .some(id => state.people?.[id] && state.people[id].dead !== true)
 
@@ -53,7 +56,9 @@ export function matches(condition, state) {
     if (actual.result !== result) return false
   }
   if (condition.flag && !state.world.flags[condition.flag]) return false
-  if (condition.notFlag && state.world.flags[condition.notFlag]) return false
+  if (condition.married != null && isMarried(state) !== condition.married) return false
+  if (condition.notFlag && (state.world.flags[condition.notFlag]
+    || (condition.notFlag === 'married' && isMarried(state)))) return false
   if (condition.parentAlive != null && hasLivingParent(state) !== condition.parentAlive) return false
   if (condition.minChildAge != null || condition.maxChildAge != null) {
     const age = childAgeOf(state)
@@ -357,7 +362,8 @@ export function validateEvent(event) {
     ids.add(option.id)
     if (!option.title) errors.push(`${event.id}.${option.id}.title missing`)
     if (!option.outcome) errors.push(`${event.id}.${option.id}.outcome missing`)
-    if (option.days != null && (!Number.isInteger(option.days) || option.days < 0)) errors.push(`${event.id}.${option.id}.days invalid`)
+    if (option.days != null && typeof option.days !== 'function'
+      && (!Number.isInteger(option.days) || option.days < 0)) errors.push(`${event.id}.${option.id}.days invalid`)
     if (option.effects && !Array.isArray(option.effects)) errors.push(`${event.id}.${option.id}.effects must be an array`)
   }
   return errors

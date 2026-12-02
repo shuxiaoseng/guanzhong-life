@@ -1,4 +1,5 @@
 import { effect } from '../effect.js'
+import { hasChild } from '../../events.js'
 
 // 16 岁开局：不写童年，只给成年后第一段可走的路。
 export const adultStory = [
@@ -36,7 +37,8 @@ export const adultStory = [
     options: [
       { id: 'root', title: '留在本行，把家安下来', days: 3, next: 'story-adult-end', outcome: '你修了屋，添了用具，决定在这里把日子过下去。', effects: [effect('flag', { key: 'adult-rooted' }), effect('stat', { key: 'ties', delta: 2 })] },
       { id: 'city', title: '去县里长住，找更稳的活', days: 4, next: 'story-adult-end', outcome: '你把本行的工具收好，去县里租了一间小屋。', effects: [effect('location', { value: 'county-gate' }), effect('flag', { key: 'adult-city' }), effect('resource', { key: 'money', delta: 2 })] },
-      { id: 'family', title: '先成家，再想以后', days: 3, next: 'story-adult-end', outcome: '两家把婚事定了，日子多了一个人，也多了一份要算的账。', effects: [effect('person', { id: 'spouse', value: { name: '配偶', role: '良人', trust: 60, known: true } }), effect('household', { value: { partnerId: 'spouse', members: ['player', 'spouse'] } }), effect('flag', { key: 'married' }), effect('flag', { key: 'adult-married' })] },
+      { id: 'family', title: '先成家，再想以后', requires: { married: false }, days: 3, next: 'story-adult-end', outcome: '两家把婚事定了，日子多了一个人，也多了一份要算的账。', effects: [effect('person', { id: 'spouse', value: { name: '配偶', role: '良人', trust: 60, known: true } }), effect('household', { value: { partnerId: 'spouse', members: ['player', 'spouse'] } }), effect('flag', { key: 'married' }), effect('flag', { key: 'adult-married' })] },
+      { id: 'tend-family', title: state => hasChild(state) ? '把妻儿与屋舍安顿稳当' : '与家里那口人把日子理顺', requires: { married: true }, days: 3, next: 'story-adult-end', outcome: '你把家里的事一件件理顺，屋舍、口粮和往后的日子都有了着落。', effects: [effect('resource', { key: 'food', delta: 1 }), effect('stat', { key: 'ties', delta: 2 }), effect('flag', { key: 'adult-family-settled' })] },
     ],
   },
   {

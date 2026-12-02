@@ -26,7 +26,7 @@ export const infantEvents = [
     ],
   },
   {
-    ...householdFiction, id: 'infant-dry-spring', stages: ['infant'], places: ['关中'], priority: 55,
+    ...householdFiction, id: 'infant-dry-spring', stages: ['infant'], places: ['关中'], priority: 80, urgent: true,
     requires: { year: 790, flag: 'drought-790', ageMin: 1, maxResource: { food: 3 } },
     source: { title: '《新唐书》卷三十五·五行二', quote: '六年春，關輔大旱，無麥苗。', url: 'https://ancient-china-books.github.io/xintangshu/OEBPS/Text/4151.html#p183' },
     historyNote: '贞元六年关辅春旱见《新唐书》。这户人家缺粮、孩子同期生病及其后续均为虚构，抽取权重用于游戏节奏。',
@@ -39,12 +39,12 @@ export const infantEvents = [
     ],
   },
   {
-    ...householdFiction, id: 'infant-recovered', stages: ['infant','child'], priority: 60, weight: 3, requires: { flag: watching.key },
+    ...householdFiction, id: 'infant-recovered', stages: ['infant','child'], priority: 60, weight: 3, urgent: true, requires: { flag: watching.key },
     title: '你又要下地玩了', text: '过了这些日子，你吃饭渐有胃口。家人把你放在席上，你很快又往筐边爬去。',
     options: [{ id: 'play', title: '陪你在院里待一会儿', outcome: '你玩够了才肯进屋。后来家里再说起那年，只记得大家轮着抱过你。', effects: [finished, { type: 'health', delta: 1 }] }],
   },
   {
-    ...householdFiction, id: 'infant-lingering', stages: ['infant','child'], priority: 60, weight: 1, requires: { flag: watching.key },
+    ...householdFiction, id: 'infant-lingering', stages: ['infant','child'], priority: 60, weight: 1, urgent: true, requires: { flag: watching.key },
     title: '玩不了多久就要歇', text: '饭已经能吃下了。可从病后到现在，大人几次见你刚玩了一会儿就要坐下，和病前不大一样。',
     options: [{ id: 'notice', title: '家人记住你容易累', outcome: '家里出门会多留些歇脚的工夫。以后和同伴走远路时，你也会想起这件事。', effects: [finished, { type: 'healthCondition', id: '病后易倦' }, { type: 'health', delta: -2 }] }],
   },

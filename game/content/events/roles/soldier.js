@@ -14,6 +14,7 @@ const pensionSource = {
 export const soldierEvents = [
   {
     id: 'soldier-drill',
+    requires: { notFlag: 'soldier-retired' },
     basis: 'inference',
     source: liudianSource,
     historyNote: '军士番戍、居常习射与战功酬勋见《唐六典》卷五；某军镇操演、巡防和替新卒守夜的细节为游戏推演，人物对白为虚构。',
@@ -29,6 +30,7 @@ export const soldierEvents = [
   },
   {
     id: 'soldier-pay-delay',
+    requires: { notFlag: 'soldier-retired' },
     basis: 'inference',
     source: liudianSource,
     historyNote: '《唐六典》卷五记军镇募健儿“每年加常例给赐”；军粮迟发、冬衣折支到某军士头上的具体情形为游戏推演。',
@@ -44,6 +46,7 @@ export const soldierEvents = [
   },
   {
     id: 'soldier-comrade-letter',
+    requires: { notFlag: 'soldier-retired' },
     basis: 'inference',
     source: pensionSource,
     historyNote: '至德二载（757）十二月敕“战亡之家，给复二载”为史实；同伍阵亡、遗物家书由谁送去和送到后的情形为游戏推演，人物对白为虚构。',
@@ -65,11 +68,15 @@ export const soldierEvents = [
     stages: ['middle', 'elder'], roles: ['soldier'], priority: 28, weight: 6,
     cooldownDays: 45, maxPerLife: 4,
     title: '阴雨天的旧伤',
-    text: '连着下了几天雨，你当年在城下挨的那一处又疼起来。夜里翻身要用手撑，白天握矛也发虚。营里的老军医说，这样的伤只能养，不能硬撑。',
+    text: state => state.world.flags['soldier-retired']
+      ? '解甲回乡后，连着下了几天雨，你当年在城下挨的那一处又疼起来。夜里翻身要用手撑，白天拿农具也发虚。家里人劝你歇几日，别硬撑。'
+      : '连着下了几天雨，你当年在城下挨的那一处又疼起来。夜里翻身要用手撑，白天握矛也发虚。营里的老军医说，这样的伤只能养，不能硬撑。',
     options: [
-      { id: 'endure', title: '忍着，不耽误操演', days: 4, outcome: '你照常上操，疼得厉害了就咬一咬牙。队正没有说什么，只把你的位置往后挪了一位。', effects: [effect('health', { delta: -3 }), effect('healthCondition', { id: 'war-wound' }), effect('flag', { key: 'soldier-old-wound' })] },
-      { id: 'doctor', title: '找军医上药，歇几日', days: 6, outcome: '军医给你敷了药，又用布条缠紧。你歇了几日，疼没有全消，胳膊却能抬起来了。', effects: [effect('resource', { key: 'money', delta: -1 }), effect('health', { delta: 5 }), effect('healthCondition', { id: 'war-wound' }), effect('flag', { key: 'soldier-treated' })] },
-      { id: 'moxa', title: '用热艾敷一敷，照旧去巡防', days: 3, outcome: '你借来一点艾草，烤热了敷在旧伤上。巡防没有落下，夜里还是睡得浅。', effects: [effect('health', { delta: -1 }), effect('healthCondition', { id: 'war-wound' }), effect('flag', { key: 'soldier-moxa' })] },
+      { id: 'endure', title: '忍着，不耽误操演', requires: { notFlag: 'soldier-retired' }, days: 4, outcome: '你照常上操，疼得厉害了就咬一咬牙。队正没有说什么，只把你的位置往后挪了一位。', effects: [effect('health', { delta: -3 }), effect('healthCondition', { id: 'war-wound' }), effect('flag', { key: 'soldier-old-wound' })] },
+      { id: 'doctor', title: '找军医上药，歇几日', requires: { notFlag: 'soldier-retired' }, days: 6, outcome: '军医给你敷了药，又用布条缠紧。你歇了几日，疼没有全消，胳膊却能抬起来了。', effects: [effect('resource', { key: 'money', delta: -1 }), effect('health', { delta: 5 }), effect('healthCondition', { id: 'war-wound' }), effect('flag', { key: 'soldier-treated' })] },
+      { id: 'moxa', title: '用热艾敷一敷，照旧去巡防', requires: { notFlag: 'soldier-retired' }, days: 3, outcome: '你借来一点艾草，烤热了敷在旧伤上。巡防没有落下，夜里还是睡得浅。', effects: [effect('health', { delta: -1 }), effect('healthCondition', { id: 'war-wound' }), effect('flag', { key: 'soldier-moxa' })] },
+      { id: 'home-doctor', title: '请乡里郎中敷药，在屋里歇几日', requires: { flag: 'soldier-retired' }, days: 5, outcome: '乡里郎中看了旧伤，留下药，说阴雨天少下地。你歇了几日，胳膊总算能抬起来。', effects: [effect('resource', { key: 'money', delta: -1 }), effect('health', { delta: 5 }), effect('healthCondition', { id: 'war-wound' })] },
+      { id: 'home-moxa', title: '在灶边烤热艾草自己敷上', requires: { flag: 'soldier-retired' }, days: 3, outcome: '你把艾草在灶边烤热，敷在旧伤上。疼没有全消，屋里却比军营里暖。', effects: [effect('health', { delta: 1 }), effect('healthCondition', { id: 'war-wound' })] },
     ],
   },
   {
@@ -84,6 +91,20 @@ export const soldierEvents = [
     options: [
       { id: 'retire', title: '解甲归乡，把余下的日子还给家里', days: 30, outcome: '你把旧甲交回军库，领了最后一笔粮钱，沿来路回去。村口的路没有变，走得却比当年慢。', effects: [effect('flag', { key: 'soldier-retired' }), effect('resource', { key: 'money', delta: 1 }), effect('health', { delta: 3 }), effect('stat', { key: 'ties', delta: 1 })] },
       { id: 'stay', title: '留在营里，带一带新来的兵', days: 20, outcome: '你没有解甲，只把巡防的班次换成了操演。新卒记不住旗号，你就一遍遍教，直到他们能在夜里认出自己一队的人。', effects: [effect('flag', { key: 'soldier-stayed-camp' }), effect('stat', { key: 'ties', delta: 1 }), effect('reputation', { delta: 2 })] },
+    ],
+  },
+  {
+    id: 'soldier-retired-home',
+    basis: 'fiction',
+    historyNote: '解甲归乡的老兵在村口被问起军镇旧事，为游戏虚构；唐代府兵、募兵还乡后的待遇与乡村生活需按《唐六典》卷五及户籍资料另核，本事件不写军镇操演或军粮支给。',
+    stages: ['middle', 'elder'], roles: ['soldier'], priority: 20, weight: 4,
+    cooldownDays: 180, maxPerLife: 2, requires: { flag: 'soldier-retired' },
+    title: '村口有人问起军镇的事',
+    text: '村口几个后生围过来，问你军镇在什么地方，城墙上冷不冷，操演是不是天天有。你坐在石碾边上，挑着能说的说了几句。有人问你怕不怕，你没有答，只把手里的旧绳结解了又系上。',
+    options: [
+      { id: 'tell', title: '挑几件旧事说给后生听', days: 2, outcome: '你说了守夜和换防，没有说城下那一段。后生们听得安静，散时还回头看你。', effects: [effect('stat', { key: 'ties', delta: 2 }), effect('reputation', { delta: 1 })] },
+      { id: 'silent', title: '只说都过去了，起身回家', days: 1, outcome: '你摆摆手，沿村路慢慢走回去。身后的后生没有再追着问。', effects: [effect('health', { delta: 1 })] },
+      { id: 'teach-flag', title: '教他们认一认营里的旗号', days: 2, outcome: '你折了根树枝，在地上画出几种旗号。后生记住的不多，却知道营里认旗不认人。', effects: [effect('stat', { key: 'intellect', delta: 1 }), effect('stat', { key: 'ties', delta: 1 }), effect('flag', { key: 'soldier-home-teaches' })] },
     ],
   },
 ]

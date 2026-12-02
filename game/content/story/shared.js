@@ -2,6 +2,9 @@ import { effect } from '../effect.js'
 
 const flag = key => effect('flag', { key })
 
+// 788—790 年出生的开局只推进一季，让 790 年关辅大旱的幼年场景有机会发生。
+const birthSkip = state => (state.clock.year >= 788 && state.clock.year <= 790 ? 90 : 5 * 360)
+
 // 四条线共用的出生与六岁分岔；这里只决定“从哪条线开始”，不锁死一生。
 export const sharedStory = [
   {
@@ -11,7 +14,7 @@ export const sharedStory = [
     title: '你生在渠边',
     text: '这一年春天来得晚。你生在一间土屋里，屋外就是渠。父亲从渠口回来，手上还带着泥；母亲把你裹进旧布，说先别哭，听水声。牛铃在邻家响了一下，仓里有粮袋翻动的声音，私塾那边有孩子念书。你还看不清人脸，只记得这间屋很暗，水声很近。',
     options: [
-      { id: 'remember', title: '记住这间屋，和水声', days: 5 * 360, next: 'story-farmer-child', outcome: '你记住了水声。后来很多事，都从这条渠开始。', effects: [flag('story-farmer-born'), effect('person', { id: 'father', value: { trust: 62 } }), effect('person', { id: 'mother', value: { trust: 62 } })] },
+      { id: 'remember', title: '记住这间屋，和水声', days: birthSkip, next: 'story-farmer-child', outcome: '你记住了水声。后来很多事，都从这条渠开始。', effects: [flag('story-farmer-born'), effect('person', { id: 'father', value: { trust: 62 } }), effect('person', { id: 'mother', value: { trust: 62 } })] },
     ],
   },
   {

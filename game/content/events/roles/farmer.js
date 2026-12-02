@@ -29,7 +29,7 @@ export const farmerEvents = [
     historyNote: '粟为关中主粮、春耕用种与田赋背景为史实；具体选种、请工和产量为游戏推演。',
     stages: ['young', 'middle'], seasons: ['spring'], roles: ['farmer'], priority: 38, weight: 9,
     cooldownDays: 180, maxPerLife: 60,
-    requires: { minResource: { seed: 1 } },
+    requires: { minResource: { seed: 1 }, not: { flag: 'sold-field' } },
     title: '把这一季的种按下地',
     text: '地已经翻过，仓里的种只够这一季。种粟稳当，种豆能养地，也可以多花一份钱请人把垄起好。',
     options: [
@@ -45,7 +45,7 @@ export const farmerEvents = [
     historyNote: '除草、追肥、请短工是农事推演；关中粟作与田赋制度背景见《唐六典》卷三。',
     stages: ['young', 'middle'], seasons: ['summer'], roles: ['farmer'], priority: 34, weight: 7,
     cooldownDays: 25, maxPerLife: 60,
-    requires: { flag: 'field-sown', notFlag: 'field-tended' },
+    requires: { flag: 'field-sown', notFlag: 'field-tended', not: { flag: 'sold-field' } },
     title: '苗齐了，草也齐了',
     text: '粟苗刚站住，草就跟着长起来。除草、追肥、请人搭手都要占去这几日。',
     options: [
@@ -92,7 +92,7 @@ export const farmerEvents = [
     historyNote: '轮水、开渠的村户场景为虚构；关中渠水与争水的背景见项目《唐代地区与事件名册》。',
     stages: ['young', 'middle'], seasons: ['summer'], roles: ['farmer'], priority: 30,
     weight: 8, cooldownDays: 10, maxPerLife: 60,
-    requires: { flag: 'field-sown', notFlag: 'field-watered' },
+    requires: { flag: 'field-sown', notFlag: 'field-watered', not: { flag: 'sold-field' } },
     title: '渠水不够分',
     text: '田里等水，上游的人家也等着。有人提议按旧例轮水，也有人想先顾自家。',
     options: [
@@ -107,7 +107,7 @@ export const farmerEvents = [
     basis: 'fiction',
     historyNote: '秋收分配为游戏推演；粟作与租税背景见《唐六典》卷三。',
     stages: ['young', 'middle'], roles: ['farmer'], priority: 100, weight: 0, common: false,
-    maxPerLife: 60, requires: { flag: 'field-watered' },
+    maxPerLife: 60, requires: { flag: 'field-watered', not: { flag: 'sold-field' } },
     title: '田里的粟熟了',
     text: '田里终于有了收成。是留作口粮，还是挑去集上换钱？',
     options: [
@@ -122,6 +122,7 @@ export const farmerEvents = [
     historyNote: '留种、换种为农事推演；粟作与田赋制度背景见《唐六典》卷三。',
     stages: ['young', 'middle'], seasons: ['spring'], roles: ['farmer'],
     weight: 6, cooldownDays: 12, maxPerLife: 20, priority: 25,
+    requires: { not: { flag: 'sold-field' } },
     title: '春播前，种粮要分等',
     text: '仓里的种粮有的饱满，有的被虫蛀过。集上有人拿便宜种来换，也有人说好种才保得住秋收。',
     options: [
@@ -139,7 +140,7 @@ export const farmerEvents = [
     historyNote: '唐代田赋与灾伤减免见《唐六典》卷三；780 年后两税法另有公共事件，本局核税与拖欠为推演。',
     stages: ['young', 'middle'], seasons: ['autumn'], roles: ['farmer'],
     weight: 6, cooldownDays: 20, maxPerLife: 40, priority: 25,
-    requires: { notFlag: 'tax-paid' },
+    requires: { notFlag: 'tax-paid', not: { flag: 'sold-field' } },
     title: '县里来催秋税',
     text: '里正拿着簿子来催秋税。今年收成一般，先交、拖一拖，还是把灾情报上去，都要有个说法。',
     options: [
@@ -154,7 +155,7 @@ export const farmerEvents = [
     historyNote: '借牛、还工为村户推演；唐代耕牛与农具背景见项目《唐代职业与出身名册》T01。',
     stages: ['young', 'middle'], seasons: ['spring'], roles: ['farmer'],
     weight: 5, cooldownDays: 20, maxPerLife: 5, priority: 25,
-    requires: { ageMax: 55, not: { any: [{ obligation: { kind: 'ox-loan', status: 'open' } }, { object: { id: 'ox' } }] } },
+    requires: { ageMax: 55, not: { any: [{ obligation: { kind: 'ox-loan', status: 'open' } }, { object: { id: 'ox' } }, { flag: 'sold-field' }] } },
     title: '春耕缺一头牛',
     text: '田里的土还硬，家里的旧犁翻不动。邻家有牛，集市上也有人出租，只是都要欠一份人情或一笔钱。',
     options: [
@@ -182,7 +183,7 @@ export const farmerEvents = [
     historyNote: '秋粮入仓、卖粮与借粮为农事推演；粟作与租税背景见《唐六典》卷三。',
     stages: ['young', 'middle'], seasons: ['autumn'], roles: ['farmer'],
     weight: 5, cooldownDays: 20, maxPerLife: 60, priority: 25,
-    requires: { flag: 'harvested', notFlag: 'stored-grain' },
+    requires: { flag: 'harvested', notFlag: 'stored-grain', not: { flag: 'sold-field' } },
     title: '秋后仓门',
     text: '新粮堆在仓门口。留种、还租、借给断粮的邻人、趁价好卖掉，只能先顾一样；选了这一样，另一样就要往后拖。',
     options: [
