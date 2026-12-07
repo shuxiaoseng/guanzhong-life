@@ -1,6 +1,7 @@
 import { advanceClock, clone, createInitialState, MAX_AGE, seasonForMonth, stageForAge } from './model.js'
 import { applyEffects, availableOptions, matches, resolveEvent } from './events.js'
 import { events, getEvent, roleProfile, roleProfiles, storyEvents } from './content/index.js'
+import { dailyHash, formatYearHouseholdLine, pickDailyVignette } from './content/daily-life.js'
 import { publicEvents } from './content/world/index.js'
 import { resetAnnualPayments, settleYear } from './survival.js'
 
@@ -359,6 +360,7 @@ export function choose(state, eventId, optionId, content) {
     outcome,
     deltas: 0,
   }]
+  next.world = { ...next.world, recentDaily: null }
   next = advanceTime(next, days)
   next.journal[choiceIndex].deltas = next.clock.day - state.clock.day
   return next
@@ -389,18 +391,62 @@ function updateClock(next, days) {
   next.world.season = next.clock.season
 }
 
+function recordAmbientDaily(next, { settledYear = false } = {}) {
+  if (next.character?.alive === false || next.character.age < 3) return
+  next.world.dailyLogs ??= []
+  const seasons = ['spring', 'summer', 'autumn', 'winter']
+  const sampleSeason = settledYear
+    ? seasons[dailyHash(next.seed, next.clock.year * 7 + 3) % 4]
+    : (next.clock?.season ?? 'autumn')
+  const used = new Set(next.world.dailyLogs.slice(-16).map(item => item.id).filter(Boolean))
+  const probe = settledYear
+    ? {
+      ...next,
+      clock: { ...next.clock, season: sampleSeason },
+      world: { ...next.world, season: sampleSeason },
+    }
+    : next
+  const vignette = pickDailyVignette(probe, next.clock.year, used)
+  const yearLine = settledYear && next.survival === true && next.world.lastSettlement
+    ? formatYearHouseholdLine(next, next.world.lastSettlement)
+    : ''
+  if (!vignette && !yearLine) return
+  const entry = {
+    day: next.clock.day,
+    year: next.clock.year,
+    age: next.character.age,
+    season: sampleSeason,
+    id: vignette?.id ?? null,
+    text: vignette?.text ?? '',
+    yearLine,
+    basis: vignette?.basis ?? 'inference',
+    historyNote: vignette?.historyNote ?? '',
+  }
+  next.world.dailyLogs = [...next.world.dailyLogs, entry].slice(-90)
+  next.world.recentDaily = entry
+}
+
 function advanceTime(state, days) {
   let next = checkDeath(state)
-  const targetDay = next.clock.day + Math.max(0, Math.floor(days))
+  const span = Math.max(0, Math.floor(days))
+  const targetDay = next.clock.day + span
+  let crossedYear = false
   while (next.character.alive !== false && next.clock.day < targetDay) {
     const { year, month, dayOfMonth } = next.clock
     const daysUntilNewYear = (13 - month) * 30 - dayOfMonth + 1
     updateClock(next, Math.min(daysUntilNewYear, targetDay - next.clock.day))
     if (next.clock.year !== year) {
+      crossedYear = true
       next = applyPublicEvents(next)
       if (next.survival === true) next = settleYear(next, next.clock.year)
       else resetAnnualPayments(next)
       next = checkDeath(next)
+      if (next.character.alive !== false) recordAmbientDaily(next, { settledYear: true })
+    }
+  }
+  if (!crossedYear && span >= 60 && next.character.alive !== false && !next.world.recentDaily) {
+    if (next.world.dailyLogs?.at(-1)?.year !== next.clock.year) {
+      recordAmbientDaily(next, { settledYear: false })
     }
   }
   return next

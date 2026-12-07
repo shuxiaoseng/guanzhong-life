@@ -70,7 +70,7 @@ export function createInitialState({
           ? { money: 5, food: 4, seed: 0, debt: 0 }
           : { money: 4, food: 5, seed: 0, debt: 0 },
     },
-    world: { place, year, season: seasonForMonth(month), location: 'home', flags: {}, public: [], events: [] },
+    world: { place, year, season: seasonForMonth(month), location: 'home', flags: {}, public: [], events: [], dailyLogs: [], recentDaily: null },
     people: {
       father: { id: 'father', name: '父亲', role: 'farmer', trust: 60, known: true, needs: [], facts: {} },
       mother: { id: 'mother', name: '母亲', role: 'weaver', trust: 60, known: true, needs: [], facts: {} },
@@ -190,6 +190,8 @@ export function migrateState(value) {
   state.world.location ??= 'home'
   state.world.public ??= []
   state.world.yearNotes ??= []
+  state.world.dailyLogs ??= []
+  state.world.recentDaily ??= null
   state.survival ??= false
   state.eventState ??= { counts: {}, lastDay: {}, seen: [] }
   state.eventState.counts ??= {}

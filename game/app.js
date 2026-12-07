@@ -266,6 +266,13 @@ function engineView() {
     ).join('') + '</ul>'
     : '<p class="empty-note">尚未记下抉择。</p>'
 
+  const recentDailyLogs = (engineLife.world.dailyLogs ?? []).slice(-3).reverse()
+  const dailySidebarHtml = recentDailyLogs.length
+    ? '<ul class="ledger-list daily-side-list">' + recentDailyLogs.map(item =>
+      '<li><span>' + html(item.text || item.yearLine) + '</span><em>' + item.year + ' 年</em></li>'
+    ).join('') + '</ul>'
+    : '<p class="empty-note">岁月尚浅，还未记下家常。</p>'
+
   const abilityDefs = [
     ['learning', '识字', engineLife.character.stats.learning],
     ['craft', '手艺', engineLife.character.stats.craft],
@@ -297,6 +304,7 @@ function engineView() {
     : sidebarTab === 'world'
       ? '<div class="side-block"><h3>家当物件</h3>' + objectsHtml + '</div>' +
         '<div class="side-block"><h3>欠约</h3>' + debtsHtml + '</div>' +
+        '<div class="side-block"><h3>岁时家常</h3>' + dailySidebarHtml + '</div>' +
         '<div class="side-block"><h3>世道大事</h3>' + publicHtml + '</div>' +
         '<div class="side-block"><h3>近事</h3>' + recentHtml + '</div>'
       : '<dl class="household">' +
@@ -326,6 +334,16 @@ function engineView() {
     : ''
 
   const storyGap = event && !finale ? storyGapSummary(engineLife, event) : ''
+
+  const recentDaily = !finale ? engineLife.world?.recentDaily : null
+  const dailyBanner = recentDaily && (recentDaily.text || recentDaily.yearLine)
+    ? '<div class="daily-vignette" aria-label="岁时家常">' +
+        '<div class="daily-vignette-head"><span class="daily-badge">岁时家常</span>' +
+        '<span class="daily-meta">' + recentDaily.year + ' 年 · ' + html(seasonLabels[recentDaily.season] ?? '岁末') + ' · ' + recentDaily.age + ' 岁</span></div>' +
+        (recentDaily.text ? '<p class="daily-prose">' + html(recentDaily.text) + '</p>' : '') +
+        (recentDaily.yearLine ? '<p class="daily-year-line"><b>岁末家计：</b>' + html(recentDaily.yearLine) + '</p>' : '') +
+      '</div>'
+    : ''
 
   const feedbackBanner = last && !finale
     ? '<div class="feedback" role="status"><span class="feedback-badge">上回抉择</span><div class="feedback-body">' +
@@ -374,6 +392,7 @@ function engineView() {
       '</section>' +
       '<section class="paper scene-paper' + animClass + '">' +
         feedbackBanner +
+        dailyBanner +
         storyRecap +
         (storyGap ? '<p class="story-gap">' + html(storyGap) + '</p>' : '') +
         (event ? '<p class="story-text">' + html(event.text) + '</p>' : '') +
@@ -433,11 +452,36 @@ function engineJournalView() {
     return '<div class="secondary paper fade-in"><div class="secondary-header"><div><h1 tabindex="-1">新人生手记</h1><p class="intro">还没有开始新人生。</p></div>' +
       '<a class="action" href="#engine">去开启新人生</a></div></div>'
   }
-  const rows = engineLife.journal.slice().reverse().map(entry =>
-    '<li><time>' + entry.year + ' 年 · ' + (seasonLabels[entry.season] ?? entry.season) + '</time><div><h3>' + html(entry.title) + '</h3><p>' + html(entry.outcome) + '</p></div></li>'
+  const decisionItems = engineLife.journal.map((entry, index) => ({
+    kind: 'decision',
+    day: entry.day ?? 0,
+    order: index * 2 + 1,
+    year: entry.year,
+    season: entry.season,
+    title: entry.title,
+    outcome: entry.outcome,
+  }))
+  const dailyItems = (engineLife.world.dailyLogs ?? []).map((entry, index) => ({
+    kind: 'daily',
+    day: entry.day ?? 0,
+    order: index * 2,
+    year: entry.year,
+    season: entry.season,
+    text: entry.text,
+    yearLine: entry.yearLine,
+  }))
+  const combined = [...decisionItems, ...dailyItems].sort((a, b) => (b.day - a.day) || (b.order - a.order))
+  const rows = combined.map(entry => entry.kind === 'daily'
+    ? '<li class="journal-daily"><time>' + entry.year + ' 年 · ' + html(seasonLabels[entry.season] ?? '岁末') + ' · 家常</time><div>' +
+      (entry.text ? '<p>' + html(entry.text) + '</p>' : '') +
+      (entry.yearLine ? '<p class="journal-year-line">' + html(entry.yearLine) + '</p>' : '') +
+      '</div></li>'
+    : '<li><time>' + entry.year + ' 年 · ' + html(seasonLabels[entry.season] ?? entry.season) + '</time><div><h3>' + html(entry.title) + '</h3><p>' + html(entry.outcome) + '</p></div></li>'
   ).join('')
   const choices = engineLife.journal.filter(entry => entry.eventId !== 'life-end').length
-  return '<div class="secondary paper fade-in"><div class="secondary-header"><div><h1 tabindex="-1">新人生手记</h1><p class="intro">共记下 ' + choices + ' 次抉择，按岁月倒序排录。</p></div>' +
+  const dailyCount = dailyItems.length
+  return '<div class="secondary paper fade-in"><div class="secondary-header"><div><h1 tabindex="-1">新人生手记</h1><p class="intro">共记下 ' + choices + ' 次抉择' +
+    (dailyCount ? '，另录岁时家常 ' + dailyCount + ' 则' : '') + '，按岁月倒序排录。</p></div>' +
     '<a class="outline" href="#engine">← 返回新人生</a></div>' +
     (rows ? '<ol class="journal">' + rows + '</ol>' : '<p class="intro">还没有记下抉择。</p>') + '</div>'
 }
