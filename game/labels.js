@@ -3,7 +3,7 @@ export const seasonLabels = { spring: '春', summer: '夏', autumn: '秋', winte
 export const registrationLabels = { registered: '已登记', pending: '待附户', disputed: '有争' }
 export const custodyLabels = { free: '自由身', prison: '在狱', escape: '逃亡', bandit: '亡命' }
 export const officeStatusLabels = { none: '未入官', serving: '在任', mourning: '守制中', retired: '已致仕' }
-export const lineLabels = { water: '水线', ox: '牛线', grain: '粮线', study: '学线', adult: '成家线', potter: '陶工线' }
+export const lineLabels = { water: '水线', ox: '牛线', grain: '粮线', study: '学线', adult: '成家线', potter: '陶工线', wealthy: '富室线', gentry: '官宦线' }
 export const storyLineLabels = lineLabels
 
 export const locationLabels = {
@@ -18,6 +18,8 @@ export const personRoleLabels = {
   child: '孩子', merchant: '客商', apprentice: '学徒', aunt: '姨母', landlord: '田主',
   broker: '牙人', guard: '狱吏', official: '官员', bandit: '绿林', cellmate: '同监',
   kin: '亲戚', soldier: '军士', comrade: '同伍', officer: '队正',
+  'estate-owner': '庄主', steward: '管事', tenant: '佃户', lady: '主母', wealthy: '富室',
+  'official-father': '在任官', tutor: '馆师', patron: '座主', censor: '御史', gentry: '官宦',
 }
 
 export const studyLabels = {
@@ -31,6 +33,8 @@ export const objectLabels = {
   field: '田地', kiln: '窑口', ox: '耕牛', 'ox-calf': '牛犊', granary: '粮仓',
   plough: '农犁', home: '屋舍', house: '屋舍', book: '书卷', books: '书卷',
   cart: '木车', receipt: '字据', 'water-right': '水权凭据', document: '凭据', store: '铺存',
+  estate: '田庄', shop: '铺面', ledger: '总账',
+  gaoshen: '告身', 'study-room': '书房', mansion: '宅第',
 }
 export const objectKindLabels = objectLabels
 
@@ -38,7 +42,7 @@ export const objectConditionLabels = {
   'in-hand': '在手', standing: '完好', sown: '已下种', tended: '已锄草', watered: '有水',
   drained: '已排水', ploughed: '已耕', drought: '受旱', flooded: '受淹', repaired: '已修',
   new: '新置', firing: '烧过', loaded: '装窑', fired: '出窑', bought: '新买', covered: '已遮盖',
-  sold: '已卖', leased: '已租', sick: '有病', recovering: '将好', remembered: '留作念想', shared: '共用',
+  sold: '已卖', mortgaged: '已典押', leased: '已租', sick: '有病', recovering: '将好', remembered: '留作念想', shared: '共用',
 }
 export const conditionLabels = objectConditionLabels
 
@@ -48,7 +52,7 @@ export const obligationKindLabels = {
   'ox-loan': '借牛约', 'ox-share': '合养牛约', 'seed-loan': '借种约', 'ox-labor': '换工约', promise: '约定', 'care-grain': '照护粮',
 }
 
-export const skillLabels = { farm: '农事', kiln: '窑火', writing: '文书' }
+export const skillLabels = { farm: '农事', kiln: '窑火', writing: '文书', trade: '经营', politics: '政事' }
 export const healthConditionLabels = {
   'year-hardship': '年景吃紧', starvation: '饥饿', illness: '疾病', injured: '伤病',
   'war-wound': '战伤', 'chronic-illness': '久病',

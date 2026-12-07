@@ -1,3 +1,7 @@
+import { kilnHandedOff } from './content/events/roles/potter.js'
+import { roleProfile } from './content/roles/index.js'
+import { matches } from './events.js'
+
 // 年度结算：只负责“这一年怎么过”，死亡由 engine.checkDeath 统一处理。
 function randomFor(seed, key) {
   let hash = 2166136261 ^ seed
@@ -16,7 +20,32 @@ const roleIncome = {
   soldier: { food: 2, money: 2 },
 }
 
-function yearNote(state, year, age, before, tax, flags) {
+export function resetAnnualPayments(state) {
+  state.world.flags ??= {}
+  for (const key of ['tax-paid', 'tax-reported', 'tax-evaded-this-year', 'rent-paid', 'reputation-gained-this-year']) {
+    state.world.flags[key] = false
+  }
+}
+
+function assetScaleFor(state, originRole) {
+  const factor = cond => cond === 'sold' ? 0 : cond === 'mortgaged' ? 0.5 : 1
+  if (originRole === 'wealthy') {
+    const estate = factor(state.objects?.estate?.condition)
+    const shop = factor(state.objects?.shop?.condition)
+    return 0.6 * estate + 0.4 * shop
+  }
+  if (originRole === 'gentry') {
+    const mansion = state.objects?.mansion?.condition
+    return mansion === 'sold' ? 0.5 : mansion === 'mortgaged' ? 0.75 : 1
+  }
+  if (originRole === 'farmer') {
+    const field = state.objects?.field?.condition
+    return field === 'sold' ? 0.4 : field === 'mortgaged' ? 0.7 : 1
+  }
+  return 1
+}
+
+function yearNote(state, year, age, tax, flags) {
   const note = {
     year,
     age,
@@ -34,35 +63,76 @@ function yearNote(state, year, age, before, tax, flags) {
 export function settleYear(state, year) {
   const age = Math.max(0, year - state.character.birthYear)
   const role = state.character.role
-  const income = roleIncome[role] ?? { food: 0, money: 0 }
-  const children = state.household.children?.length ?? 0
-  const need = 2 + Math.floor(children / 2)
-  const tax = 2 + Math.floor(children / 2)
-  const before = {
-    food: state.household.resources.food,
-    money: state.household.resources.money,
-    health: state.character.health,
+  const originRole = state.character.originRole ?? state.character.birthRole ?? role
+  const eliteOrigin = originRole === 'wealthy' || originRole === 'gentry'
+  const worldFlags = state.world.flags
+  const inCamp = worldFlags?.['in-camp'] === true
+  const retiredSoldier = worldFlags?.['soldier-retired'] === true
+  const farming = role === 'farmer' && !inCamp && !retiredSoldier
+  const firingPotter = (role === 'potter' || state.story?.line === 'potter') && !matches(kilnHandedOff, state)
+  const profile = roleProfile(role)
+  const originProfile = roleProfile(originRole)
+  const householdProfile = eliteOrigin ? originProfile : profile
+  const assetScale = assetScaleFor(state, originRole)
+
+  let income
+  if (inCamp) {
+    income = roleIncome.soldier
+  } else if (retiredSoldier) {
+    income = { food: 2, money: 1 }
+  } else if (eliteOrigin && role !== originRole) {
+    const base = originProfile?.annualIncome ?? { food: 0, money: 0 }
+    const career = profile?.annualIncome ?? roleIncome[role] ?? { food: 0, money: 0 }
+    income = {
+      food: Math.round(base.food * 0.7 * assetScale) + career.food,
+      money: Math.round(base.money * 0.7 * assetScale) + career.money,
+    }
+  } else {
+    const raw = profile?.annualIncome ?? roleIncome[role] ?? { food: 0, money: 0 }
+    income = assetScale === 1
+      ? raw
+      : { food: Math.round(raw.food * assetScale), money: Math.round(raw.money * assetScale) }
   }
+
+  const children = state.household.children?.length ?? 0
+  const baseNeed = householdProfile?.annualNeed ?? 2
+  const need = baseNeed + Math.floor(children / 2)
+  const taxRelief = (worldFlags?.['tax-paid'] ? 2 : 0) + (worldFlags?.['tax-reported'] ? 1 : 0)
+  const officialPrivilege = role === 'official' || state.character.office?.status === 'serving'
+  const rawTaxExtra = householdProfile?.taxExtra ?? 0
+  const taxExtra = officialPrivilege ? Math.floor(rawTaxExtra * 0.5) : rawTaxExtra
+  const tax = inCamp ? 0 : Math.max(0, need + taxExtra - taxRelief)
+  const rawUpkeep = (householdProfile?.annualUpkeep ?? 0) + Math.floor(children / 2) * (householdProfile?.upkeepPerChild ?? 0)
+  const upkeep = inCamp ? 0 : (eliteOrigin && role !== originRole ? Math.round(rawUpkeep * 0.45) : rawUpkeep)
   const flags = []
+  const priorDebt = state.household.resources.debt ?? 0
 
-  // 贞元六年（790）关辅大旱：农户当年只收一份残粮，没有好收成，也没有故事线的额外口粮补贴。
+  // 贞元六年（790）关辅大旱：农户与关中田庄大户当年粮收大减。
   const drought790 = year === 790 && state.world.place === '关中'
-  const goodHarvest = role === 'farmer' && !drought790 && randomFor(state.seed, `harvest:${year}`) < 0.35
-  const harvestFood = drought790 && role === 'farmer' ? Math.max(0, income.food - 2) : income.food
-  state.household.resources.food += harvestFood + (goodHarvest ? 1 : 0)
-  state.household.resources.money += income.money + (state.story?.scene && role === 'farmer' ? 1 : 0)
-  if (state.story?.scene && role === 'farmer' && !drought790) state.household.resources.food += 1
-  if (drought790 && role === 'farmer') flags.push('关辅大旱，只收一点残粮')
+  const goodHarvest = farming && !drought790 && randomFor(state.seed, `harvest:${year}`) < 0.35
+  const harvestFood = drought790 && (farming || eliteOrigin)
+    ? Math.max(0, farming ? income.food - 2 : Math.round(income.food * 0.4))
+    : income.food
 
+  // 高户未成年前由父母掌家：不从 0 岁起往个人钱袋堆满整庄盈余。
+  const moneyBefore = state.household.resources.money
+  state.household.resources.food += harvestFood + (goodHarvest ? 1 : 0)
+  state.household.resources.money += income.money + (state.story?.scene && farming ? 1 : 0)
+  if (state.story?.scene && farming && !drought790) state.household.resources.food += 1
+  if (drought790 && (farming || eliteOrigin)) flags.push('关辅大旱，只收一点残粮')
+
+  let stillHungry = false
   if (state.household.resources.food < need) {
     const short = need - state.household.resources.food
-    const buy = Math.min(short, Math.max(0, state.household.resources.money))
-    state.household.resources.money -= buy
+    const faminePrice = (year === 756 || year === 784 || year === 790 || year === 792) ? 2 : 1
+    const buy = Math.min(short, Math.floor(Math.max(0, state.household.resources.money) / faminePrice))
+    state.household.resources.money -= buy * faminePrice
     state.household.resources.food += buy
     const still = need - state.household.resources.food
     state.household.resources.food = Math.max(0, state.household.resources.food - need)
     if (still > 0) {
-      state.character.health -= still * 3
+      stillHungry = true
+      state.character.health -= still * 4
       flags.push(`缺粮 ${still} 份，伤身`)
     }
   } else {
@@ -79,10 +149,71 @@ export function settleYear(state, year) {
     flags.push(`欠税 ${unpaid} 份`)
   }
 
-  if ((role === 'potter' || state.story?.line === 'potter') && age >= 30 && randomFor(state.seed, `kiln-hazard:${year}`) < 0.03) {
-    state.character.health -= 15
+  if (upkeep > 0) {
+    if (state.household.resources.money >= upkeep) {
+      state.household.resources.money -= upkeep
+    } else {
+      const shortUpkeep = upkeep - state.household.resources.money
+      state.household.resources.money = 0
+      state.household.resources.debt += shortUpkeep
+      flags.push(`门户用度亏空 ${shortUpkeep} 份`)
+    }
+  }
+
+  if (eliteOrigin && age < 16 && state.household.resources.money > moneyBefore + 1) {
+    state.household.resources.money = moneyBefore + 1
+  }
+
+  // 有余钱自动抵扣旧欠；陈年旧欠加收耗羡，累高后触发里正登门催科。
+  const reserve = householdProfile?.cashReserve ?? 1
+  const surplus = Math.max(0, state.household.resources.money - reserve)
+  const repay = Math.min(state.household.resources.debt ?? 0, surplus)
+  if (repay > 0) {
+    state.household.resources.money -= repay
+    state.household.resources.debt -= repay
+    flags.push(`清偿旧欠 ${repay} 份`)
+  }
+  const remainingPriorDebt = Math.min(priorDebt, state.household.resources.debt ?? 0)
+  if (remainingPriorDebt >= 6 && remainingPriorDebt < 36) {
+    const surcharge = Math.min(2, Math.ceil(remainingPriorDebt * 0.05))
+    state.household.resources.debt += surcharge
+    flags.push(`旧欠耗羡 ${surcharge} 份`)
+  }
+  const currentDebt = state.household.resources.debt ?? 0
+  if (currentDebt >= 10) {
+    state.character.reputation = Math.max(0, state.character.reputation - 1)
+  }
+  if (currentDebt >= 18) {
+    state.scheduled ??= []
+    if (!state.scheduled.some(item => item.eventId === 'common-debt-collector')) {
+      state.scheduled.push({
+        eventId: 'common-debt-collector',
+        dueDay: (state.clock?.day ?? 0) + 30,
+        reason: '积欠催科',
+      })
+    }
+  }
+  if (currentDebt >= 35 && stillHungry) {
+    state.character.health -= 2
+  }
+
+  // 高名声需要持续善举维护，否则缓步回落到乡里常态。
+  if ((state.character.reputation ?? 0) > 60 && !worldFlags?.['reputation-gained-this-year']) {
+    state.character.reputation = Math.max(60, state.character.reputation - 1)
+  }
+
+  if (!inCamp && firingPotter && age >= 30 && randomFor(state.seed, `kiln-hazard:${year}`) < 0.03) {
+    state.character.health -= 18
     flags.push('窑烟伤肺')
   }
+
+  const drain = profile?.lifestyleDrain ?? (eliteOrigin ? householdProfile?.lifestyleDrain : null)
+  if (!inCamp && age >= 35 && age < 70 && drain) {
+    const rate = age >= 50 ? (drain.heavy ?? 0) : (drain.light ?? 0)
+    const loss = Math.floor(rate) + ((rate % 1 >= 0.5 && year % 2 === 0) ? 1 : 0)
+    if (loss > 0) state.character.health -= loss
+  }
+
   // 晚年不是一刀切：越往后，一年的自然亏损越重，康健高低才真正拉开寿命。
   if (age >= 75) {
     state.character.health -= 6
@@ -97,8 +228,11 @@ export function settleYear(state, year) {
     state.character.health -= 1
   }
 
-  // 高龄冬病更凶：七十二岁以后概率抬到 0.18，六十至七十一岁维持 0.12。
-  const illnessChance = age >= 72 ? 0.18 : age >= 60 ? 0.12 : age >= 40 ? 0.07 : 0.005
+  // 高龄冬病更凶；农户稳健基线保持 1.0，非农户与积欠高压处境按风险系数放大。
+  const risk = Math.max(profile?.hardshipRisk ?? 1, eliteOrigin ? (householdProfile?.hardshipRisk ?? 1) : 1)
+  const baseIllness = age >= 72 ? 0.18 : age >= 60 ? 0.12 : age >= 40 ? 0.07 : 0.005
+  const debtRisk = risk > 1 ? Math.min(0.05, Math.max(0, currentDebt - 12) * 0.002) : 0
+  const illnessChance = Math.min(0.35, baseIllness * risk + debtRisk)
   if (randomFor(state.seed, `survival-illness:${year}`) < illnessChance) {
     state.character.health -= age >= 72 ? 10 : age >= 60 ? 9 : 10
     flags.push('病了一冬')
@@ -111,16 +245,7 @@ export function settleYear(state, year) {
 
   if (goodHarvest) flags.push('收成好')
   state.household.resources.food = Math.min(12, Math.max(0, state.household.resources.food))
-  yearNote(state, year, age, before, tax, flags)
+  resetAnnualPayments(state)
+  yearNote(state, year, age, tax, flags)
   return state
-}
-
-export function settleYears(state, fromYear, toYear) {
-  if (!state.survival) return state
-  let next = state
-  for (let year = fromYear + 1; year <= toYear; year += 1) {
-    next = settleYear(next, year)
-    if (next.character.health <= 0) break
-  }
-  return next
 }

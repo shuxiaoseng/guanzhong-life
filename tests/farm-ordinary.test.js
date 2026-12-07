@@ -35,7 +35,8 @@ const optionIds = (state, id) => availableOptions(eventOf(id), state).map(option
 const act = (state, id, optionId) => {
   const option = availableOptions(eventOf(id), state).find(item => item.id === optionId)
   assert.ok(option, `${id}/${optionId} 应该可选`)
-  return applyEffects(state, option.effects ?? [])
+  const effects = typeof option.effects === 'function' ? option.effects(state) : (option.effects ?? [])
+  return applyEffects(state, effects)
 }
 
 test('六个普通场景符合事件 schema、角色与地点约束', () => {
@@ -53,7 +54,8 @@ test('六个普通场景符合事件 schema、角色与地点约束', () => {
   const cjk = text => [...text].filter(char => /[\u3400-\u9fff]/.test(char)).length
   for (const event of farmOrdinaryEvents) {
     assert.deepEqual(event.roles, ['farmer'])
-    assert.ok(['home', 'field'].includes(event.location), `${event.id} location`)
+    // 地点可不绑定（如断犁可在家门口与田头之间触发），一旦绑定则必须是已登记的地点。
+    assert.ok(event.location == null || ['home', 'field'].includes(event.location), `${event.id} location`)
     assert.ok(['fiction', 'inference'].includes(event.basis), `${event.id} basis`)
     assert.ok(event.historyNote, `${event.id} historyNote`)
     assert.ok(cjk(event.text) >= 100 && cjk(event.text) <= 180, `${event.id} text length`)

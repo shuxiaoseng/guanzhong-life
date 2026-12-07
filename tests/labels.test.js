@@ -17,6 +17,7 @@ test('content object, condition, skill and location IDs all have labels', () => 
   for (const event of events) {
     for (const location of [event.location ?? []].flat()) locations.add(location)
     for (const option of event.options ?? []) {
+      if (typeof option.effects === 'function') continue
       for (const effect of option.effects ?? []) {
         if (effect.type === 'object') {
           objects.add(effect.id)

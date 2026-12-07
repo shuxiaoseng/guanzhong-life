@@ -80,7 +80,7 @@ export const stigmaEvents = [
       { id: 'low-wage', title: '把工钱压低，先接一单', days: 2, outcome: '你接了活，工钱比旁人少一半。主家没有多问，你也沒有多说。', effects: [effect('resource', { key: 'money', delta: 1 }), effect('health', { delta: -2 }), effect('flag', { key: 'cheap-labor' })] },
       { id: 'guarantor', title: '找熟识的人替你作保', requires: { minStat: { ties: 50 } }, days: 2, outcome: '熟人替你说了一句话。主家犹豫半晌，还是把活给了你。', effects: [effect('resource', { key: 'money', delta: 2 }), effect('stat', { key: 'ties', delta: 1 }), effect('flag', { key: 'found-guarantor' })] },
       { id: 'solidarity', title: '去找那个还肯替你说话的人', requires: { any: [{ flag: 'neighbor-solidarity' }, { flag: 'repaid-kindness' }] }, days: 2, outcome: state => `那家${oldPatron(state)}没有多问，替你介绍了一份活。工钱不算高，却没有压你的价。`, effects: [effect('resource', { key: 'money', delta: 2 }), effect('stat', { key: 'ties', delta: 2 }), effect('flag', { key: 'solidarity-work' })] },
-      { id: 'leave', title: '离开这里，去远处找活', days: 3, outcome: '你收拾了行李，往西边走。没有人问你为什么走。', effects: [effect('resource', { key: 'money', delta: -1 }), effect('place', { value: '河西' }), effect('flag', { key: 'left-for-work' })] },
+      { id: 'leave', title: '离开这里，去远处找活', days: 3, outcome: '你收拾了行李，往西边走。没有人问你为什么走。', effects: [effect('resource', { key: 'money', delta: -1 }), effect('flag', { key: 'left-for-work' })] },
       { id: 'confront', title: '当面问一句，凭什么不用我', requires: { minStat: { force: 45 } }, days: 1, outcome: '你问得很直。主家退了半步，最后还是没有把活给你。', effects: [effect('reputation', { delta: 1 }), effect('stat', { key: 'ties', delta: -2 }), effect('flag', { key: 'confronted-employer' })] },
     ],
   },
@@ -103,9 +103,10 @@ export const stigmaEvents = [
     basis: 'inference',
     source: exonerationSource,
     historyNote: '察狱先听辞理、反复参验为《唐律疏议》断狱条的制度背景；唐代申诉、录囚与旧案重审的具体程序、时限和结果需按诏令与地方档案另核，本事件的递状、复核与昭雪为游戏推演。',
-    stages: ['young', 'middle', 'elder'], priority: 80, weight: 3, cooldownDays: 720, maxPerLife: 1,
+    stages: ['young', 'middle', 'elder'], priority: 80, weight: 3, cooldownDays: 720, maxPerLife: 2,
     requires: {
       record: 'wrongful-conviction',
+      not: { any: [{ flag: 'wrongful-exonerated' }, { flag: 'reopen-rejected' }] },
       any: [
         { minStat: { learning: 45 } },
         { relation: { id: 'scribe', minTrust: 35 } },

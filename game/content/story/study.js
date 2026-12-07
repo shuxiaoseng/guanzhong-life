@@ -1,5 +1,6 @@
 import { effect } from '../effect.js'
-import { hasLivingParent } from '../../events.js'
+import { hasChild, hasLivingParent, resolveChild } from '../../events.js'
+import { childPresent, ifChild } from './shared.js'
 
 const flag = (key, value = true) => effect('flag', { key, value })
 const resource = (key, delta) => effect('resource', { key, delta })
@@ -12,7 +13,14 @@ const study = value => effect('study', { value })
 const teacher = value => effect('person', { id: 'teacher', value: { name: '陈先生', role: '塾师', known: true, ...value } })
 const classmate = value => effect('person', { id: 'classmate', value: { name: '李砚', role: '同窗', known: true, ...value } })
 const bookseller = value => effect('person', { id: 'bookseller', value: { name: '胡掌柜', role: '书铺', known: true, ...value } })
+
 const child = value => effect('person', { id: 'child', value: { name: '孩子', role: '幼儿', known: true, ...value } })
+
+const targetChildEffect = (state, minAge, maxAge, value) => {
+  const id = resolveChild(state, { minAge, maxAge, role: 'youngest' })
+  return id ? effect('person', { id, value: { name: '孩子', role: '幼儿', known: true, ...value } }) : null
+}
+
 // 与 events/study.js 保持一致：书是物件 + study.books 计数，不新建另一套书。
 const books = () => [
   effect('object', { id: 'books', value: { kind: 'books', condition: 'in-hand', tags: ['study'], note: '几本旧书和抄本' } }),
@@ -20,8 +28,7 @@ const books = () => [
 ]
 
 // 学线：从私塾窗外到晚年书箱。每一幕的 next 都由作者指定，不由事件池抽选；
-// 选择只写 study-story-* 旗标，并合并既有 study/person/object 状态，
-// 不改 path-study、study-window-seen、exam-* 等其它事件正在读的旗标。
+// 剧情进度写入 study-story-* 旗标，授官时同步通用的科举与入仕状态。
 // 科举制度骨架据《唐六典》卷四《尚书礼部》贡举条（六科：秀才、明经、进士、明法、书、算），
 // 具体某科在某年开否、州县试程序与及第名额，项目资料不足，一律不写死。
 const TANG_LIUBU = {
@@ -257,8 +264,8 @@ export const studyStory = [
   {
     id: 'story-study-office', story: true, line: 'study', roles: ['farmer'],
     requires: { ageMin: 20, ageMax: 30 }, basis: 'inference',
-    source: TANG_LIUBU,
-    historyNote: '史实：州、县设佐官、书吏、博士助教等职（《唐六典》卷三十）。推断：及第后的待选授官属吏部程序，本幕不细写；读经、明法、书算出身的人起家差事不同，是游戏推演，具体官名与品级待官场线另核。',
+    source: { title: '《唐六典》卷三十·三府都护州县官吏', quote: '司法参军掌律、令、格、式，鞫狱定刑' },
+    historyNote: '《唐六典》卷三十载州县官吏编制，司法参军掌律令及审案。三科及第后的个人去向和起家差事为游戏推演，具体任用手续仍待核。',
     title: '待选的日子',
     text: '榜上有你的名字。待选的日子，你住在城南一间小屋里，把旧书翻来覆去地看。县里的人来问你想去哪里，说关中几个县都缺人。你想起渠边的屋、仓门的锁，也想起先生说过，做官先要学会看案卷。你写了一张条陈，写完又觉得字太生。',
     options: [
@@ -266,19 +273,19 @@ export const studyStory = [
         id: 'county', title: '去县里做佐官，从案卷学起', days: 60, next: 'story-study-child-book',
         requires: { flag: 'study-story-subject-jinshi' },
         outcome: '你被分到县里，头一件事是把积了三年的旧案卷按年排好。字终于有了用处。',
-        effects: [reputation(4), resource('money', 2), ties(1), skill('writing', 1), effect('role', { id: 'official', tags: ['learning', 'official'] }), effect('office', { value: { status: 'serving', title: '县尉', rank: '从九品下', grade: 9, since: 0 } }), flag('study-story-office-county')],
+        effects: [reputation(4), resource('money', 2), ties(1), skill('writing', 1), effect('role', { id: 'official', tags: ['learning', 'official'] }), effect('office', { value: { status: 'serving', title: '县尉', rank: '从九品下', grade: 9, since: 0 } }), effect('exam', { value: { stage: 'passed', result: 'pass' } }), flag('office-entry'), flag('study-story-office-county')],
       },
       {
         id: 'law-post', title: '去州里做律令相关的差事', days: 60, next: 'story-study-child-book',
         requires: { flag: 'study-story-subject-mingfa' },
         outcome: '州里让你管刑名文书。你把律条又抄了一遍，抄到夜里，灯芯结了花。',
-        effects: [reputation(3), resource('money', 2), stat('intellect', 2), effect('role', { id: 'official', tags: ['learning', 'official'] }), effect('office', { value: { status: 'serving', title: '司法参军', rank: '从八品下', grade: 8, since: 0 } }), flag('study-story-office-law')],
+        effects: [reputation(3), resource('money', 2), stat('intellect', 2), effect('role', { id: 'official', tags: ['learning', 'official'] }), effect('office', { value: { status: 'serving', title: '司法参军', rank: '从八品下', grade: 8, since: 0 } }), effect('exam', { value: { stage: 'passed', result: 'pass' } }), flag('office-entry'), flag('study-story-office-law')],
       },
       {
         id: 'scribe-post', title: '留在京里抄写文书，等一个缺', days: 60, next: 'story-study-child-book',
         requires: { flag: 'study-story-subject-shu' },
         outcome: '你在衙门里抄了两年文书。字越写越稳，缺却一直没有轮到。',
-        effects: [resource('money', 2), stat('learning', 2), effect('role', { id: 'official', tags: ['learning', 'official'] }), effect('office', { value: { status: 'serving', title: '书吏', rank: '流外', grade: 9, since: 0 } }), flag('study-story-office-scribe')],
+        effects: [resource('money', 2), stat('learning', 2), effect('role', { id: 'official', tags: ['learning', 'official'] }), effect('office', { value: { status: 'serving', title: '书吏', rank: '流外', grade: 9, since: 0 } }), effect('exam', { value: { stage: 'passed', result: 'pass' } }), flag('office-entry'), flag('study-story-office-scribe')],
       },
       {
         id: 'wait', title: '候缺，先回乡等消息', days: 60, next: 'story-study-child-book',
@@ -376,46 +383,83 @@ export const studyStory = [
   {
     id: 'story-study-child-book', story: true, line: 'study', roles: ['farmer'],
     requires: { ageMin: 35, ageMax: 45 }, basis: 'fiction',
-    historyNote: '孩子识字、半读半农、要不要应举为游戏虚构；唐代童蒙教育与农家供读的负担需另核，本幕只写一家人对“再读一个人”的取舍。',
-    title: '孩子画了一个字',
-    text: '孩子到了认字的年纪，在地上照着告示画了一个歪歪扭扭的字，问你念什么。私塾的束脩不低，田里也正缺一只手。你看着那个字，想起自己当年蹲过的那面墙。送不送去，还是只去半天，今天就得定下来。你摸了摸他的头，没有立刻答。',
+    source: { title: '项目史料整理《唐代职业与出身名册》T32' },
+    historyNote: '孩子识字、邻人资助村童和半读半农为游戏虚构。唐代童蒙教育与农家供读的实际负担需另核。',
+    title: state => hasChild(state) ? '孩子画了一个字' : '塾窗外画字的学童',
+    text: state => hasChild(state)
+      ? '孩子到了认字的年纪，在地上照着告示画了一个歪歪扭扭的字，问你念什么。私塾的束脩不低，田里也正缺一只手。你看着那个字，想起自己当年蹲过的那面墙。送不送去，还是只去半天，今天就得定下来。你摸了摸他的头，没有立刻答。'
+      : '村里一个学童蹲在塾窗外，拿树枝描告示上的字。你凑过去看，那一竖总往旁边歪，像极了你当年头一回下笔。先生忙着教屋里的人。你盘算手里的钱，想看看能不能替这学童出一点束脩，或等散学后教他几笔。那根写字的树枝已经磨平了。',
     options: [
       {
-        id: 'school', title: '送他入塾，束脩从粮里省', days: 30, next: 'story-study-old',
+        id: 'school', title: state => hasChild(state) ? '送他入塾，束脩从粮里省' : '替学童凑一份束脩，请先生收下他', days: 30, next: 'story-study-school',
         requires: { minResource: { money: 2 } },
-        outcome: '孩子背着旧布包去了私塾。回来时手上沾着墨，念给你听的第一句，是自家的姓。',
-        effects: [resource('money', -2), child({ trust: 64, facts: { schooled: true } }), flag('study-story-child-schooled'), flag('study-story-child-exam-hope')],
+        outcome: state => hasChild(state) ? '孩子背着旧布包去了私塾。回来时手上沾着墨，念给你听的第一句，是自家的姓。' : '先生收下束脩。几天后，学童从塾里跑出来，摊开一张纸给你看，最前一行已写得端正。',
+        effects: state => [resource('money', -2), targetChildEffect(state, 6, 14, { trust: 64, facts: { schooled: true } }), flag('study-story-child-schooled'), flag('study-story-child-exam-hope')].filter(Boolean),
       },
       {
-        id: 'half', title: '只去半天，认几个字就够', days: 30, next: 'story-study-old',
+        id: 'half', title: state => hasChild(state) ? '只去半天，认几个字就够' : '买些字纸，散学后教他几笔', days: 30, next: 'story-study-school',
         requires: { minResource: { money: 1 } },
-        outcome: '孩子上午在私塾，下午跟你下地。两边都学得慢，却都不肯丢。',
-        effects: [resource('money', -1), child({ trust: 56, facts: { halfSchooled: true } }), flag('study-story-child-half')],
+        outcome: state => hasChild(state) ? '孩子上午在私塾，下午跟你下地。两边都学得慢，却都不肯丢。' : '你摊开纸，带学童一笔一画地写了自己的姓。他把那张纸折好，揣进了袖口。',
+        effects: state => [resource('money', -1), targetChildEffect(state, 6, 14, { trust: 56, facts: { halfSchooled: true } }), flag('study-story-child-half')].filter(Boolean),
       },
       {
-        id: 'field', title: '不读了，先跟家里做活', days: 30, next: 'story-study-old',
-        outcome: '孩子跟着你下地，学辨土、看水。晚上他仍会在地上画那个字，只是没有再来问你。',
-        effects: [ties(1), resource('food', 1), child({ trust: 52, facts: { field: true } }), flag('study-story-child-field')],
+        id: 'field', title: state => hasChild(state) ? '不读了，先跟家里做活' : '替学童认出这个字，回去顾自家活计', days: 30, next: 'story-study-school',
+        outcome: state => hasChild(state) ? '孩子跟着你下地，学辨土、看水。晚上他仍会在地上画那个字，只是没有再来问你。' : '你指着地上的字念了一遍。学童低头又描一次，你扛起锄头，趁天亮下了地。',
+        effects: state => [ties(1), resource('food', 1), targetChildEffect(state, 6, 14, { trust: 52, facts: { field: true } }), flag('study-story-child-field')].filter(Boolean),
       },
+    ],
+  },
+
+  {
+    id: 'story-study-school', story: true, line: 'study', roles: ['farmer'],
+    requires: { ageMin: 46, ageMax: 55 }, basis: 'inference',
+    source: { title: '《唐六典》卷四·礼部', quote: '凡举试之制，每岁仲冬，率与计偕。其科有六：一曰秀才，二曰明经，三曰进士，四曰明法，五曰书，六曰算。', url: 'https://zh.wikisource.org/zh-hans/唐六典/卷004' },
+    historyNote: '史实：礼部掌贡举、六科之名见《唐六典》卷四；州县学收人、束脩与农家供读的实际负担需另核。推断：县学与村塾两条路、半读半农与收书回家为游戏推演；虚构：具体对白。',
+    title: state => hasChild(state) ? '孩子该往哪张桌子前坐' : '村塾里最用功的那个学童',
+    text: state => hasChild(state)
+      ? '孩子认得的字已经够读契、写信。县学秋天收人，束脩和盘缠要家里出；村塾先生说他肯坐得住，只是再往上考，家里未必供得起。你夜里翻着旧书，听见孩子在隔壁背书，也听见仓里粮袋的声音。'
+      : '村塾先生捎话来，说有个学童肯坐得住，认的字比同窗都多，只是家里供不起县学的束脩。先生问你，村里有没有人愿意搭一把手。你想起自己当年蹲过的那面墙，也想起仓里还剩几袋粮，灯下坐了很久。你没有立刻答，只问了一句：这学童家里还有几口人。',
+    options: [
+      { id: 'county', days: 20, title: state => hasChild(state) ? '送去县学，家里紧一紧' : '与几户凑钱，送学童去县学', requires: { minResource: { money: 2 } }, next: 'story-study-son-exam', outcome: state => hasChild(state) ? '你凑齐束脩和盘缠，把孩子送到县学门口。他回头看了一眼，才跟着人进去。' : '几个铜钱凑在一起，学童背着旧布包去了县学。先生在门口朝你们拱了拱手。', effects: state => [resource('money', -2), ties(1), targetChildEffect(state, 6, 14, { trust: 62, facts: { countySchool: true } }), flag('study-story-child-county')].filter(Boolean) },
+      { id: 'village', days: 10, title: '留在村塾半读，半日下地', next: 'story-study-son-exam', outcome: state => hasChild(state) ? '孩子上午在村塾，下午跟你下地。两边都学得慢，却都不肯丢。' : '学童留在村塾，散学后仍来帮你拾穗。他说认得的字够写家书了。', effects: state => [ties(2), targetChildEffect(state, 6, 14, { trust: 56, facts: { villageSchool: true } }), flag('study-story-child-village')].filter(Boolean) },
+      { id: 'field', days: 8, title: '收书回家，先把田种好', next: 'story-study-son-exam', outcome: state => hasChild(state) ? '孩子把书收进箱底，第二天一早就跟你下了地。田没有辜负他，字也没有全丢。' : '你没有再提县学的事。学童后来跟着家里下地，路过塾门时仍会停一停。', effects: state => [resource('food', 1), ties(1), targetChildEffect(state, 6, 14, { trust: 52, facts: { field: true } }), flag('study-story-child-field-late')].filter(Boolean) },
     ],
   },
 
   // ── 晚年：书箱 ───────────────────────────────────────────────
   {
+    id: 'story-study-son-exam', story: true, line: 'study', roles: ['farmer'],
+    requires: { ageMin: 52, ageMax: 59 }, basis: 'inference',
+    source: { title: '《唐六典》卷四·礼部', quote: '凡举试之制，每岁仲冬，率与计偕。' },
+    historyNote: '史实：礼部贡举每岁仲冬与计偕，见《唐六典》卷四；州县试的保状、盘缠与陪送需另核。推断：农家供子弟下场、落第后回村教书为游戏推演；虚构：对白与选择。',
+    title: state => hasChild(state) ? '孩子也要下场了' : '村塾学童要去州试',
+    text: state => hasChild(state)
+      ? '孩子在县学读了几年，先生捎话说可以下场试试。州试要盘缠、要保状，家里还得有人陪着去。若是落第，回来是接着读，还是下地？你翻出当年的旧书，灯芯短了一截。保状上要写清籍贯和三代名讳，你怕写错，让先生又念了一遍。'
+      : '村塾那个学童要去州试，先生来问你肯不肯作保。盘缠、保状和路上的日子都要算；若是落第，回来未必还读得起。你翻出当年的旧书，灯芯短了一截，窗纸被风吹得直响。保状上要写清籍贯和三代名讳，你让先生念一遍，才按了手印。',
+    options: [
+      { id: 'fund', days: 15, title: '凑盘缠让他去，家里紧一紧', requires: { minResource: { money: 2 } }, next: 'story-study-old', outcome: state => hasChild(state) ? '你把钱串数了两遍，又托人写了保状。孩子走那天，背包里塞着两件旧衣和一包干粮。' : '你替他凑了盘缠，又在保状上按了手印。学童走那天，把借去的旧书用布包好还了回来。', effects: [resource('money', -2), flag('study-story-exam-funded')] },
+      { id: 'delay', days: 8, title: '先缓一年，把秋收顾完', next: 'story-study-old', outcome: '你把下场的事往后推了一年。秋收进了仓，书也没有丢，只是先生再来时，话少了几句。', effects: [resource('food', 1), flag('study-story-exam-delayed')] },
+      { id: 'stop', days: 6, title: '不考了，回村教书或下地', next: 'story-study-old', outcome: state => hasChild(state) ? '你把旧书收回箱底，说先把日子过稳。孩子没有争，第二天一早就跟着下了地。' : '你把旧书收回箱底，说先把日子过稳。学童没有争，第二天一早就跟着下了地。', effects: [ties(1), flag('study-story-exam-stopped')] },
+    ],
+  },
+  {
     id: 'story-study-old', story: true, line: 'study', roles: ['farmer'],
     requires: { ageMin: 60, ageMax: 85 }, basis: 'fiction',
+    source: { title: '项目史料整理《唐代职业与出身名册》T32' },
     historyNote: '晚年翻书箱、卖书、教村童为游戏虚构；唐代民间藏书的规模与书籍流通需另核，本幕只收束这条学线，不做结局判定。',
-    title: '晚年书箱',
-    text: '你已经很久没有翻那口书箱。箱底压着抄了一半的《论语》、一叠写废的纸、先生当年的旧信。孩子从外头回来，说县里又贴了榜。你把箱子推开一条缝，闻见旧墨和潮气，想了一想，还是叫他过来认几个字。这一次，没有人催他去割草。',
+    title: state => hasChild(state) ? '晚年书箱' : '独自打开旧书箱',
+    text: state => hasChild(state)
+      ? '你已经很久没有翻那口书箱。箱底压着抄了一半的《论语》、一叠写废的纸、先生当年的旧信。孩子从外头回来，说县里又贴了榜。你把箱子推开一条缝，闻见旧墨和潮气，想了一想，还是叫他过来认几个字。这一次，没有人催他去割草。'
+      : '你独自在屋里掀开书箱。抄了一半的《论语》还压着先生的旧信，纸边沾了潮气。村里学童的诵读声从窗外传进来。你把纸一张张理平，想起当年自己也是循着那样的声音找到塾窗的。窗外的诵声停了，你仍坐在那里，把先生的信又读了一遍。',
     options: [
       {
-        id: 'keep', title: '把书箱留着，等孩子再来翻', days: 5, next: null,
-        outcome: '你把书箱推到炕边，没有上锁。孩子哪天想翻，就让他翻。',
-        effects: [flag('study-story-bookbox-kept'), child({ trust: 60 })],
+        id: 'keep', title: state => hasChild(state) ? '把书箱留着，等孩子再来翻' : '把书箱留在旧屋，得闲再翻', days: 5, next: null,
+        outcome: state => hasChild(state) ? '你把书箱推到炕边，没有上锁。孩子哪天想翻，就让他翻。' : '你给书箱垫了一块干木板，把旧信夹回书页。天晴时，还能搬到窗边再读几行。',
+        effects: state => [flag('study-story-bookbox-kept'), targetChildEffect(state, 0, 99, { trust: 60 })].filter(Boolean),
       },
       {
         id: 'hand-over', title: '把书箱交给孩子，让他接着读', days: 5, next: null,
-        requires: { flag: 'study-story-child-schooled' },
+        requires: { all: [childPresent, { flag: 'study-story-child-schooled' }] },
         outcome: '你把书箱推到孩子面前，说这些书没有读完，你接着读。他点了点头。',
         effects: [flag('study-story-bookbox-given'), reputation(1), child({ trust: 68, facts: { tookBooks: true } })],
       },
@@ -431,7 +475,7 @@ export const studyStory = [
         effects: [resource('money', 2), resource('food', 1), flag('study-story-books-sold')],
       },
       {
-        id: 'teach', title: '在村里教孩子认字，直到教不动', days: 5, next: null,
+        id: 'teach', title: '在村里教蒙童认字，直到教不动', days: 5, next: null,
         requires: { any: [{ flag: 'study-story-teacher-village' }, { flag: 'study-story-village-teacher' }, { flag: 'study-story-teacher-county' }] },
         outcome: '祠堂的桌子还在。你教他们写自己的姓，写到手腕发酸，就让他们自己练。',
         effects: [flag('study-story-late-teacher'), reputation(2), ties(1)],

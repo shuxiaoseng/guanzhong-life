@@ -1,5 +1,5 @@
 import { effect } from '../../effect.js'
-import { hasLivingParent } from '../../../events.js'
+import { hasLivingParent, resolveChild } from '../../../events.js'
 
 // 农户与读书线的接桥：读书不是另一局，而是农忙、家计、孩子之间的一条岔路。
 const flag = (key, value = true) => effect('flag', { key, value })
@@ -71,9 +71,9 @@ export const farmStudyEvents = [
     title: '孩子到了认字的年纪',
     text: '孩子从集上回来，在地上照着告示画了一个歪歪扭扭的字，问你念什么。私塾的束脩不低，田里也正缺一只手。你可以送他去认几个字，也可以让他先跟着下地，或者只去半天。',
     options: [
-      { id: 'school', title: '送他去私塾，束脩从粮里省', requires: { minResource: { money: 2 } }, days: 3, outcome: '孩子背着旧布包去了私塾。回来时手上沾着墨，念给你听的第一句，是自家的姓。', effects: [resource('money', -2), child({ trust: 62, facts: { schooled: true } }), flag('child-schooled')] },
-      { id: 'field', title: '先跟着下地，字以后再认', days: 2, outcome: '孩子跟着你下地，学辨土、看水。晚上他仍会在地上画那个字，只是没有再来问你。', effects: [ties(1), child({ trust: 52, facts: { field: true } }), flag('child-field-first')] },
-      { id: 'half', title: '只去半天，剩下半天回家帮忙', days: 2, outcome: '孩子上午在私塾，下午跟你下地。两边都学得慢，却都不肯丢。', effects: [resource('money', -1), child({ trust: 56, facts: { halfSchooled: true } }), flag('child-half-school')] },
+      { id: 'school', title: '送他去私塾，束脩从粮里省', requires: { minResource: { money: 2 } }, days: 3, outcome: '孩子背着旧布包去了私塾。回来时手上沾着墨，念给你听的第一句，是自家的姓。', effects: state => { const childId = resolveChild(state, { minAge: 6, maxAge: 14, role: 'youngest' }); return [resource('money', -2), effect('person', { id: childId, value: { trust: 62, facts: { schooled: true } } }), flag('child-schooled')] } },
+      { id: 'field', title: '先跟着下地，字以后再认', days: 2, outcome: '孩子跟着你下地，学辨土、看水。晚上他仍会在地上画那个字，只是没有再来问你。', effects: state => { const childId = resolveChild(state, { minAge: 6, maxAge: 14, role: 'youngest' }); return [ties(1), effect('person', { id: childId, value: { trust: 52, facts: { field: true } } }), flag('child-field-first')] } },
+      { id: 'half', title: '只去半天，剩下半天回家帮忙', days: 2, outcome: '孩子上午在私塾，下午跟你下地。两边都学得慢，却都不肯丢。', effects: state => { const childId = resolveChild(state, { minAge: 6, maxAge: 14, role: 'youngest' }); return [resource('money', -1), effect('person', { id: childId, value: { trust: 56, facts: { halfSchooled: true } } }), flag('child-half-school')] } },
     ],
   },
 ]

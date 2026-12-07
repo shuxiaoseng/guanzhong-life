@@ -76,6 +76,8 @@ test('提前还清 ox-loan 后，story-ox-young 仍有出口并能走完 adult /
   for (const [age, eventId, optionId] of [
     [25, 'story-ox-adult', 'share'],
     [35, 'story-ox-middle', 'treat'],
+    [46, 'story-ox-old-cow', 'keep'],
+    [52, 'story-ox-calf', 'cut'],
     [60, 'story-ox-old', 'teach'],
   ]) {
     state = setAge(state, age)
@@ -87,7 +89,7 @@ test('提前还清 ox-loan 后，story-ox-young 仍有出口并能走完 adult /
   assert.equal(state.story.done, true)
   assert.equal(state.story.scene, null)
   const scenes = state.story.history.map(entry => entry.scene)
-  for (const scene of ['story-ox-adult', 'story-ox-middle', 'story-ox-old']) {
+  for (const scene of ['story-ox-adult', 'story-ox-middle', 'story-ox-old-cow', 'story-ox-calf', 'story-ox-old']) {
     assert.ok(scenes.includes(scene), `${scene} must be in the story history`)
   }
 })
@@ -184,6 +186,8 @@ test('陶工交出或封上窑口后，eligibleEvents 不再出现制坯接单�
   }
 
   let handed = setAge(createGame({ seed: 914, year: 760, roleId: 'potter' }), 50)
+  // 新规则：交窑给学徒前必须先收过徒；无徒时只能出租给同村后生。
+  handed.world.flags['potter-apprentice'] = true
   handed = step(handed, 'story-potter-old', 'hand')
   assert.equal(handed.world.flags['potter-story-handed'], true)
   assertRetired(handed, 'story-potter-old/hand')

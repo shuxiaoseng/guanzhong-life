@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {
   advance, advanceToNextEvent, choose, createGame, eligibleEvents, openNextEvent,
 } from '../game/engine.js'
-import { availableOptions, childAgeOf, matches, resolveEvent } from '../game/events.js'
+import { availableOptions, childAgeOf, childAgesOf, matches, resolveEvent } from '../game/events.js'
 import { deserializeState, MAX_AGE, setAge, stageForAge } from '../game/model.js'
 import { getEvent } from '../game/content/index.js'
 import { lifeEnding } from '../game/ending.js'
@@ -274,6 +274,7 @@ function auditLife(seed, mode, useGoal) {
       age: state.character.age,
       stage: stageForAge(state.character.age).id,
       childAge: childAgeOf(state),
+      childAges: childAgesOf(state),
       requiresOk: matches(event.requires, state),
       optionIds: options.map(option => option.id),
     })
@@ -296,7 +297,7 @@ test('30 局实跑日志：年龄、阶段、子女年龄均落在合理区间�
 
   const elderSeen = new Set()
   for (const record of records) {
-    const { event, age, stage, childAge, optionIds } = record
+    const { event, age, stage, childAge, childAges, optionIds } = record
     const label = `${event.id}@${age}`
     if (ageRules[event.id]) {
       const [min, max] = ageRules[event.id]
@@ -304,14 +305,14 @@ test('30 局实跑日志：年龄、阶段、子女年龄均落在合理区间�
     }
     if (childAgeRules[event.id]) {
       const [min, max] = childAgeRules[event.id]
-      assert.ok(childAge != null, `${label} 应有子女`)
-      assert.ok(childAge >= min && childAge <= max, `${label} 子女年龄越界 ${min}-${max}，实际 ${childAge}`)
+      assert.ok(childAges.length > 0, `${label} 应有子女`)
+      assert.ok(childAges.some(age => age >= min && age <= max), `${label} 子女年龄越界 ${min}-${max}，实际 ${childAges}`)
     }
     const requires = event.requires ?? {}
     if (requires.ageMin != null) assert.ok(age >= requires.ageMin, `${label} 低于事件 ageMin`)
     if (requires.ageMax != null) assert.ok(age <= requires.ageMax, `${label} 高于事件 ageMax`)
-    if (requires.minChildAge != null) assert.ok(childAge >= requires.minChildAge, `${label} 低于事件 minChildAge`)
-    if (requires.maxChildAge != null) assert.ok(childAge <= requires.maxChildAge, `${label} 高于事件 maxChildAge`)
+    if (requires.minChildAge != null) assert.ok(childAges.some(age => age >= requires.minChildAge), `${label} 低于事件 minChildAge`)
+    if (requires.maxChildAge != null) assert.ok(childAges.some(age => age <= requires.maxChildAge), `${label} 高于事件 maxChildAge`)
     if (event.stages) assert.ok(event.stages.includes(stage), `${label} 阶段 ${stage} 不在 ${event.stages.join(',')}`)
     assert.equal(record.requiresOk, true, `${label} 触发条件在日志当年不成立`)
     if (age > 45) assert.equal(earlyStudy.has(event.id), false, `${label} 45 岁以后仍抽到青壮年学婚事件`)
@@ -328,12 +329,14 @@ test('30 局实跑日志：年龄、阶段、子女年龄均落在合理区间�
 })
 
 test('晚年四幕都只发生一次，并把回响写进结局', () => {
-  const ids = ['elder-child-marriage', 'elder-grandchild', 'elder-old-friend', 'elder-will-ledger']
-  for (const id of ids) {
+  for (const id of ['elder-grandchild', 'elder-old-friend', 'elder-will-ledger']) {
     const event = getEvent(id)
     assert.equal(event.maxPerLife, 1, `${id} should happen once`)
     assert.ok(event.priority >= 48, `${id} should not be buried under daily events`)
   }
+  // 多子家庭里，每个孩子都可能成家；这一场可以按子女人数重复。
+  assert.ok(getEvent('elder-child-marriage').maxPerLife >= 2)
+  assert.ok(getEvent('elder-child-marriage').priority >= 48)
 
   const state = adult({ age: 70, children: 46 })
   state.world.flags['child-married'] = true

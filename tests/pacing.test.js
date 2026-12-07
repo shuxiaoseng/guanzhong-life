@@ -9,7 +9,7 @@ import { createInitialState, MAX_AGE, migrateState, setAge } from '../game/model
 // 青壮年两段要有足够抉择，老年不能再被几十个日常事件灌满，且不能一脚跨过多年。
 const SEED = 1000
 const LINES = ['water', 'ox', 'grain', 'study', 'potter']
-const BIRTH_SCENES = new Set(['story-farmer-birth', 'story-potter-birth'])
+const BIRTH_SCENES = new Set(['story-farmer-birth', 'story-potter-birth', 'story-wealthy-birth', 'story-gentry-birth'])
 const WAR_SCENES = new Set(['story-war-service'])
 
 const bandOf = age => age <= 14 ? '0-14' : age <= 29 ? '15-29' : age <= 49 ? '30-49' : age <= 59 ? '50-59' : '60+'

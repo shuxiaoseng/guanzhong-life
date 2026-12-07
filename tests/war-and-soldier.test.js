@@ -118,7 +118,7 @@ test('the 756 fall interrupt respects its chance, region and enlistment gate', (
   assert.equal(event.chancePerLife, 0.5)
   assert.equal(event.maxPerLife, 1)
   assert.equal(event.requires.notFlag, 'war-enlisted')
-  assert.deepEqual(event.roles, ['farmer', 'potter'])
+  assert.deepEqual(event.roles, ['farmer', 'potter', 'wealthy', 'gentry'])
 
   const farmer = findInterrupt(seed => storyState('farmer', seed, 756, 20), 'story-fall-756')
   assert.ok(farmer)
@@ -179,7 +179,7 @@ test('the 763 Tibetan raid can be met by closing the gate or sheltering kin', ()
   const event = getEvent('story-tibetan-763')
   assert.equal(event.chancePerLife, 0.4)
   assert.deepEqual(event.places, ['关中'])
-  assert.deepEqual(event.roles, ['farmer', 'potter'])
+  assert.deepEqual(event.roles, ['farmer', 'potter', 'wealthy', 'gentry'])
 
   const farmer = findInterrupt(seed => storyState('farmer', seed, 763, 30), 'story-tibetan-763')
   assert.ok(farmer)

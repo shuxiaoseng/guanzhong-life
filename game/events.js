@@ -12,14 +12,46 @@ export const hasLivingParent = state => ['father', 'mother']
 
 // 子女年龄：新档用添子当年的 clock.year；旧档没有记录时，按父母二十四岁得子推算，
 // 这样既不让旧档卡死，也不会把六十岁的角色算成有幼儿。
-export function childAgeOf(state) {
-  if ((state.household?.children?.length ?? 0) === 0) return null
+export function childAgesOf(state) {
+  const children = state.household?.children ?? []
+  if (!children.length) return []
   const year = state.clock?.year ?? state.world?.year
   const fallback = (state.character?.birthYear ?? year) + 24
-  const birthYear = Number.isInteger(state.household?.childBirthYear)
+  const fallbackYear = Number.isInteger(state.household?.childBirthYear)
     ? state.household.childBirthYear
     : fallback
-  return year - birthYear
+  return children.map(id => {
+    const birthYear = state.people?.[id]?.birthYear
+    return year - (Number.isInteger(birthYear) ? birthYear : fallbackYear)
+  })
+}
+
+export function resolveChild(state, { minAge, maxAge, role = 'eldest', unmarried = false, filter = null } = {}) {
+  const children = state.household?.children ?? []
+  if (!children.length) return null
+  const year = state.clock?.year ?? state.world?.year ?? 0
+  const fallback = (state.character?.birthYear ?? year) + 24
+  const fallbackYear = Number.isInteger(state.household?.childBirthYear)
+    ? state.household.childBirthYear
+    : fallback
+  const entries = children.map(id => {
+    const birthYear = state.people?.[id]?.birthYear
+    return { id, age: year - (Number.isInteger(birthYear) ? birthYear : fallbackYear) }
+  }).filter(entry => (minAge == null || entry.age >= minAge)
+    && (maxAge == null || entry.age <= maxAge)
+    && (!unmarried || state.people?.[entry.id]?.facts?.married !== true)
+    && (!filter || filter(entry)))
+  if (!entries.length) return null
+  entries.sort((a, b) => a.age - b.age)
+  if (role === 'youngest' || role === 'any') return entries[0].id
+  return entries.at(-1).id
+}
+
+// 单一“孩子”的口径仍是最大的那个，供文案与旧事件使用；
+// 年龄条件另用 childAgesOf 判断“有没有任一孩子满足”。
+export function childAgeOf(state) {
+  const ages = childAgesOf(state)
+  return ages.length ? Math.max(...ages) : null
 }
 
 export function matches(condition, state) {
@@ -60,11 +92,20 @@ export function matches(condition, state) {
   if (condition.notFlag && (state.world.flags[condition.notFlag]
     || (condition.notFlag === 'married' && isMarried(state)))) return false
   if (condition.parentAlive != null && hasLivingParent(state) !== condition.parentAlive) return false
+  if (condition.unmarriedChildAgeMin != null) {
+    const ages = childAgesOf(state)
+    const children = state.household?.children ?? []
+    const hasUnmarried = children.some((id, index) =>
+      ages[index] >= condition.unmarriedChildAgeMin && state.people?.[id]?.facts?.married !== true)
+    if (!hasUnmarried) return false
+  }
   if (condition.minChildAge != null || condition.maxChildAge != null) {
-    const age = childAgeOf(state)
-    if (age == null) return false
-    if (condition.minChildAge != null && age < condition.minChildAge) return false
-    if (condition.maxChildAge != null && age > condition.maxChildAge) return false
+    const ages = childAgesOf(state)
+    if (!ages.length) return false
+    if (condition.minChildAge != null && condition.maxChildAge != null) {
+      if (!ages.some(age => age >= condition.minChildAge && age <= condition.maxChildAge)) return false
+    } else if (condition.minChildAge != null && !ages.some(age => age >= condition.minChildAge)) return false
+    else if (condition.maxChildAge != null && !ages.some(age => age <= condition.maxChildAge)) return false
   }
   if (condition.trait && !has(state.character.traits, condition.trait)) return false
   if (condition.notTrait && has(state.character.traits, condition.notTrait)) return false
@@ -136,6 +177,13 @@ function clamp(value, min, max) {
   return Math.max(min, Math.min(max, value))
 }
 
+function softGain(current, delta, from) {
+  if (delta <= 0 || current < from) return delta
+  const room = Math.max(0, 100 - current)
+  if (room === 0) return 0
+  return Math.max(1, Math.round((delta * room) / (100 - from)))
+}
+
 function addObligation(next, effect) {
   const id = effect.id ?? `obligation-${Object.keys(next.obligations).length + 1}`
   next.obligations[id] = {
@@ -161,28 +209,40 @@ function settleObligation(next, effect) {
   return target
 }
 
-export function applyEffects(source, effects = []) {
+export function applyEffects(source, effects = [], options = {}) {
   const state = JSON.parse(JSON.stringify(source))
+  const costScale = Number(options?.costScale ?? 1)
   for (const effect of effects) {
     if (!effect || !effect.type) continue
     switch (effect.type) {
       case 'resource': {
         const key = effect.key
-        const delta = Number(effect.delta ?? 0)
+        const rawDelta = Number(effect.delta ?? 0)
+        const delta = key === 'money' && rawDelta < 0 && !effect.rawMoney && costScale > 1
+          ? -Math.ceil(-rawDelta * costScale)
+          : rawDelta
         state.household.resources[key] = Math.max(0, (state.household.resources[key] ?? 0) + delta)
         break
       }
       case 'stat': {
         const key = effect.key
-        state.character.stats[key] = clamp((state.character.stats[key] ?? 0) + Number(effect.delta ?? 0), 0, 100)
+        const current = state.character.stats[key] ?? 0
+        const rawDelta = Number(effect.delta ?? 0)
+        const delta = key === 'learning' ? softGain(current, rawDelta, 80) : rawDelta
+        state.character.stats[key] = clamp(current + delta, 0, 100)
         break
       }
       case 'health':
         state.character.health = clamp(state.character.health + Number(effect.delta ?? 0), 0, 100)
         break
-      case 'reputation':
-        state.character.reputation = clamp((state.character.reputation ?? 0) + Number(effect.delta ?? 0), 0, 100)
+      case 'reputation': {
+        const current = state.character.reputation ?? 0
+        const rawDelta = Number(effect.delta ?? 0)
+        const delta = softGain(current, rawDelta, 70)
+        if (rawDelta > 0) state.world.flags['reputation-gained-this-year'] = true
+        state.character.reputation = clamp(current + delta, 0, 100)
         break
+      }
       case 'custody':
         state.character.custody = effect.value ?? 'free'
         state.character.custodyPlace = effect.value && effect.value !== 'free' ? (effect.place ?? null) : null
@@ -221,6 +281,56 @@ export function applyEffects(source, effects = []) {
         break
       case 'household': {
         const patch = { ...(effect.value ?? {}) }
+        if (patch.addChild) {
+          delete patch.addChild
+          const existing = [...(state.household.children ?? [])]
+          let n = existing.length + 1
+          let id = n === 1 ? 'child' : `child-${n}`
+          while (existing.includes(id) || state.people[id]?.dead) {
+            n += 1
+            id = `child-${n}`
+          }
+          existing.push(id)
+          patch.children = existing
+          const members = [...(state.household.members ?? [])]
+          if (!members.includes(id)) members.push(id)
+          patch.members = members
+          state.people[id] = {
+            id,
+            name: existing.length === 1 ? '孩子' : existing.length === 2 ? '次孩' : '幼孩',
+            role: '幼儿',
+            trust: 65,
+            known: true,
+            birthYear: state.clock?.year ?? null,
+          }
+          state.world.flags.child = true
+        }
+        if (patch.loseChild) {
+          const requested = patch.loseChild
+          delete patch.loseChild
+          const existing = [...(state.household.children ?? [])]
+          const lostId = typeof requested === 'string' && existing.includes(requested)
+            ? requested
+            : existing.pop()
+          patch.children = existing.filter(id => id !== lostId)
+          if (lostId) {
+            patch.members = (state.household.members ?? []).filter(id => id !== lostId)
+            if (state.people[lostId]) state.people[lostId] = { ...state.people[lostId], dead: true }
+            patch.lostChildren = (state.household.lostChildren ?? 0) + 1
+          }
+          if (patch.children.length === 0) {
+            patch.childBirthYear = null
+            state.world.flags.child = false
+          }
+        }
+        if (patch.addMarriedChild) {
+          const childId = patch.addMarriedChild
+          delete patch.addMarriedChild
+          const list = [...(state.household.marriedChildIds ?? [])]
+          if (childId && !list.includes(childId)) list.push(childId)
+          patch.marriedChildIds = list
+          patch.marriedChildId = childId ?? patch.marriedChildId ?? null
+        }
         // 成家只追加在世成员：不覆盖旧名单，也不把已故长辈重新写回户口。
         if (Array.isArray(patch.members)) {
           const current = (state.household.members ?? []).filter(id => !state.people[id]?.dead)
@@ -254,6 +364,15 @@ export function applyEffects(source, effects = []) {
         break
       }
       case 'role':
+        if (state.character.role && state.character.role !== effect.id) {
+          state.character.career ??= { entries: [] }
+          state.character.career.entries ??= []
+          state.character.career.entries.push({
+            from: state.character.role,
+            to: effect.id,
+            year: state.clock?.year ?? null,
+          })
+        }
         state.character.role = effect.id
         state.character.roleTags = [...(effect.tags ?? state.character.roleTags ?? [])]
         break
@@ -271,6 +390,8 @@ export function applyEffects(source, effects = []) {
         state.world.flags[count === 0 ? 'mourning-once' : 'mourning-twice'] = true
         const parentId = ['father', 'mother'].find(id => state.people[id] && state.people[id].dead !== true)
         if (parentId) {
+          state.world.flags['last-mourned-parent'] = parentId
+          state.world.flags['succession-age'] ??= state.character.age
           state.people[parentId] = {
             ...state.people[parentId], dead: true, deathYear: state.clock?.year ?? null,
           }
@@ -288,10 +409,24 @@ export function applyEffects(source, effects = []) {
           }
         } else addObligation(state, effect)
         break
-      case 'schedule':
+      case 'schedule': {
         if (effect.when && !matches(effect.when, state)) break
+        // 年度排期（如岁终考课）只保留一条未来项：先清掉已到期没开成的旧项，
+        // 已有未来同 eventId 时不再追加，免得守丧起复与考课本身各排一次、同年开两回。
+        if (effect.unique) {
+          // 旧档可能已排了两条；先折叠成“最早的一条未过期项”（到期当天也保留），
+          // 再判断是否还要排新的一条。已过期的项在守丧等场景里开不出来，直接丢弃。
+          const same = state.scheduled.filter(item => item.eventId === effect.eventId)
+          if (same.length) {
+            const keep = same.filter(item => item.dueDay >= state.clock.day).sort((a, b) => a.dueDay - b.dueDay)[0] ?? null
+            state.scheduled = state.scheduled.filter(item => item.eventId !== effect.eventId)
+            if (keep) state.scheduled.push(keep)
+          }
+          if (state.scheduled.some(item => item.eventId === effect.eventId)) break
+        }
         state.scheduled.push({ eventId: effect.eventId, dueDay: state.clock.day + Math.max(0, effect.inDays ?? 1), reason: effect.reason ?? '' })
         break
+      }
       case 'interest':
       case 'healthCondition': {
         const field = effect.type === 'interest' ? 'interests' : 'conditions'
@@ -364,7 +499,7 @@ export function validateEvent(event) {
     if (!option.outcome) errors.push(`${event.id}.${option.id}.outcome missing`)
     if (option.days != null && typeof option.days !== 'function'
       && (!Number.isInteger(option.days) || option.days < 0)) errors.push(`${event.id}.${option.id}.days invalid`)
-    if (option.effects && !Array.isArray(option.effects)) errors.push(`${event.id}.${option.id}.effects must be an array`)
+    if (option.effects && !Array.isArray(option.effects) && typeof option.effects !== 'function') errors.push(`${event.id}.${option.id}.effects must be an array or function`)
   }
   return errors
 }

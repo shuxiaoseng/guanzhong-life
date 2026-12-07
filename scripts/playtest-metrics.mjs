@@ -41,6 +41,8 @@ function goalPreference(event, options, state) {
     return money >= 1 && state.character.stats.learning >= 65 ? ['attempt', 'defer'] : ['defer']
   }
   if (event.id === 'common-exam-waiting') return ['seek', 'teach', 'study']
+  // 备考的人会把钱留给盘缠，婚宴从简或把礼钱留作日用。
+  if (event.id === 'life-wedding-feast') return ['simple', 'gift']
   if (event.id === 'study-prefectural-prep') {
     return options.some(option => option.id === 'recommend')
       ? ['recommend', 'self', 'work', 'defer', 'quit-clerk']
@@ -58,6 +60,7 @@ function play(seed, mode) {
   let state = mode.make(seed)
   let idle = 0
   let choices = 0
+  let evaluations = 0
   const counts = new Map()
   const bands = Object.fromEntries(AGE_BANDS.map(band => [band.id, 0]))
   for (let guard = 0; guard < 900 && state.character.alive; guard += 1) {
@@ -73,7 +76,8 @@ function play(seed, mode) {
       state = advanceToNextEvent(state, undefined, MAX_AGE)
       continue
     }
-    counts.set(event.id, (counts.get(event.id) ?? 0) + 1)
+    if (event.id === 'official-evaluation') evaluations += 1
+    else counts.set(event.id, (counts.get(event.id) ?? 0) + 1)
     choices += 1
     bands[bandForAge(state.character.age)] += 1
     const preferred = GOAL ? goalPreference(event, options, state) : []
@@ -95,6 +99,7 @@ function play(seed, mode) {
     children: state.household.children?.length ?? 0,
     learning: state.character.stats.learning,
     choices,
+    evaluations,
     idle,
     bands,
     top,
@@ -111,6 +116,8 @@ const married = rows.filter(row => row.married)
 const totalChoices = rows.reduce((sum, row) => sum + row.choices, 0)
 const totalIdle = rows.reduce((sum, row) => sum + row.idle, 0)
 const maxEvent = Math.max(...rows.flatMap(row => row.top.map(([, n]) => n)), 0)
+const totalEvaluations = rows.reduce((sum, row) => sum + row.evaluations, 0)
+const maxEvaluations = Math.max(...rows.map(row => row.evaluations), 0)
 const avgBand = (subset, id) => subset.reduce((sum, row) => sum + (row.bands[id] ?? 0), 0) / Math.max(1, subset.length)
 
 console.log(`# 可玩性基线（${GOAL ? '目标策略' : '首选项策略'}）`)
@@ -124,7 +131,8 @@ console.log(`| 成家 | ${married.length} / ${rows.length} |`)
 console.log(`| 有子女 | ${rows.filter(row => row.children > 0).length} / ${rows.length} |`)
 console.log(`| 平均选择 | ${(totalChoices / rows.length).toFixed(1)} |`)
 console.log(`| 平均空点 | ${(totalIdle / rows.length).toFixed(1)} |`)
-console.log(`| 单事件最高次数 | ${maxEvent} |`)
+console.log(`| 单事件最高次数（不含年度考课） | ${maxEvent} |`)
+console.log(`| 年度考课（次/局，最高） | ${(totalEvaluations / rows.length).toFixed(1)}（单局最高 ${maxEvaluations}） |`)
 for (const band of AGE_BANDS) console.log(`| 平均 ${band.label}选择 | ${avgBand(rows, band.id).toFixed(1)} |`)
 console.log('')
 console.log('## 分模式')

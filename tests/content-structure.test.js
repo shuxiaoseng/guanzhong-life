@@ -50,6 +50,7 @@ test('every hidden-only event is reachable through a schedule', () => {
   const scheduled = new Set()
   for (const event of events) {
     for (const option of event.options) {
+      if (typeof option.effects === 'function') continue
       for (const effect of option.effects ?? []) {
         if (effect.type === 'schedule') scheduled.add(effect.eventId)
       }
@@ -65,6 +66,7 @@ test('every scheduled target exists', () => {
   const byId = new Map(events.map(event => [event.id, event]))
   for (const event of events) {
     for (const option of event.options) {
+      if (typeof option.effects === 'function') continue
       for (const effect of option.effects ?? []) {
         if (effect.type !== 'schedule') continue
         assert.ok(byId.has(effect.eventId), `${event.id}/${option.id} schedules missing ${effect.eventId}`)

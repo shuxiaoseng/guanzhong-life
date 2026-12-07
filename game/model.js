@@ -23,6 +23,8 @@ export const clone = value => {
   return JSON.parse(JSON.stringify(value))
 }
 
+const initialOffice = { status: 'none', title: null, rank: null, grade: null, merit: 0, evaluations: 0, totalEvaluations: 0, since: null }
+
 export function createInitialState({
   seed = 1,
   year = 755,
@@ -43,29 +45,41 @@ export function createInitialState({
     survival,
     clock: { day: 0, year, month, dayOfMonth, season: seasonForMonth(month) },
     character: {
-      id: 'player', name: '无名', age: 0, birthYear: year, birthPlace: place, stage: 'infant', health: 70, energy: 100, reputation: 30,
+      id: 'player', name: '无名', age: 0, birthYear: year, birthPlace: place, birthRole: roleId, originRole: roleId,
+      career: { entries: [] },
+      stage: 'infant', health: 70, energy: 100, reputation: 30,
       alive: true, death: null,
       custody: 'free', custodyPlace: null, wanted: 0, record: [],
       stats: { learning: 20, craft: 0, ties: 50, force: 40, intellect: 40 },
       traits: [], interests: [], conditions: [], skills: {}, role: roleId, roleTags: [...roleTags],
       exam: { track: null, stage: 'none', attempts: 0, result: null },
       study: { stage: 'none', track: null, books: 0, teacherTrust: 0, patron: null, failCount: 0 },
-      office: { status: 'none', title: null, rank: null, grade: null, merit: 0, evaluations: 0, since: null },
+      office: { ...initialOffice },
     },
     household: {
       id: householdId, place, legalStatus,
       registration: { householdId, status: registrationStatus, basis: registrationBasis },
       members: ['player', 'father', 'mother'],
       partnerId: null, children: [], childBirthYear: null,
-      resources: { money: 4, food: 5, seed: 3, debt: 0 },
+      // 户等（九等，数字越小越上户）：本局只用来给差役雇价分档，未模拟三年定户。
+      grade: roleId === 'farmer' ? 7 : roleId === 'potter' ? 6 : 5,
+      // 窑户、塾师、官员、军士不备春播的种粮；窑户现钱略多、口粮略少，靠卖器籴粮。
+      resources: roleId === 'farmer'
+        ? { money: 4, food: 5, seed: 3, debt: 0 }
+        : roleId === 'potter'
+          ? { money: 5, food: 4, seed: 0, debt: 0 }
+          : { money: 4, food: 5, seed: 0, debt: 0 },
     },
     world: { place, year, season: seasonForMonth(month), location: 'home', flags: {}, public: [], events: [] },
     people: {
       father: { id: 'father', name: '父亲', role: 'farmer', trust: 60, known: true, needs: [], facts: {} },
       mother: { id: 'mother', name: '母亲', role: 'weaver', trust: 60, known: true, needs: [], facts: {} },
     },
+    // 田产只属于农户：窑户、塾师、官员、军士不默认带田，免得终卷把窑户写成有田有牛。
     objects: {
-      field: { id: 'field', kind: 'field', condition: 'in-hand', stock: 0, tags: ['farm', 'land'] },
+      ...(roleId === 'farmer'
+        ? { field: { id: 'field', kind: 'field', condition: 'in-hand', stock: 0, tags: ['farm', 'land'] } }
+        : {}),
       home: { id: 'home', kind: 'house', condition: 'standing', tags: ['home'] },
     },
     obligations: {},
@@ -140,16 +154,39 @@ export function migrateState(value) {
   state.character.stats.craft ??= 0
   state.character.exam ??= { track: null, stage: 'none', attempts: 0, result: null }
   state.character.study ??= { stage: 'none', track: null, books: 0, teacherTrust: 0, patron: null, failCount: 0 }
-  state.character.office ??= { status: 'none', title: null, rank: null, grade: null, merit: 0, evaluations: 0, since: null }
+  const legacyPayments = state.character.office?.totalEvaluations == null
+  state.character.office ??= { ...initialOffice }
+  state.character.birthRole ??= state.story?.line === 'potter' ? 'potter'
+    : state.story?.line === 'wealthy' ? 'wealthy'
+      : state.story?.line === 'gentry' ? 'gentry'
+        : state.character.role
+  state.character.originRole ??= state.character.birthRole
+  state.character.career ??= { entries: [] }
+  state.character.career.entries ??= []
+  state.character.office.totalEvaluations ??= 0
   state.household.partnerId ??= null
   state.household.children ??= []
   // 旧档只有 children 名单，没有出生年。按“二十四岁得子”的保守推定补一个年份，
   // 让子女年龄从读档第一天起就有可计算的依据；新档由添子效果写入真实年份。
+  state.household.grade ??= 7
   state.household.childBirthYear ??= null
   if ((state.household.children?.length ?? 0) > 0 && !Number.isInteger(state.household.childBirthYear)) {
     state.household.childBirthYear = (state.character.birthYear ?? state.clock?.year ?? 0) + 24
   }
+  for (const id of state.household.children ?? []) {
+    if (!state.people[id]) state.people[id] = { id, name: '孩子', role: '幼儿', known: true, trust: 60 }
+    state.people[id].birthYear ??= state.household.childBirthYear
+  }
   state.world ??= {}
+  state.world.flags ??= {}
+  if (legacyPayments) {
+    // 旧档缴秋税误写为田租。只按当年手记补账，已经结算的旧年不追溯。
+    const entries = (state.journal ?? []).filter(entry => entry.year === state.clock?.year)
+    if (entries.some(entry => entry.eventId === 'farmer-land-tax' && entry.optionId === 'pay')) {
+      state.world.flags['tax-paid'] = true
+      if (!entries.some(entry => entry.eventId === 'farmer-rent')) state.world.flags['rent-paid'] = false
+    }
+  }
   state.world.location ??= 'home'
   state.world.public ??= []
   state.world.yearNotes ??= []
@@ -163,6 +200,10 @@ export function migrateState(value) {
   state.story.history ??= []
   state.story.resume ??= null
   state.story.interrupts ??= []
+  if (state.story.interrupts.includes('story-war-755')) state.world.flags['story-war-755'] ??= true
+  if (['story-war-service', 'story-war-recapture'].includes(state.story.scene)) {
+    state.world.flags['in-camp'] ??= true
+  }
   return state
 }
 

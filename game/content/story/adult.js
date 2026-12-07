@@ -19,11 +19,12 @@ export const adultStory = [
   {
     id: 'story-adult-year', story: true, line: 'adult', roles: ['farmer', 'potter'],
     requires: { ageMin: 18, ageMax: 22 }, basis: 'fiction',
-    historyNote: '成年第一年的谋生与去留为游戏虚构；唐代州县雇工、行会与家户负担需另核。',
-    title: '第一年过完，手里剩了什么',
-    text: '一年下来，钱袋、粮缸和身子都记着这一年的活。有人劝你趁年轻再走远一点，也有人说先把家里稳住。',
+    source: { title: '项目史料整理《唐代出身职业与婚配组合》' },
+    historyNote: '自己当家头两年的谋生与去留为游戏虚构；唐代州县雇工、行会与家户负担需另核。',
+    title: '自己当家这两年，手里剩了什么',
+    text: '两年下来，钱袋、粮缸和身子都记着这两年的活。有人劝你趁年轻再走远一点，也有人说先把家里稳住。',
     options: [
-      { id: 'settle', title: '把这一年挣的攒下来，先不折腾', days: 2, next: 'story-adult-crossroads', outcome: '你把钱和粮分开收好，第一次觉得日子有一点底。', effects: [effect('resource', { key: 'money', delta: 1 }), effect('flag', { key: 'adult-saved' })] },
+      { id: 'settle', title: '把这两年挣的攒下来，先不折腾', days: 2, next: 'story-adult-crossroads', outcome: '你把钱和粮分开收好，第一次觉得日子有一点底。', effects: [effect('resource', { key: 'money', delta: 1 }), effect('flag', { key: 'adult-saved' })] },
       { id: 'move', title: '换个地方，再试一年', days: 3, next: 'story-adult-crossroads', outcome: '你收拾了行李，往另一个方向去。', effects: [effect('location', { value: 'road' }), effect('flag', { key: 'adult-moved' })] },
       { id: 'learn', title: state => state.character.role === 'potter' ? '把晚上的时间留给学手艺' : '把晚上的时间留给读书', days: 2, next: 'story-adult-crossroads', outcome: state => state.character.role === 'potter' ? '你白天做活，晚上跟着父亲学一点火候和器样，日子紧，却没有白过。' : '你白天做活，晚上就着灯读几页书，日子紧，却没有白过。', effects: [effect('stat', { key: 'learning', delta: 2 }), effect('stat', { key: 'craft', delta: 1 }), effect('flag', { key: 'adult-learned' })] },
     ],
@@ -31,13 +32,14 @@ export const adultStory = [
   {
     id: 'story-adult-crossroads', story: true, line: 'adult', roles: ['farmer', 'potter'],
     requires: { ageMin: 23, ageMax: 30 }, basis: 'fiction',
-    historyNote: '成年后的成家、留乡或远走为游戏虚构；唐代婚配、户籍与迁居需按律令及地方资料另核。',
+    source: { title: '《唐律疏议》卷十三·户婚', quote: '诸居父母及夫丧而嫁娶者，徒三年' },
+    historyNote: '居父母丧禁嫁娶见《唐律疏议》户婚第179条。成年后的成家、留乡或远走为游戏虚构；唐代婚配、户籍与迁居需按律令及地方资料另核。',
     title: '二十几岁，日子要定一个方向',
     text: '同龄人有的成了家，有的去了县里，有的还在本行熬。你手里有一点积蓄，也有一身做活的力气。再往后，选择会比现在更贵。',
     options: [
       { id: 'root', title: '留在本行，把家安下来', days: 3, next: 'story-adult-end', outcome: '你修了屋，添了用具，决定在这里把日子过下去。', effects: [effect('flag', { key: 'adult-rooted' }), effect('stat', { key: 'ties', delta: 2 })] },
       { id: 'city', title: '去县里长住，找更稳的活', days: 4, next: 'story-adult-end', outcome: '你把本行的工具收好，去县里租了一间小屋。', effects: [effect('location', { value: 'county-gate' }), effect('flag', { key: 'adult-city' }), effect('resource', { key: 'money', delta: 2 })] },
-      { id: 'family', title: '先成家，再想以后', requires: { married: false }, days: 3, next: 'story-adult-end', outcome: '两家把婚事定了，日子多了一个人，也多了一份要算的账。', effects: [effect('person', { id: 'spouse', value: { name: '配偶', role: '良人', trust: 60, known: true } }), effect('household', { value: { partnerId: 'spouse', members: ['player', 'spouse'] } }), effect('flag', { key: 'married' }), effect('flag', { key: 'adult-married' })] },
+      { id: 'family', title: '先成家，再想以后', requires: { married: false, notFlag: 'mourning' }, days: 3, next: 'story-adult-end', outcome: '两家把婚事定了，日子多了一个人，也多了一份要算的账。', effects: [effect('person', { id: 'spouse', value: { name: '配偶', role: '良人', trust: 60, known: true } }), effect('household', { value: { partnerId: 'spouse', members: ['player', 'spouse'] } }), effect('flag', { key: 'married' }), effect('flag', { key: 'adult-married' }), effect('schedule', { eventId: 'life-wedding-feast', inDays: 2, reason: '成亲', unique: true })] },
       { id: 'tend-family', title: state => hasChild(state) ? '把妻儿与屋舍安顿稳当' : '与家里那口人把日子理顺', requires: { married: true }, days: 3, next: 'story-adult-end', outcome: '你把家里的事一件件理顺，屋舍、口粮和往后的日子都有了着落。', effects: [effect('resource', { key: 'food', delta: 1 }), effect('stat', { key: 'ties', delta: 2 }), effect('flag', { key: 'adult-family-settled' })] },
     ],
   },

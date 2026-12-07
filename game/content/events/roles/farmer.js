@@ -7,6 +7,34 @@ const farmingSource = {
   url: 'https://zh.wikisource.org/zh-hans/唐六典/卷003',
 }
 
+
+const winterTexts = [
+  '地里没有急活，屋里却还有一堆事：农具要修，肥要积，编好的筐也能挑去集上换钱。',
+  '第一场雪化后，田里只剩泥。你把农具一件件搬出来，缺柄的、松榫的，都要在开春前收拾好。',
+  '冬夜长，屋里点着一盏小灯。草绳、柳条和旧木头堆在墙角，够你慢慢编到开春。',
+]
+const rotateWinter = state => winterTexts[(state.eventState?.counts?.['farmer-winter-work'] ?? 1) % winterTexts.length]
+
+
+const sowTexts = [
+  '地已经翻过，仓里的种只够这一季。种粟稳当，种豆能养地，也可以多花一份钱请人把垄起好。',
+  '开春的土还带着凉气，你蹲在田头捏了一把，决定先下哪一块。种粟还是种豆，得看仓里和手里的钱。',
+  '渠水刚到田边，犁沟还湿着。今年的种比去年瘦，你一粒粒看过，才倒进布袋。',
+]
+const irrigationTexts = [
+  '田里等水，上游的人家也等着。有人提议按旧例轮水，也有人想先顾自家。',
+  '轮到你家水的日子，上游却把闸口压着。你在渠边站了半日，看水一点点流过来，又一点点小下去。',
+  '日头毒，田里的苗卷了叶。你扛着锄往渠口走，沿路看见几家的田都裂了口，谁也没有先开口。',
+]
+const harvestTexts = [
+  '田里终于有了收成。是留作口粮，还是挑去集上换钱？',
+  '粟穗压弯了秆，你割了一整天，腰直不起来。场上的粮还没干透，仓里已经腾出了地方。',
+  '这一季风调得还算匀，收成比预想好一点。你先留出明年的种，再算口粮和要卖的。',
+]
+const rotateSow = state => sowTexts[(state.eventState?.counts?.['farmer-sow'] ?? 1) % sowTexts.length]
+const rotateIrrigation = state => irrigationTexts[(state.eventState?.counts?.['farmer-irrigation'] ?? 1) % irrigationTexts.length]
+const rotateHarvest = state => harvestTexts[(state.eventState?.counts?.['farmer-harvest'] ?? 1) % harvestTexts.length]
+
 export const farmerEvents = [
   {
     id: 'farmer-youth-follow',
@@ -28,29 +56,30 @@ export const farmerEvents = [
     source: farmingSource,
     historyNote: '粟为关中主粮、春耕用种与田赋背景为史实；具体选种、请工和产量为游戏推演。',
     stages: ['young', 'middle'], seasons: ['spring'], roles: ['farmer'], priority: 38, weight: 9,
-    cooldownDays: 180, maxPerLife: 60,
+    cooldownDays: 180, maxPerLife: 5,
     requires: { minResource: { seed: 1 }, not: { flag: 'sold-field' } },
     title: '把这一季的种按下地',
-    text: '地已经翻过，仓里的种只够这一季。种粟稳当，种豆能养地，也可以多花一份钱请人把垄起好。',
+    text: rotateSow,
     options: [
-      { id: 'millet', title: '照旧种粟，先把口粮保住', days: 2, outcome: '你把粟种按进湿土，父亲在后面覆土。垄不算直，却都压得实。', effects: [effect('resource', { key: 'seed', delta: -1 }), skill('farm'), effect('flag', { key: 'field-sown' }), effect('flag', { key: 'crop-millet' }), effect('object', { id: 'field', value: { condition: 'sown' } }), effect('flag', { key: 'field-watered', value: false }), effect('flag', { key: 'harvested', value: false }), effect('flag', { key: 'stored-grain', value: false }), effect('flag', { key: 'tax-paid', value: false }), effect('flag', { key: 'rent-paid', value: false }), effect('schedule', { eventId: 'farmer-irrigation', inDays: 12, reason: '等渠水' })] },
-      { id: 'bean', title: '拿一半地种豆，养一养地力', days: 2, outcome: '豆种下得浅。父亲说豆能养地，只是收成不如粟顶饱。', effects: [effect('resource', { key: 'seed', delta: -1 }), skill('farm'), effect('flag', { key: 'field-sown' }), effect('flag', { key: 'crop-bean' }), effect('object', { id: 'field', value: { condition: 'sown' } }), effect('stat', { key: 'learning', delta: 1 }), effect('flag', { key: 'field-watered', value: false }), effect('flag', { key: 'harvested', value: false }), effect('flag', { key: 'stored-grain', value: false }), effect('flag', { key: 'tax-paid', value: false }), effect('flag', { key: 'rent-paid', value: false }), effect('schedule', { eventId: 'farmer-irrigation', inDays: 12, reason: '等渠水' })] },
-      { id: 'ox-plough', title: '用自家的牛把地深耕一遍', requires: { object: { id: 'ox' } }, days: 2, outcome: '牛拉着犁走得不急，土翻得比人深。你跟在后面，把大块的土敲碎。', effects: [effect('resource', { key: 'seed', delta: -1 }), skill('farm'), effect('flag', { key: 'field-sown' }), effect('flag', { key: 'field-tended' }), effect('object', { id: 'field', value: { condition: 'sown' } }), effect('flag', { key: 'field-watered', value: false }), effect('flag', { key: 'harvested', value: false }), effect('flag', { key: 'stored-grain', value: false }), effect('flag', { key: 'tax-paid', value: false }), effect('flag', { key: 'rent-paid', value: false }), effect('schedule', { eventId: 'farmer-irrigation', inDays: 8, reason: '等渠水' })] },
-      { id: 'hire', title: '请短工把垄起高些', requires: { minResource: { money: 1 } }, days: 1, outcome: '你出一份工钱，几个人半日就把垄起好了。种下得齐，水也好走。', effects: [effect('resource', { key: 'seed', delta: -1 }), effect('resource', { key: 'money', delta: -1 }), effect('flag', { key: 'field-sown' }), effect('flag', { key: 'field-tended' }), effect('object', { id: 'field', value: { condition: 'sown' } }), effect('stat', { key: 'ties', delta: 1 }), effect('flag', { key: 'field-watered', value: false }), effect('flag', { key: 'harvested', value: false }), effect('flag', { key: 'stored-grain', value: false }), effect('flag', { key: 'tax-paid', value: false }), effect('flag', { key: 'rent-paid', value: false }), effect('schedule', { eventId: 'farmer-irrigation', inDays: 10, reason: '等渠水' })] },
+      { id: 'millet', title: '照旧种粟，先把口粮保住', days: 2, outcome: state => state.people?.father?.dead ? '你把粟种按进湿土，回身把一垄垄土覆好。垄不算直，却都压得实。' : '你把粟种按进湿土，父亲在后面覆土。垄不算直，却都压得实。', effects: [effect('resource', { key: 'seed', delta: -1 }), skill('farm'), effect('flag', { key: 'field-sown' }), effect('flag', { key: 'crop-millet' }), effect('flag', { key: 'field-tended', value: false }), effect('object', { id: 'field', value: { condition: 'sown' } }), effect('flag', { key: 'field-watered', value: false }), effect('flag', { key: 'harvested', value: false }), effect('flag', { key: 'stored-grain', value: false }), effect('schedule', { eventId: 'farmer-irrigation', inDays: 35, reason: '等渠水' })] },
+      { id: 'bean', title: '拿一半地种豆，养一养地力', days: 2, outcome: state => state.people?.father?.dead ? '你把豆种浅浅覆好。豆能养地，只是这一季得另留些粟做口粮。' : '豆种下得浅。父亲说豆能养地，只是收成不如粟顶饱。', effects: [effect('resource', { key: 'seed', delta: -1 }), skill('farm'), effect('flag', { key: 'field-sown' }), effect('flag', { key: 'crop-bean' }), effect('flag', { key: 'field-tended', value: false }), effect('object', { id: 'field', value: { condition: 'sown' } }), effect('stat', { key: 'learning', delta: 1 }), effect('flag', { key: 'field-watered', value: false }), effect('flag', { key: 'harvested', value: false }), effect('flag', { key: 'stored-grain', value: false }), effect('schedule', { eventId: 'farmer-irrigation', inDays: 35, reason: '等渠水' })] },
+      { id: 'ox-plough', title: '用自家的牛把地深耕一遍', requires: { object: { id: 'ox' } }, days: 2, outcome: '牛拉着犁走得不急，土翻得比人深。你跟在后面，把大块的土敲碎。', effects: [effect('resource', { key: 'seed', delta: -1 }), skill('farm'), effect('flag', { key: 'field-sown' }), effect('flag', { key: 'field-tended' }), effect('object', { id: 'field', value: { condition: 'sown' } }), effect('flag', { key: 'field-watered', value: false }), effect('flag', { key: 'harvested', value: false }), effect('flag', { key: 'stored-grain', value: false }), effect('schedule', { eventId: 'farmer-irrigation', inDays: 35, reason: '等渠水' })] },
+      { id: 'hire', title: '请短工把垄起高些', requires: { minResource: { money: 1 } }, days: 1, outcome: '你出一份工钱，几个人半日就把垄起好了。种下得齐，水也好走。', effects: [effect('resource', { key: 'seed', delta: -1 }), effect('resource', { key: 'money', delta: -1 }), effect('flag', { key: 'field-sown' }), effect('flag', { key: 'field-tended' }), effect('object', { id: 'field', value: { condition: 'sown' } }), effect('stat', { key: 'ties', delta: 1 }), effect('flag', { key: 'field-watered', value: false }), effect('flag', { key: 'harvested', value: false }), effect('flag', { key: 'stored-grain', value: false }), effect('schedule', { eventId: 'farmer-irrigation', inDays: 35, reason: '等渠水' })] },
     ],
   },
   {
     id: 'farmer-tend',
     basis: 'fiction',
+    source: farmingSource,
     historyNote: '除草、追肥、请短工是农事推演；关中粟作与田赋制度背景见《唐六典》卷三。',
     stages: ['young', 'middle'], seasons: ['summer'], roles: ['farmer'], priority: 34, weight: 7,
-    cooldownDays: 25, maxPerLife: 60,
+    cooldownDays: 25, maxPerLife: 5,
     requires: { flag: 'field-sown', notFlag: 'field-tended', not: { flag: 'sold-field' } },
     title: '苗齐了，草也齐了',
     text: '粟苗刚站住，草就跟着长起来。除草、追肥、请人搭手都要占去这几日。',
     options: [
       { id: 'weed', title: '自己下地，把草一根根薅掉', days: 2, outcome: '你蹲到日头偏西，草堆在田埂上。苗间透出风，叶子也精神了些。', effects: [effect('health', { delta: -1 }), skill('farm'), effect('flag', { key: 'field-tended' }), effect('object', { id: 'field', value: { condition: 'tended' } })] },
-      { id: 'manure', title: '花钱买一担肥，先养地力', requires: { minResource: { money: 1 } }, days: 2, outcome: '肥料撒进沟里，气味冲了半日。父亲说这块地明年会记得。', effects: [effect('resource', { key: 'money', delta: -1 }), skill('farm'), effect('flag', { key: 'field-tended' }), effect('flag', { key: 'good-soil' }), effect('object', { id: 'field', value: { condition: 'tended' } })] },
+      { id: 'manure', title: '花钱买一担肥，先养地力', requires: { minResource: { money: 1 } }, days: 2, outcome: state => state.people?.father?.dead ? '肥料撒进沟里，气味冲了半日。你又覆了一层土，盼来年苗能长得壮些。' : '肥料撒进沟里，气味冲了半日。父亲说这块地明年会记得。', effects: [effect('resource', { key: 'money', delta: -1 }), skill('farm'), effect('flag', { key: 'field-tended' }), effect('flag', { key: 'good-soil' }), effect('object', { id: 'field', value: { condition: 'tended' } })] },
       { id: 'hire', title: '请邻家短工来帮两日', requires: { minResource: { money: 2 } }, days: 1, outcome: '短工来得早，草除得快。你省下力气，也欠下一份人情。', effects: [effect('resource', { key: 'money', delta: -2 }), effect('stat', { key: 'ties', delta: 2 }), effect('flag', { key: 'field-tended' }), effect('object', { id: 'field', value: { condition: 'tended' } })] },
     ],
   },
@@ -74,11 +103,12 @@ export const farmerEvents = [
   {
     id: 'farmer-winter-work',
     basis: 'fiction',
+    source: { title: '项目史料整理《唐代出身职业与婚配组合》' },
     historyNote: '冬闲修具、积肥、编筐是农事推演；唐代农户副业背景见项目《唐代职业与出身名册》。',
     stages: ['young', 'middle'], seasons: ['winter'], roles: ['farmer'], priority: 24, weight: 5,
-    cooldownDays: 80, maxPerLife: 8,
+    cooldownDays: 80, maxPerLife: 5,
     title: '冬闲不闲',
-    text: '地里没有急活，屋里却还有一堆事：农具要修，肥要积，编好的筐也能挑去集上换钱。',
+    text: rotateWinter,
     options: [
       { id: 'repair', title: '把犁和锄头修一修', requires: { minResource: { money: 1 } }, days: 2, outcome: '你换了犁头，又把松动的锄柄楔紧。来年春耕少一件要临时找人的事。', effects: [effect('resource', { key: 'money', delta: -1 }), skill('farm'), effect('flag', { key: 'tools-repaired' })] },
       { id: 'rest', title: '趁冬闲歇几日，把身子养回来', days: 3, outcome: '你把重活挪到开春，白天晒太阳，晚上早睡。手脚慢慢有了力气。', effects: [effect('health', { delta: 2 })] },
@@ -89,17 +119,18 @@ export const farmerEvents = [
   {
     id: 'farmer-irrigation',
     basis: 'fiction',
-    historyNote: '轮水、开渠的村户场景为虚构；关中渠水与争水的背景见项目《唐代地区与事件名册》。',
+    source: { title: '《唐六典》卷七·尚书工部', quote: '凡用水自下始' },
+    historyNote: '《唐六典》卷七记有用水次序。各户轮水、开渠与借水的经历为游戏虚构。',
     stages: ['young', 'middle'], seasons: ['summer'], roles: ['farmer'], priority: 30,
-    weight: 8, cooldownDays: 10, maxPerLife: 60,
+    weight: 8, cooldownDays: 10, maxPerLife: 5,
     requires: { flag: 'field-sown', notFlag: 'field-watered', not: { flag: 'sold-field' } },
     title: '渠水不够分',
-    text: '田里等水，上游的人家也等着。有人提议按旧例轮水，也有人想先顾自家。',
+    text: rotateIrrigation,
     options: [
-      { id: 'survey', title: '先沿渠看水，找出渗漏的一段', requires: { interest: '观察水路' }, days: 2, outcome: '你想起小时候看水绕石头的样子，找到了漏水处。几家人一起补实了土，再照旧轮水。', effects: [effect('object', { id: 'field', value: { condition: 'watered' } }), effect('flag', { key: 'field-watered' }), effect('schedule', { eventId: 'farmer-harvest', inDays: 20, reason: '田里收成' }), effect('stat', { key: 'ties', delta: 1 })] },
-      { id: 'open', title: '按旧例开渠轮水', days: 1, outcome: '水按旧例放下来，田里有了水，你也得罪了想抢先的人。', effects: [effect('health', { delta: -1 }), effect('object', { id: 'field', value: { condition: 'watered' } }), effect('flag', { key: 'field-watered' }), effect('schedule', { eventId: 'farmer-harvest', inDays: 20, reason: '田里收成' })] },
-      { id: 'borrow', title: '先向上游人家说情', days: 1, outcome: '你说了半天好话，换来的水不多，却欠下一份人情。', effects: [effect('obligation', { kind: 'favor', creditor: 'upstream', amount: 1, note: '轮水人情' }), effect('object', { id: 'field', value: { condition: 'watered' } }), effect('flag', { key: 'field-watered' }), effect('schedule', { eventId: 'farmer-harvest', inDays: 22, reason: '田里收成' })] },
-      { id: 'wait', title: '等下一轮水', days: 2, outcome: '水到得晚，田里干了一阵。好歹还是等来了。', effects: [effect('health', { delta: -1 }), effect('object', { id: 'field', value: { condition: 'watered' } }), effect('flag', { key: 'field-watered' }), effect('schedule', { eventId: 'farmer-harvest', inDays: 25, reason: '田里收成' })] },
+      { id: 'survey', title: '先沿渠看水，找出渗漏的一段', requires: { interest: '观察水路' }, days: 2, outcome: '你想起小时候看水绕石头的样子，找到了漏水处。几家人一起补实了土，再照旧轮水。', effects: [effect('object', { id: 'field', value: { condition: 'watered' } }), effect('flag', { key: 'field-watered' }), effect('schedule', { eventId: 'farmer-harvest', inDays: 95, reason: '田里收成' }), effect('stat', { key: 'ties', delta: 1 })] },
+      { id: 'open', title: '按旧例开渠轮水', days: 1, outcome: '水按旧例放下来，田里有了水，你也得罪了想抢先的人。', effects: [effect('health', { delta: -1 }), effect('object', { id: 'field', value: { condition: 'watered' } }), effect('flag', { key: 'field-watered' }), effect('schedule', { eventId: 'farmer-harvest', inDays: 95, reason: '田里收成' })] },
+      { id: 'borrow', title: '先向上游人家说情', days: 1, outcome: '你说了半天好话，换来的水不多，却欠下一份人情。', effects: [effect('obligation', { kind: 'favor', creditor: 'upstream', amount: 1, note: '轮水人情' }), effect('object', { id: 'field', value: { condition: 'watered' } }), effect('flag', { key: 'field-watered' }), effect('schedule', { eventId: 'farmer-harvest', inDays: 95, reason: '田里收成' })] },
+      { id: 'wait', title: '等下一轮水', days: 2, outcome: '水到得晚，田里干了一阵。好歹还是等来了。', effects: [effect('health', { delta: -1 }), effect('object', { id: 'field', value: { condition: 'watered' } }), effect('flag', { key: 'field-watered' }), effect('schedule', { eventId: 'farmer-harvest', inDays: 95, reason: '田里收成' })] },
     ],
   },
   {
@@ -109,7 +140,7 @@ export const farmerEvents = [
     stages: ['young', 'middle'], roles: ['farmer'], priority: 100, weight: 0, common: false,
     maxPerLife: 60, requires: { flag: 'field-watered', not: { flag: 'sold-field' } },
     title: '田里的粟熟了',
-    text: '田里终于有了收成。是留作口粮，还是挑去集上换钱？',
+    text: rotateHarvest,
     options: [
       { id: 'store', title: '先留足家里的口粮', days: 1, outcome: '粮进了屋，家里这个冬天安稳些。', effects: [effect('resource', { key: 'food', delta: 3 }), effect('resource', { key: 'seed', delta: 1 }), effect('health', { delta: 1 }), effect('flag', { key: 'harvested' }), effect('flag', { key: 'field-watered', value: false }), effect('flag', { key: 'field-sown', value: false }), effect('flag', { key: 'field-tended', value: false })] },
       { id: 'store-good', title: '把好粮留作种，余下的入仓', requires: { flag: 'field-tended', minSkill: { farm: 2 } }, days: 2, outcome: '你按颗粒和成色分了两堆。来年的种有了着落，家里也多留了一袋口粮。', effects: [effect('resource', { key: 'food', delta: 4 }), effect('resource', { key: 'seed', delta: 2 }), effect('health', { delta: 1 }), effect('flag', { key: 'harvested' }), effect('flag', { key: 'good-harvest' }), effect('flag', { key: 'field-watered', value: false }), effect('flag', { key: 'field-sown', value: false }), effect('flag', { key: 'field-tended', value: false })] },
@@ -139,14 +170,14 @@ export const farmerEvents = [
     source: farmingSource,
     historyNote: '唐代田赋与灾伤减免见《唐六典》卷三；780 年后两税法另有公共事件，本局核税与拖欠为推演。',
     stages: ['young', 'middle'], seasons: ['autumn'], roles: ['farmer'],
-    weight: 6, cooldownDays: 20, maxPerLife: 40, priority: 25,
-    requires: { notFlag: 'tax-paid', not: { flag: 'sold-field' } },
+    weight: 6, cooldownDays: 20, maxPerLife: 5, priority: 25,
+    requires: { notFlag: 'tax-paid', not: { any: [{ flag: 'sold-field' }, { flag: 'tax-reported' }, { flag: 'tax-evaded-this-year' }] } },
     title: '县里来催秋税',
     text: '里正拿着簿子来催秋税。今年收成一般，先交、拖一拖，还是把灾情报上去，都要有个说法。',
     options: [
-      { id: 'pay', title: '先照数交上，免得再被催', requires: { minResource: { money: 2 } }, days: 1, outcome: '税交清了，里正在簿上划去你的名字。', effects: [effect('resource', { key: 'money', delta: -2 }), effect('reputation', { delta: 1 }), effect('flag', { key: 'rent-paid' })] },
-      { id: 'report', title: '把歉收的田亩报上去', days: 2, outcome: '里正来看过田，答应把灾情一并报县。税限暂时缓了几日。', effects: [effect('stat', { key: 'learning', delta: 2 }), effect('stat', { key: 'ties', delta: 2 }), effect('flag', { key: 'tax-reported' }), effect('flag', { key: 'tax-paid' })] },
-      { id: 'evade', title: '把新粮藏起一部分，只交旧数', days: 1, outcome: '里正没有细查。你少交了一点，心里却记着这事。', effects: [effect('resource', { key: 'food', delta: 1 }), effect('reputation', { delta: -2 }), effect('flag', { key: 'tax-evaded' }), effect('flag', { key: 'tax-paid' })] },
+      { id: 'pay', title: '先照数交上，免得再被催', requires: { minResource: { money: 2 } }, days: 1, outcome: '税交清了，里正在簿上划去你的名字。', effects: [effect('resource', { key: 'money', delta: -2 }), effect('reputation', { delta: 1 }), effect('flag', { key: 'tax-paid' })] },
+      { id: 'report', title: '把歉收的田亩报上去', days: 2, outcome: '里正来看过田，答应把灾情一并报县。税限暂时缓了几日。', effects: [effect('stat', { key: 'learning', delta: 2 }), effect('stat', { key: 'ties', delta: 2 }), effect('flag', { key: 'tax-reported' })] },
+      { id: 'evade', title: '把新粮藏起一部分，只交旧数', days: 1, outcome: '里正没有细查。你少交了一点，心里却记着这事。', effects: [effect('resource', { key: 'food', delta: 1 }), effect('reputation', { delta: -2 }), effect('flag', { key: 'tax-evaded' }), effect('flag', { key: 'tax-evaded-this-year' })] },
     ],
   },
   {
@@ -180,9 +211,10 @@ export const farmerEvents = [
   {
     id: 'farmer-storage',
     basis: 'fiction',
+    source: farmingSource,
     historyNote: '秋粮入仓、卖粮与借粮为农事推演；粟作与租税背景见《唐六典》卷三。',
     stages: ['young', 'middle'], seasons: ['autumn'], roles: ['farmer'],
-    weight: 5, cooldownDays: 20, maxPerLife: 60, priority: 25,
+    weight: 5, cooldownDays: 20, maxPerLife: 5, priority: 25,
     requires: { flag: 'harvested', notFlag: 'stored-grain', not: { flag: 'sold-field' } },
     title: '秋后仓门',
     text: '新粮堆在仓门口。留种、还租、借给断粮的邻人、趁价好卖掉，只能先顾一样；选了这一样，另一样就要往后拖。',
@@ -211,14 +243,15 @@ export const farmerEvents = [
   {
     id: 'farmer-rent',
     basis: 'fiction',
+    source: { title: '项目史料整理《出土与传世文书实例》' },
     historyNote: '租佃、交租与缓租为游戏推演；唐代租佃契约背景见项目《出土与传世文书实例》。',
     stages: ['young', 'middle'], seasons: ['autumn'], roles: ['farmer'],
     weight: 4, cooldownDays: 30, maxPerLife: 20, priority: 25,
-    requires: { notFlag: 'rent-paid' },
+    requires: { notFlag: 'rent-paid', any: [{ flag: 'sold-field' }, { obligation: { kind: 'rent', status: 'open' } }] },
     title: '田租与家里的余粮',
     text: '田主来收租，家里还要留下过冬的粮。先交租、先留口粮，还是同田主商量缓一缓？',
     options: [
-      { id: 'pay', title: '先交租，剩下的再省着吃', requires: { minResource: { money: 2 } }, days: 1, outcome: '田主收了租，你在簿上记下这一季已清。', effects: [effect('resource', { key: 'money', delta: -2 }), effect('reputation', { delta: 1 }), effect('flag', { key: 'rent-paid' })] },
+      { id: 'pay', title: '先交租，剩下的再省着吃', requires: { minResource: { money: 2 } }, days: 1, outcome: '田主收了租，你在簿上记下这一季已清。', effects: [effect('obligation', { kind: 'rent', settleFirst: true }), effect('resource', { key: 'money', delta: -2 }), effect('reputation', { delta: 1 }), effect('flag', { key: 'rent-paid' })] },
       { id: 'share', title: '交一部分粮，余下的用粮抵', days: 1, outcome: '田主收下粮，答应余租到下一季再说。', effects: [effect('resource', { key: 'food', delta: -2 }), effect('obligation', { id: 'rent', kind: 'rent', creditor: 'landlord', amount: 1, note: '余租待还', dueDay: 30 }), effect('flag', { key: 'rent-paid' })] },
       { id: 'delay', title: '说明难处，请田主缓一季', days: 1, outcome: '田主没有逼你，只在旧账上添了一笔。', effects: [effect('stat', { key: 'ties', delta: -1 }), effect('obligation', { id: 'rent', kind: 'rent', creditor: 'landlord', amount: 1, note: '缓交田租', dueDay: 30 }), effect('flag', { key: 'rent-paid' })] },
     ],

@@ -1,4 +1,5 @@
 import { roleProfile } from './content/index.js'
+import { hasChild } from './events.js'
 import {
   seasonLabels, conditionLabels, objectLabels, registrationLabels, custodyLabels,
   recordLabels, skillLabels, lineLabels, officeStatusLabels, obligationKindLabels,
@@ -8,12 +9,19 @@ const flagsOf = state => state.world.flags ?? {}
 const recordsOf = state => state.character.record ?? []
 const textLength = text => Array.from(text).length
 const sentence = text => /[。！？]$/.test(text) ? text : `${text}。`
+const originRoleOf = state => state.character?.originRole ?? state.character?.birthRole ?? state.character?.role
+const isEliteOrigin = state => ['wealthy', 'gentry'].includes(originRoleOf(state))
+const narrativeProfileFor = state => isEliteOrigin(state)
+  ? roleProfile(originRoleOf(state))
+  : roleProfile(state.character.role)
 
 function legacyFor(state) {
   const flags = flagsOf(state)
   const skills = state.character.skills ?? {}
   const records = recordsOf(state)
   const role = state.character.role
+  const customLegacy = narrativeProfileFor(state)?.ending?.legacy?.(state)
+  if (customLegacy) return customLegacy
 
   if (state.character.custody === 'bandit' || state.character.custody === 'escape') {
     return '山寨与逃亡路上没有田契，只有分给同伙的旧账和一条回不去的路。'
@@ -57,7 +65,7 @@ function legacyFor(state) {
     if (flags['study-story-office-law']) return '书箱里那几卷旧书，后来跟着你进了官署，压在律令文书旁边。'
     if (flags['study-story-office-county']) return '书箱里那几卷旧书，后来跟着你进了县衙。'
     if (flags['study-story-office-scribe']) return '你抄过的文书和写稳的字，留在了衙门的值房里。'
-    if ((state.character.office?.evaluations ?? 0) > 0) {
+    if (Math.max(state.character.office?.evaluations ?? 0, (state.journal ?? []).filter(entry => entry.eventId === 'official-evaluation').length) > 0) {
       return '历任考课和几卷案牍留在衙里，品阶不高，日子却是一年一年熬出来的。'
     }
     return '任上的公事和考课簿留在衙里，你带着一身官场规矩退到晚年。'
@@ -97,7 +105,7 @@ function legacyFor(state) {
     if (flags['tibetan-sheltered']) return '吐蕃入京那年，柴房里挤过避兵的熟人；后来他们还来帮过工。'
     if (flags['county-friend-legacy']) return '走老了的县城路上，还有一辆肯停下来捎你的车。'
     if (flags['water-friend-legacy']) return '当年分过半夜水的两户人家，如今还轮着提灯走渠。'
-    if (flags['cart-child-legacy']) return '孩子接过你的熟路，县里和田边都有一扇为家人开着的门。'
+    if (flags['cart-child-legacy'] || flags['cart-legacy']) return hasChild(state) ? '孩子接过你的熟路，县里和田边都有一扇为家人开着的门。' : '邻家后生接过你的熟路，县里和田边都有一扇为家人开着的门。'
     if (flags['grain-forgiven']) return '当年借出的那半袋粮，最后换回春耕时的一班工。'
     if (flags['seed-reserved']) return '梁下那袋种粮，让后来的春播没有断。'
     if (flags['kept-night-water']) return '那夜的水先浇了自家，后来再走渠口，下游的人只是点了点头。'
@@ -105,7 +113,9 @@ function legacyFor(state) {
     if (flags['calf-kept']) return '牛棚里那头犊后来长成了家里的半个劳力。'
     if (flags['child-schooled']) return '孩子认得字，后来能自己读契、写信，不必再请人看纸上写了什么。'
     if (flags['village-teacher']) return '你在祠堂教过几个孩子认字，农忙时仍旧下地。'
-    if (flags['water-line-handed']) return '你把水口和渠边那块石头，一起交给了孩子。'
+    if (flags['water-line-handed']) return hasChild(state) ? '你把水口和渠边那块石头，一起交给了孩子。' : '你把水口和渠边那块石头，一起交给了邻家后生。'
+    if (flags['water-line-ledger']) return '你把旧簿和欠工一页页交代了下去，水口和账目都有了着落。'
+    if (flags['water-line-left-old']) return '你把水口留给邻人，自己搬去了别处；走远时水声还跟在身后。'
     if (flags['ox-gone'] || flags['neighbor-helps-old']) return '牛棚空过，后来替你搭手的，还是当年换过工的那几户人家。'
     if (flags['child-learns-ox']) return '孩子学会了使牛，牛棚里的绳结和旧犁都有人接着用。'
     if (flags['kept-ox-promise']) return '借过的牛都还了工，晚年门口总有人愿意停下来问一句。'
@@ -139,22 +149,41 @@ function legacyFor(state) {
 
 function originFor(state) {
   const birthPlace = state.character.birthPlace ?? '关中'
+  const birthRole = originRoleOf(state)
+  const birthProfile = roleProfile(birthRole)
+  const currentProfile = roleProfile(state.character.role)
+  const birthLabel = birthProfile?.ending?.birthLabel
+    ?? (birthRole === 'potter' ? '窑户人家' : birthRole === 'teacher' ? '读书人' : '农家子')
   const place = state.world.place ?? birthPlace
   const moved = place !== birthPlace
+  if (isEliteOrigin(state) && state.character.role !== birthRole) {
+    if (state.character.role === 'teacher') {
+      return moved
+        ? `你生在${birthPlace}的${birthLabel}，后来迁居${place}，设帐授徒为业`
+        : `你生在${birthPlace}的${birthLabel}，后来以教书授徒为业`
+    }
+    if (state.character.role === 'official') {
+      return moved
+        ? `你生在${birthPlace}的${birthLabel}，后来落脚${place}，入仕理案`
+        : `你生在${birthPlace}的${birthLabel}，后来考中入官`
+    }
+  }
+  const customOrigin = (narrativeProfileFor(state) ?? currentProfile)?.ending?.originFor?.(state, { birthPlace, birthLabel, place, moved })
+  if (customOrigin) return customOrigin
   if (state.character.role === 'soldier') {
-    return moved
-      ? `你本是${birthPlace}的子弟，后来随军落脚${place}，以军士立身`
-      : `你生在${birthPlace}，后来入行营为军士`
+    if (moved) return `你本是${birthPlace}的子弟，后来迁到${place}，以军士立身`
+    return `你生在${birthPlace}，后来入行营为军士`
   }
   if (state.character.role === 'official') {
     return moved
-      ? `你本是${birthPlace}的农家子，后来落脚${place}，入了官`
-      : `你本是${birthPlace}的农家子，后来入了官`
+      ? `你本是${birthPlace}的${birthLabel}，后来落脚${place}，入了官`
+      : `你本是${birthPlace}的${birthLabel}，后来入了官`
   }
   if (state.character.role === 'teacher') {
+    const teacherOrigin = birthRole === 'farmer' || birthRole === 'teacher' ? '读书人' : birthLabel
     return moved
-      ? `你本是${birthPlace}的读书人，后来落脚${place}，以教书为业`
-      : `你本是${birthPlace}的读书人，后来以教书为业`
+      ? `你本是${birthPlace}的${teacherOrigin}，后来落脚${place}，以教书为业`
+      : `你本是${birthPlace}的${teacherOrigin}，后来以教书为业`
   }
   if (state.character.role === 'potter') {
     return moved
@@ -169,6 +198,8 @@ function originFor(state) {
 function mainLineFor(state) {
   const line = state.story?.line
   const flags = flagsOf(state)
+  const customLine = narrativeProfileFor(state)?.ending?.mainLineFor?.(state)
+  if (customLine) return customLine
   const lineText = {
     water: '这一生围着渠水与田亩打转',
     ox: '这一生与耕牛、农具相伴',
@@ -188,7 +219,7 @@ function mainLineFor(state) {
   return '一生守着田里的活'
 }
 
-function turningFor(state) {
+function mainTurningFor(state) {
   const flags = flagsOf(state)
   const records = recordsOf(state)
   const counts = state.eventState?.counts ?? {}
@@ -230,25 +261,97 @@ function turningFor(state) {
   return ''
 }
 
+function successionFor(state) {
+  const flags = flagsOf(state)
+  if (!flags['household-succeeded']) return ''
+  const origin = originRoleOf(state)
+  if (origin === 'gentry') return '长辈辞世后，你守礼除服，接过了堂前门户与家声。'
+  if (origin === 'wealthy') return '长辈走后，你接过账房钥匙与庄契，撑起这一门家业。'
+  const fatherDead = state.people?.father?.dead === true
+  const motherDead = state.people?.mother?.dead === true
+  const bothDead = fatherDead && motherDead
+  const age = Number(flags['succession-age'] ?? state.character?.age ?? 35)
+  const mode = flags['succession-mode']
+  if (mode === 'bao' || flags['mourning-helped-by-bao']) {
+    return '长辈走后，四邻五保凑粟帛相助，你办完丧事去里正处承了户。'
+  }
+  if (mode === 'rush') {
+    return '长辈走时你赶回墓前补了泣拜，随后去里正处把户册理清。'
+  }
+  if (!bothDead && (fatherDead || motherDead)) {
+    const gone = fatherDead ? '父亲' : '母亲'
+    const left = fatherDead ? '母亲' : '父亲'
+    return `${gone}走后，你去里正处承了户名，${left}还在堂前，家事仍有人商量。`
+  }
+  if (bothDead && age <= 26) {
+    return '双亲走得早，你年纪还轻便去里正处改写手实，把户名顶了下来。'
+  }
+  if (bothDead && (state.household?.children?.length ?? 0) > 0) {
+    return '双亲先后走后，你带着孩子去里正处改写手实，把一户生计扛在肩上。'
+  }
+  return '家里长辈走后，你去里正处改写手实，承了户名，从此独自当家。'
+}
+
+function turningFor(state) {
+  const main = mainTurningFor(state)
+  const succ = successionFor(state)
+  if (!succ) return main
+  // 若已有足够厚重的个人转折（翻案、从军、入仕等），承户退入下方 facts，不再每局霸占正文。
+  if (main && textLength(main) >= 24) return main
+  return `${main}${succ}`
+}
+
 const childCountText = count => ({ 1: '一个', 2: '两个', 3: '三个' }[count] ?? `${count}个`)
 
 function familyFor(state, compact = false) {
+  const flags = flagsOf(state)
   const partner = state.household.partnerId
     ? state.people[state.household.partnerId]?.name ?? '伴侣'
     : null
   const children = state.household.children?.length ?? 0
   const genericPartner = partner === '配偶'
   const childText = `${childCountText(children)}孩子`
+  const widowed = flags['widowed'] === true
   if (compact) {
+    if (widowed && children) return `老伴先走了，${childText}送你最后一程。`
+    if (widowed) return '老伴先走了，屋里只剩你一个人。'
     if (partner && children) return genericPartner ? `家里有老伴和${childText}送终。` : `家里有${partner}和${childText}送终。`
     if (partner) return genericPartner ? '老伴一直陪你到晚年。' : `${partner}一直陪你到晚年。`
     if (children) return `${childText}后来各自立了户。`
+    if (flags['child-lost']) return '曾有幼子早夭，晚年没有子女送终。'
     return '没有成家，也没有子女送终。'
   }
-  if (partner && children) return genericPartner ? `成家后，夫妻俩把${childText}拉扯大。` : `成家后，${partner}和你把${childText}拉扯大。`
-  if (partner) return genericPartner ? '成家后，夫妻俩一直过到晚年。' : `成家后，${partner}一直陪你过到晚年。`
-  if (children) return `你独自把${childText}带大。`
-  return '成家的事始终没有落定，日子大多一个人过。'
+  let text
+  if (widowed && children) {
+    const prefix = genericPartner ? `成家后，夫妻俩把${childText}拉扯大；` : `成家后，${partner}和你把${childText}拉扯大；`
+    const tail = flags['spouse-tended-end']
+      ? '老伴先走了一步，最后一夜是你守着药炉过的。'
+      : flags['spouse-buried-neighbors']
+        ? '老伴先走了一步，四邻帮着按礼送了山。'
+        : flags['spouse-buried-alone']
+          ? '老伴先走了一步，丧事是你一个人静静办完的。'
+          : '老伴先走了一步，好在孩子还常回屋里接话。'
+    text = prefix + tail
+  } else if (widowed) {
+    const prefix = genericPartner ? '成家后，夫妻俩过了半辈子；' : `成家后，${partner}陪你过了半辈子；`
+    const tail = flags['spouse-tended-end']
+      ? '老伴先走了一步，守完药炉后你独自守着小院。'
+      : flags['spouse-buried-neighbors']
+        ? '老伴先走了一步，四邻帮着发引后屋里只剩你一人。'
+        : flags['spouse-buried-alone']
+          ? '老伴先走了一步，你一个人办完丧事守着旧院。'
+          : '老伴先走了一步，后来的日子你一个人守着小院。'
+    text = prefix + tail
+  } else if (partner && children) text = genericPartner ? `成家后，夫妻俩把${childText}拉扯大。` : `成家后，${partner}和你把${childText}拉扯大。`
+  else if (partner) text = genericPartner ? '成家后，夫妻俩一直过到晚年。' : `成家后，${partner}一直陪你过到晚年。`
+  else if (children) text = `你独自把${childText}带大。`
+  else text = '成家的事始终没有落定，日子大多一个人过。'
+  if (flags['child-lost']) text += children ? '曾有一个孩子没熬过幼年。' : '曾有过孩子，幼年没能熬过去。'
+  // 夫妻患难不另起一段，只接在成家之后，作为同一段日子的回声；老伴已先走则不再说“守了回来”。
+  if (!widowed && flags['spouse-cared-illness']) text += '那年那口子病倒，你停下活守在炕边煎药，总算把人守了回来。'
+  else if (!widowed && flags['spouse-shared-hardship']) text += '最紧的那些年，你们轮着守夜，把病榻上的日子熬了过去。'
+  else if (!widowed && flags['spouse-delayed-care']) text += '那口子病时你先去赶活，往后想起总有些愧疚。'
+  return text
 }
 
 function oldAgeFor(state) {
@@ -276,17 +379,85 @@ function oldAgeFor(state) {
   if (flags['elder-settled-house']) text += '家底和旧账早立了字据，屋里的事交代得清楚。'
   if (flags['elder-seventy']) text += '活过七十，家里备过一碗热面。'
   if (flags['elder-eighty']) text += '同辈多已不在，来人常问旧界旧事。'
+  if (flags['joined-village-she']) text += '社日里你在社树下分过肉，也扶过更老的人入席。'
+  if (flags['cold-food-swept']) text += '寒食那天你去茔南门外培土，回来时在门楣插了一枝新柳。'
   return text
 }
 
-function buildLifeText({ core, turning, family, compactFamily, oldAge, legacy }) {
-  let text = [core, turning, family, oldAge, legacy].filter(Boolean).join('')
-  if (!/[。！？]$/.test(text)) text += '。'
-  if (textLength(text) < 90) text += '身后事按乡里的规矩办完，熟人送到村口。'
-  if (textLength(text) > 160) text = [core, turning, family, legacy].filter(Boolean).join('')
-  if (textLength(text) > 160) text = [core, turning, compactFamily, legacy].filter(Boolean).join('')
-  if (textLength(text) > 160) text = [core, turning, legacy].filter(Boolean).join('')
-  if (textLength(text) < 90) text += '身后事按乡里的规矩办完，熟人送到村口。'
+// 时代留下的硬痕：和市、逃户连保与两税折钱。终卷不让它们盖过家事，
+// 只挑两件最重的写在晚年之后，能留则留，留不下时由 facts 保底。
+function eraFor(state) {
+  const flags = flagsOf(state)
+  const parts = []
+  if (flags['bao-covered-fled']) parts.push('五保里那户逃荒，你和邻家替他垫过一季税，也替他看过荒田。')
+  else if (flags['bao-reported-fled']) parts.push('五保里那户逃荒，你引诏书去县司报逃，请核虚额。')
+  else if (flags['bao-refused-fled']) parts.push('五保里那户逃荒，你只交自家那一份，硬顶过里正的摊派。')
+  if (flags['argued-heshi']) parts.push('县司和市那回，你拉同保去县衙争过实价。')
+  else if (flags['suffered-heshi']) parts.push('县司和市那回，你交货只换回一纸欠帖。')
+  else if (flags['bribed-heshi']) parts.push('县司和市那回，你塞钱求减半，心里一直不安。')
+  if (flags['two-tax-commuted-pain']) parts.push('两税折钱那几年，新粟贱卖，才凑够一串税钱。')
+  return parts.slice(0, 2).join('')
+}
+
+const CLOSING_FILLERS = [
+  '身后事按乡里的规矩办完，熟人送到村口。',
+  '旧屋、田契和几件家什，后来都由后人照看。',
+  '村路上偶尔还有人提起你，说那是一户本分人家。',
+]
+
+function buildLifeText({ core, turning, family, compactFamily, era, oldAge, legacy }) {
+  const part = value => value ? sentence(value) : ''
+  const pieces = {
+    core: part(core),
+    turning: part(turning),
+    family: part(family),
+    compactFamily: part(compactFamily),
+    era: part(era),
+    oldAge: part(oldAge),
+    legacy: part(legacy),
+  }
+  // 由丰到简挑一条仍能落在 160 字以内的正文；传下永远保留在末句。
+  const bodyVariants = [
+    ['core', 'turning', 'family', 'era', 'oldAge'],
+    ['core', 'turning', 'family', 'era'],
+    ['core', 'turning', 'family', 'oldAge'],
+    ['core', 'turning', 'family'],
+    ['core', 'turning', 'era'],
+    ['core', 'turning', 'compactFamily'],
+    ['core', 'era'],
+    ['core', 'family'],
+    ['core', 'compactFamily'],
+    ['core'],
+  ]
+  const budget = 160 - textLength(pieces.legacy)
+  let body = ''
+  let bodyScore = -1
+  for (const keys of bodyVariants) {
+    const candidate = keys.map(key => pieces[key]).filter(Boolean).join('')
+    if (textLength(candidate) > budget) continue
+    // 一家人怎么过，优先于时代大事的罗列：先保住 family，再按长度取最丰满的一条。
+    const hasFamily = keys.includes('family')
+    const hasCompact = keys.includes('compactFamily')
+    const score = (hasFamily ? 2000 : hasCompact ? 1000 : 0) + textLength(candidate)
+    if (score > bodyScore) { bodyScore = score; body = candidate }
+  }
+  if (!body) body = Array.from(pieces.core).slice(0, Math.max(0, budget)).join('')
+  // 短于九十字时补乡里常语，补到九十为止；补语放在传下之前，不抢末句。
+  for (const filler of CLOSING_FILLERS) {
+    if (textLength(body + pieces.legacy) >= 90) break
+    if (textLength(body + filler + pieces.legacy) <= 160) body += filler
+  }
+  let text = body + pieces.legacy
+  if (textLength(text) < 90) {
+    // 极端旧档仍可能过短：补一句最短的乡里常语，保证九十至一百六十字的红线。
+    text = body + '身后事按乡里的规矩办完，熟人送到村口。' + pieces.legacy
+  }
+  if (textLength(text) > 160) {
+    const room = 160 - textLength(pieces.legacy)
+    body = Array.from(body).slice(0, Math.max(0, room)).join('')
+    text = body + pieces.legacy
+  }
+  if (textLength(text) > 160) text = Array.from(text).slice(0, 159).join('') + '。'
   return text
 }
 
@@ -302,6 +473,7 @@ export function lifeEnding(state) {
     ? state.people[state.household.partnerId]?.name ?? '已成家'
     : '未成家'
   const children = state.household.children?.length ?? 0
+  const marriedChildren = state.household.marriedChildIds?.length ?? 0
   const belongings = Object.values(state.objects)
     .filter(object => object.id !== 'home')
     .map(object => `${objectLabels[object.id] ?? object.id}（${conditionLabels[object.condition] ?? object.condition ?? '旧物'}）`)
@@ -330,41 +502,47 @@ export function lifeEnding(state) {
   const legacy = legacyFor(state)
   const counts = state.eventState?.counts ?? {}
   const flags = flagsOf(state)
-  const tradeFacts = state.character.role === 'farmer'
-    ? [['收成', `${counts['farmer-harvest'] ?? 0} 季`], ['田土', conditionLabels[state.objects.field?.condition] ?? '旧田']]
-    : state.character.role === 'potter'
+  const narrativeProfile = narrativeProfileFor(state)
+  const careerRoleFacts = state.character.role === 'official'
+    ? [
+      ['历任考课', `${Math.max(office.evaluations ?? 0, (state.journal ?? []).filter(entry => entry.eventId === 'official-evaluation').length)} 次`],
+      ['品阶', `${office.title ?? '未入官'}${office.rank ? ` · ${office.rank}` : ''}`],
+      ['官声', flags['official-farm-upright'] ? '劝农循吏' : flags['official-law-clear'] ? '理讼明察' : flags['official-tax-harsh'] ? '催科严急' : flags['official-duoqing'] ? '夺情留任' : '循例任事'],
+    ]
+    : state.character.role === 'teacher'
       ? [
-        ['烧窑', `${counts['potter-firing'] ?? 0} 窑`],
-        ['窑口', flags['potter-story-sold'] ? '已卖' : conditionLabels[state.objects.kiln?.condition] ?? '旧窑'],
-        ['客商', flags['regular-buyer'] ? '有长期主顾' : '靠集市零卖'],
-        ['传艺', flags['potter-story-sold'] ? '窑已易主' : flags['potter-story-handed'] || flags['potter-master'] ? '有人接火' : '自己守火'],
+        ['教席', flags['teacher-county'] ? '县学' : flags['teacher-village'] ? '村学' : '私塾'],
+        ['书箱', flags['teacher-bookbox-given'] ? '留给村学' : flags['teacher-bookbox-sold'] ? '已卖' : flags['teacher-bookbox-kept'] ? '留在身边' : '几卷旧书'],
+        ['学童', flags['teacher-student-recommended'] ? '替学生写过荐书' : `${counts['teacher-tuition'] ?? 0} 季束脩`],
       ]
-      : state.character.role === 'soldier'
+      : []
+  const originTradeFacts = narrativeProfile?.ending?.tradeFacts?.(state)
+  const tradeFacts = originTradeFacts
+    ? [...originTradeFacts, ...(isEliteOrigin(state) && state.character.role !== originRoleOf(state) ? careerRoleFacts : [])]
+    : (state.character.role === 'farmer'
+      ? [['收成', `${counts['farmer-harvest'] ?? 0} 季`], ['田土', conditionLabels[state.objects.field?.condition] ?? '旧田']]
+      : state.character.role === 'potter'
         ? [
-          ['操演', `${counts['soldier-drill'] ?? 0} 次`],
-          ['战功', flags['war-merit'] ? '收复京师登城' : flags['war-spared-civilians'] ? '入城约束同伍' : '循例戍守'],
-          ['同伍', flags['soldier-letter-delivered'] ? '送过遗物家书' : flags['soldier-letter-sent'] ? '托驿使送过遗物' : '同伍往来'],
-          ['晚岁', flags['soldier-retired'] ? '解甲归乡' : flags['soldier-stayed-camp'] ? '老于行伍' : '在军镇'],
+          ['烧窑', `${(state.journal ?? []).filter(entry => entry.eventId === 'potter-firing' && entry.optionId !== 'repair').length || (counts['potter-firing'] ?? 0)} 窑`],
+          ['窑口', flags['potter-story-sold'] ? '已卖' : conditionLabels[state.objects.kiln?.condition] ?? '旧窑'],
+          ['客商', flags['regular-buyer'] ? '有长期主顾' : '靠集市零卖'],
+          ['传艺', flags['potter-story-sold'] ? '窑已易主' : flags['potter-story-handed'] || flags['potter-master'] ? '有人接火' : '自己守火'],
         ]
-      : state.character.role === 'teacher'
-        ? [
-          ['教席', flags['teacher-county'] ? '县学' : flags['teacher-village'] ? '村学' : '私塾'],
-          ['书箱', flags['teacher-bookbox-given'] ? '留给村学' : flags['teacher-bookbox-sold'] ? '已卖' : flags['teacher-bookbox-kept'] ? '留在身边' : '几卷旧书'],
-          ['学童', flags['teacher-student-recommended'] ? '替学生写过荐书' : `${counts['teacher-tuition'] ?? 0} 季束脩`],
-        ]
-        : state.character.role === 'official'
+        : state.character.role === 'soldier'
           ? [
-            ['历任考课', `${office.evaluations ?? 0} 次`],
-            ['品阶', `${office.title ?? '未入官'}${office.rank ? ` · ${office.rank}` : ''}`],
-            ['官声', flags['official-farm-upright'] ? '劝农循吏' : flags['official-law-clear'] ? '理讼明察' : flags['official-tax-harsh'] ? '催科严急' : flags['official-duoqing'] ? '夺情留任' : '循例任事'],
+            ['操演', `${counts['soldier-drill'] ?? 0} 次`],
+            ['战功', flags['war-merit'] ? '收复京师登城' : flags['war-spared-civilians'] ? '入城约束同伍' : '循例戍守'],
+            ['同伍', flags['soldier-letter-delivered'] ? '送过遗物家书' : flags['soldier-letter-sent'] ? '托驿使送过遗物' : '同伍往来'],
+            ['晚岁', flags['soldier-retired'] ? '解甲归乡' : flags['soldier-stayed-camp'] ? '老于行伍' : '在军镇'],
           ]
-          : []
+          : careerRoleFacts)
 
   const text = buildLifeText({
     core: `你活到 ${age} 岁。${originFor(state)}，${mainLineFor(state)}。`,
     turning: turningFor(state),
     family: familyFor(state),
     compactFamily: familyFor(state, true),
+    era: eraFor(state),
     oldAge: oldAgeFor(state),
     legacy: sentence(legacy),
   })
@@ -382,8 +560,8 @@ export function lifeEnding(state) {
       ...officeFacts,
       ...statusFacts,
       ['名声', state.character.reputation],
-      ['伴侣', partner],
-      ['子女', children ? `${children} 个` : '无'],
+      ['伴侣', flags['widowed'] ? `${partner}（已故）` : partner],
+      ['子女', children ? (flags['child-lost'] ? `${children} 个（曾有幼子夭折）` : `${children} 个`) : (flags['child-lost'] ? '无（曾有幼子夭折）' : '无')],
       ['家业', belongings.length ? belongings.join('、') : '无'],
       ...(skillFacts.length ? [['本事', skillFacts.join('、')]] : []),
       ...(state.story?.line ? [['主线', lineLabels[state.story.line] ?? state.story.line]] : []),
@@ -392,18 +570,102 @@ export function lifeEnding(state) {
       ...(flags['child-first-row'] ? [['家事', '孩子第一回独自播的那一垄，垄头插着你留下的树枝。']] : []),
       ...(flags['child-schooled'] ? [['家事', '孩子认得字，能替家里读契、写信。']] : []),
       ...(flags['child-married'] ? [['家事',
-        flags['child-got-house'] ? '孩子成了家，东屋和几亩田分给了小辈。'
-          : flags['child-married-simple'] ? '孩子的婚事从简办妥，两桌近亲见证。'
-            : '备下礼钱与庚帖，替孩子把婚事办妥。',
+        marriedChildren > 1 ? `${marriedChildren} 个孩子先后成了家。`
+          : flags['child-got-house'] ? '孩子成了家，东屋和几亩田分给了小辈。'
+            : flags['child-married-simple'] ? '孩子的婚事从简办妥，两桌近亲见证。'
+              : '备下礼钱与庚帖，替孩子把婚事办妥。',
       ]] : []),
       ...(flags['grandchild'] ? [['家事', '院里添了孙辈，檐下晒日头时有人递谷种。']] : []),
-      ...(flags['old-friend-gone'] ? [['旧事', '当年换过工的老邻故人走了，你去送了一程。']] : []),
+      ...(flags['old-friend-attended'] ? [['旧事', '当年换过工的老邻故人走了，你去灵前送了一程。']]
+        : flags['old-friend-mourned-home'] ? [['旧事', '当年换过工的老邻故人走了，你在门前听着唢呐默送。']]
+          : flags['old-friend-gone'] ? [['旧事', '当年换过工的老邻故人走了。']] : []),
+      ...(flags['household-succeeded'] ? [['家事', successionFor(state)]] : []),
+      ...(flags['spouse-cared-illness'] ? [['家事', '那口子病倒时，你停下活守在炕边煎药，把人守了回来。']] : []),
+      ...(flags['spouse-shared-hardship'] ? [['家事', '最紧的那些年，夫妻轮着守夜，把病榻上的日子熬过去。']] : []),
+      ...(flags['spouse-delayed-care'] ? [['家事', '那口子病时你先去赶活，往后想起总有些愧疚。']] : []),
+      ...(flags['spouse-tended-end'] ? [['家事', '那口子病重那阵，你守着煎药，直到最后一夜。']] : []),
+      ...(flags['spouse-buried-neighbors'] ? [['家事', '那口子走后，四邻帮着发引垒土，你把这份人情记在心里。']] : []),
+      ...(flags['spouse-buried-alone'] ? [['家事', '那口子走后，你一个人办了丧事，没有惊动旁人。']] : []),
+      ...(flags['joined-village-she'] ? [['乡里', '春秋社日，你在社树下分过肉，也扶过更老的人入席。']] : []),
+      ...(flags['cold-food-swept'] ? [['乡里', '寒食那天，你去茔南门外培土泣拜，或折柳插在门楣。']] : []),
+      ...(flags['joined-zhonghe'] ? [['乡里', '中和节那日，你在社树下祭过句芒，分过一勺中和酒。']] : []),
+      ...(flags['duanwu-zongzi'] ? [['乡里', '端午你包过角黍，分给门口的孩子。']]
+        : flags['duanwu-race'] ? [['乡里', '端午你带孩子去河下看过竞渡。']] : []),
+      ...(flags['kept-new-year-watch'] ? [['家事', '岁除那一夜，你守着院里的火到天亮。']]
+        : flags['new-year-shared'] ? [['乡里', '岁除那晚，你把锅里的一点肉分给了隔壁孤老。']] : []),
+      ...(flags['climbed-chongyang'] ? [['乡里', '重阳你带家人登过坡，采过一把菊。']]
+        : flags['sold-chrysanthemum'] ? [['家事', '重阳你采菊去集上换过几个钱。']] : []),
+      ...(flags['epidemic-nursed'] ? [['旧事', '疫病那年，你先顾了自家病人，托人进城抓药。']]
+        : flags['epidemic-shared'] ? [['乡里', '疫病那年，你把药分了一半给邻家。']]
+          : flags['epidemic-shut'] ? [['旧事', '疫病那年，你闭门不出，等疫气过去。']] : []),
+      ...(flags['thief-chased'] ? [['旧事', '夜里有贼翻墙，你提棍追出去，捡回半袋粮。']]
+        : flags['thief-reported'] ? [['官司', '遭了夜盗，你去县里报过官，差役只记了几笔。']]
+          : flags['thief-let-go'] ? [['旧事', '夜里有贼拖走一袋粮，你退回屋里，装作没看见。']] : []),
+      ...(flags['corvee-served'] ? [['旧事', '县里修渠点丁，你应役去了二十日。']]
+        : flags['corvee-hired'] ? [['旧事', '县里修渠点丁，你出钱雇人代了役。']]
+          : flags['corvee-evaded'] ? [['旧事', '县里点丁修渠，你托病躲过一回，里正多看了你一眼。']] : []),
+      ...(flags['boundary-surveyed'] ? [['旧事', '界石那回，你请里正按旧簿量过田界。']]
+        : flags['boundary-yielded'] ? [['旧事', '界石那回，你让了一步，先顾了那一季。']]
+          : flags['boundary-filed'] ? [['官司', '田界那回，你去县里递过状，县司说等农隙再勘。']] : []),
+      ...(flags['temple-fair-went'] ? [['乡里', '村寺斋会那日，你去随喜过半升米。']]
+        : flags['temple-fair-attended'] ? [['乡里', '村寺斋会那日，你空手去帮过忙。']]
+          : flags['temple-fair-skipped'] ? [['旧事', '村寺斋会那日，你没有去。']] : []),
+      ...(flags['wedding-full'] ? [['家事', '成亲那日，你按礼摆了两桌酒。']]
+        : flags['wedding-simple'] ? [['家事', '成亲那日，只请了两家近亲，一锅肉、两坛薄酒。']]
+          : flags['wedding-gift-kept'] ? [['家事', '成亲那日没有摆酒，礼钱留给了小两口。']] : []),
+      ...(flags['boundary-made-up'] ? [['乡里', '秋收后邻家送来一篮粟，你收下了，两家重新点头。']]
+        : flags['boundary-returned'] ? [['乡里', '秋收后邻家送来一篮粟，你装满篮子又添了蛋送回去。']]
+          : flags['boundary-cold'] ? [['乡里', '秋收后那篮粟搁到天黑，两家人没有再说一句话。']] : []),
+      ...(flags['temple-relief-taken'] ? [['旧事', '旱年寺门口施粥，你排了半条巷子领过一碗。']]
+        : flags['temple-relief-helped'] ? [['乡里', '旱年寺门口施粥，你去添柴摆碗，换回一碗稠的。']]
+          : flags['temple-relief-skipped'] ? [['旧事', '旱年寺门口施粥，你从锅前走过去，没有停。']] : []),
+      ...(flags['argued-heshi'] ? [['官司', '县司和市那回，你拉同保去县衙争过实价。']]
+        : flags['suffered-heshi'] ? [['官司', '县司和市那回，你交货只换回一纸待支欠帖。']]
+          : flags['bribed-heshi'] ? [['官司', '县司和市那回，你塞钱求减半，心里一直不安。']] : []),
+      ...(flags['bao-covered-fled'] ? [['乡里', '五保里那户逃荒，你和邻家替他垫过一季税，也替他看过荒田。']]
+        : flags['bao-reported-fled'] ? [['乡里', '五保里那户逃荒，你引诏书去县司报逃，请核虚额。']]
+          : flags['bao-refused-fled'] ? [['乡里', '五保里那户逃荒，你只交自家那一份，硬顶过里正的摊派。']] : []),
+      ...(flags['two-tax-commuted-pain'] ? [['税事', '两税折钱那几年，新粟贱卖，才凑够一串税钱。']] : []),
+      ...(flags['water-rights-filed'] ? [['旧事', '渠权那回，你联名去县里递过状，请按旧簿断水。']]
+        : flags['water-blocked'] ? [['旧事', '渠口那回，你夜里带人堵了上游私开的口子。']]
+          : flags['water-yielded'] ? [['旧事', '渠口那回，你让了一步，先顾自家一季。']] : []),
+      ...(flags['ox-cared-to-end'] ? [['家事', '老牛拉不动了，你没有卖它，养到它自己倒下。']]
+        : flags['ox-sold-old'] ? [['家事', '老牛拉不动了，你卖给屠户，换回一头小牛。']]
+          : flags['ox-shared-calf'] ? [['家事', '老牛留下养老，两家合养了一头小牛。']] : []),
+      ...(flags['granary-repaired'] ? [['家事', '仓房塌了一角，你请人补好，受潮的粮摊在檐下晒过。']]
+        : flags['grain-split-household'] ? [['家事', '仓里的粮分了一份出去，各过各的日子。']]
+          : flags['grain-sold-high'] ? [['税事', '趁粮价没落，你把新粟卖了一半换现钱。']] : []),
+      ...(flags['study-story-child-county'] ? [['家事', '你凑齐束脩，把孩子或村塾学童送进了县学。']]
+        : flags['study-story-child-village'] ? [['家事', '孩子或学童留在村塾半读，半日仍下地。']]
+          : flags['study-story-child-field-late'] ? [['家事', '书收进箱底，孩子最后还是先顾了田。']] : []),
+      ...(flags['potter-crack-repaired'] ? [['旧事', '窑壁裂了那一回，你停火补窑，宁可误一单。']]
+        : flags['potter-crack-ignored'] ? [['旧事', '窑壁裂了那一回，你带裂赶单，先把客商的货交了。']]
+          : flags['potter-corvee'] ? [['旧事', '窑壁裂了那一回，你应下官差砖瓦，换了一份稳钱。']] : []),
+      ...(flags['potter-sold-low-grade'] ? [['旧事', '一窑碗盏被压成下贾，你按客商的价出手，先保住了窑工工钱。']]
+        : flags['potter-sorted-grade'] ? [['旧事', '你把上贾成色的器挑出来另找主顾，多换了一截价钱。']]
+          : flags['potter-coarse-ware'] ? [['旧事', '成色争不过，你改烧粗器走量，窑火没停，手艺却生了。']] : []),
+      ...(flags['water-dry-guard'] ? [['旧事', '旱年渠断，你在渠口守了几天，只浇上半块田。']]
+        : flags['water-dry-well'] ? [['旧事', '旱年渠断，你在院里挖了一口井，邻家也来打水。']]
+          : flags['water-dry-left'] ? [['旧事', '旱年渠断，你锁门去县里找活，回来时苗黄了一半。']] : []),
+      ...(flags['ox-calf-sold'] ? [['家事', '草料只够一头，你把小牛卖了，换草料过冬。']]
+        : flags['ox-fodder-borrowed'] ? [['家事', '草料不够，你向周家借了两捆，秋后还工。']]
+          : flags['ox-fodder-cut'] ? [['家事', '草料不够，你带着人上坡多割了一季草。']] : []),
+      ...(flags['grain-property-divided'] ? [['家事', '孩子要分爨，你按律只分产不分户，户册仍写在一处。']]
+        : flags['grain-household-together'] ? [['家事', '孩子要分家，你没有点头，一家人仍在一口锅里吃饭。']]
+          : flags['grain-field-leased'] ? [['家事', '你把田租给族里人种，按季收粮养老。']] : []),
+      ...(flags['study-story-exam-funded'] ? [['家事', '孩子或学童下场，你凑了盘缠，又在保状上按了手印。']]
+        : flags['study-story-exam-delayed'] ? [['家事', '下场的事往后推了一年，先顾了秋收。']]
+          : flags['study-story-exam-stopped'] ? [['家事', '你收了旧书，说先把日子过稳，下场的事就搁下了。']] : []),
       ...(flags['elder-settled-house'] ? [['家事', '趁眼还没花，把家底、旧账和身后规矩立了字据。']] : []),
       ...(flags['elder-seventy'] ? [['高寿', '活过七十，家里或邻里备过一碗热面薄酒。']] : []),
       ...(flags['elder-eighty'] ? [['高寿', '成了村里最老的人，后辈来问旧界与旧事。']] : []),
       ...(flags['final-words-spoken'] ? [['临终', '把家里人叫到榻前，把最后几句话交代清楚。']] : []),
       ...(flags['last-look-home'] ? [['临终', '让人扶到门前，最后看了一眼自家的田垄与村路。']] : []),
       ...(flags['served-war-winter'] ? [['旧事', '曾随车进京应募，在营中度过一冬。']] : []),
+      ...(flags['left-home'] ? [['旧事', '你曾离开关中，在外乡另寻过活路。']] : []),
+      ...(flags['drought-moved'] ? [['旧事', '旱年你锁了门，去有水的亲戚家投过一阵。']] : []),
+      ...(flags['flood-moved'] ? [['旧事', '大水那年你往高处投亲，水退后才回来。']] : []),
+      ...(flags['left-home'] && flags['returned-home'] ? [['旧事', '在外乡过了一段，后来还是回了旧屋。']] : []),
       ...(flags['story-fall-756'] ? [['旧事', '亲历潼关失守与长安陷落。']] : []),
       ...(flags['story-recovery-757'] ? [['旧事', '官军收复长安，朝廷给复战亡之家、蠲减租庸。']] : []),
       ...(flags['story-tibetan-763'] ? [['旧事', '吐蕃入长安，代宗幸陕州，郭子仪复京师。']] : []),
@@ -411,6 +673,8 @@ export function lifeEnding(state) {
       ...(flags['soldier-letter-delivered'] ? [['旧事', '替阵亡同伍送过遗物家书。']] : []),
       ...(flags['official-retired'] ? [['旧事', '年老交印，致仕归乡。']] : []),
       ...(flags['wrongful-exonerated'] ? [['旧事', '旧卷重翻，冤情昭雪。']] : []),
+      ...(narrativeProfile?.ending?.extraFacts?.(state) ?? []),
+      ...((state.household.resources.debt ?? 0) > 0 ? [['未清税债', `${state.household.resources.debt} 份`]] : []),
       ['未了欠约', openObligations.length ? openObligations.join('、') : '无'],
       ['亲历大事', publicEvents.length ? publicEvents.join('、') : '无'],
       ['手记', `${choices} 次抉择`],

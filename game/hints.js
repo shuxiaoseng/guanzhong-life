@@ -7,7 +7,11 @@ function add(hints, text) {
 
 export function optionHints(option) {
   const hints = []
-  for (const effect of option?.effects ?? []) {
+  // 按状态现算的效果（如雇役价钱）在预览里无法取值，先给一个“要花钱”的保守提示。
+  const effects = typeof option?.effects === 'function'
+    ? [{ type: 'resource', key: 'money', delta: -1 }]
+    : (option?.effects ?? [])
+  for (const effect of effects) {
     if (effect.type === 'resource') {
       if (effect.key === 'money' && effect.delta < 0) add(hints, '要花钱')
       if (effect.key === 'money' && effect.delta > 0) add(hints, '得现钱')

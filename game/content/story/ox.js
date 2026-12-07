@@ -1,5 +1,8 @@
 import { effect } from '../effect.js'
+import { hasChild } from '../../events.js'
+import { ifChild } from './shared.js'
 
+const fatherAlive = state => Boolean(state.people?.father && state.people.father.dead !== true)
 const flag = (key, value = true) => effect('flag', { key, value })
 const resource = (key, delta) => effect('resource', { key, delta })
 const health = delta => effect('health', { delta })
@@ -97,7 +100,7 @@ export const oxStory = [
       },
       {
         id: 'family', title: '让家里人去替工，自己收自家的田', requires: { obligation: { kind: 'ox-loan', status: 'open' } }, days: 15, next: 'story-ox-adult',
-        outcome: '父亲拖着腰去了周家，替你把工做完。你收完自家的粟，夜里给他揉腰，他没有提这一天的事。',
+        outcome: state => fatherAlive(state) ? '父亲拖着腰去了周家，替你把工做完。你收完自家的粟，夜里给他揉腰，他没有提这一天的事。' : hasChild(state) ? '家里人去周家替你把工做完。你收完自家的粟，夜里还是去周家坐了一会儿。' : '你托邻家替了一天工，自己把粟收完。夜里还是去周家坐了一会儿，没有多说话。',
         effects: [
           obligation({ id: 'ox-loan', kind: 'ox-loan', status: 'settled', creditor: 'neighbor', amount: 0, note: '家里替工，账已清' }),
           flag('ox-family-labor'), person('father', { trust: 64 }), person('neighbor', { trust: 56 }), ties(1),
@@ -133,7 +136,7 @@ export const oxStory = [
     options: [
       {
         id: 'buy', title: '买下整头牛，请牙人立一张市券', requires: { minResource: { money: 3 } }, days: 30, next: 'story-ox-middle',
-        outcome: '市司的吏员把牙口、毛色、价钱一行行写进券里，你和胡牙人各按了指印。牛牵回家那晚，父亲绕着棚走了三圈。',
+        outcome: state => fatherAlive(state) ? '市司的吏员把牙口、毛色、价钱一行行写进券里，你和胡牙人各按了指印。牛牵回家那晚，父亲绕着棚走了三圈。' : '市司的吏员把牙口、毛色、价钱一行行写进券里，你和胡牙人各按了指印。牛牵回家那晚，你一个人在棚里坐到很晚。',
         effects: [
           resource('money', -3), object('ox', { id: 'ox', kind: 'ox', condition: 'new', tags: ['farm', 'ox'] }),
           flag('ox-owned'), flag('ox-papered'), person('broker', { known: true, trust: 44, role: 'broker' }),
@@ -168,12 +171,12 @@ export const oxStory = [
     text: '牛卧在棚里三天，草料堆在嘴边一动不动。牛医来看过，说是积食，要灌药、要守夜，药钱不轻。这头牛是家里的命：春耕、拉粮、碾场都靠它。周老六站在棚外，看了看牛，又看了看你，没有先进门。里正从门口过，问了一句这牛还救不救，你只说再等等。夜里风大，草帘被吹得啪啪响，牛鼻子里的气越来越粗。',
     options: [
       {
-        id: 'treat', title: '请牛医灌药，自己守两夜', days: 20, next: 'story-ox-old',
+        id: 'treat', title: '请牛医灌药，自己守两夜', days: 20, next: 'story-ox-old-cow',
         outcome: '药灌下去，牛在第三天后半夜站了起来，瘦得只剩骨架。第二年春耕它又倒了一次，你才知道这病没有断根。',
         effects: [resource('money', -2), health(-2), flag('ox-tended'), object('ox', { condition: 'sick' })],
       },
       {
-        id: 'neighbor', title: '开门请周老六进来，两家一起想办法', requires: { not: { flag: 'ox-promise-defaulted' } }, days: 20, next: 'story-ox-old',
+        id: 'neighbor', title: '开门请周老六进来，两家一起想办法', requires: { not: { flag: 'ox-promise-defaulted' } }, days: 20, next: 'story-ox-old-cow',
         outcome: '周老六回家抱来半捆干草和一小包药，替你守了上半夜。他说牛是两家一起用的，不能看着它死。',
         effects: [
           flag('neighbor-ox-help'), person('neighbor', { trust: 68, facts: { helpedSickOx: true } }), ties(2),
@@ -181,7 +184,7 @@ export const oxStory = [
         ],
       },
       {
-        id: 'shorted', title: '把病牛折价卖给屠户，先还旧账', requires: { flag: 'ox-promise-defaulted' }, days: 20, next: 'story-ox-old',
+        id: 'shorted', title: '把病牛折价卖给屠户，先还旧账', requires: { flag: 'ox-promise-defaulted' }, days: 20, next: 'story-ox-old-cow',
         outcome: '屠户在棚外把价钱压了一半。牛被牵走时回头看了一眼，你站在门口，手里还捏着那把没喂完的草。',
         effects: [
           resource('money', 2), resource('food', 2), flag('ox-gone'), object('ox', { condition: 'sold' }),
@@ -192,6 +195,36 @@ export const oxStory = [
     ],
   },
   {
+    id: 'story-ox-old-cow', story: true, line: 'ox', roles: ['farmer'],
+    requires: { ageMin: 46, ageMax: 55 }, basis: 'inference',
+    source: { title: '《唐律疏议》卷二十六·杂律第422条', quote: '诸买奴婢、马牛驼骡驴，已过价，不立市券，过三日笞三十；卖者，减一等。' },
+    historyNote: '史实：牛马买卖须立市券，见《唐律疏议》杂律第422条；农户老牛退役、与邻家合养小牛为游戏推演。虚构：卖牛、留养与合养的具体对白。',
+    title: state => hasChild(state) ? '牛老了，拉不动这一季' : '牛老了，棚里只剩你俩',
+    text: state => hasChild(state)
+      ? '那头牛跟了十几年，牙口磨平，走两步就喘。春耕还等着它，周老六说不如趁还卖得出去，换一头小牛；孩子舍不得，蹲在牛棚里摸它的角。你算了算钱袋，也算了算它还能拉几年。棚外的犁还靠在墙上，木把被手磨得发亮。草绳结得松松垮垮，它卧下去时先弯前腿，起身要人托一把。'
+      : '那头牛跟了十几年，牙口磨平，走两步就喘。春耕还等着它，周老六说不如趁还卖得出去，换一头小牛。你蹲在牛棚里摸它的角，算了算钱袋，也算了算它还能拉几年。棚外的犁还靠在墙上，木把被手磨得发亮。草绳结得松松垮垮，它卧下去时先弯前腿，起身要人托一把。',
+    options: [
+      { id: 'keep', days: 5, title: '不卖，养它到老死', next: 'story-ox-calf', outcome: state => hasChild(state) ? '你没有卖它，把草料添得细了些。它又拉了两季，最后倒在棚里，孩子蹲在旁边很久没有起身。' : '你没有卖它，把草料添得细了些。它又拉了两季，最后倒在棚里，你独自把它埋在后坡。', effects: [resource('money', -1), ties(2), ifChild(person('child', { trust: 62 })), flag('ox-cared-to-end')] },
+      { id: 'sell', days: 4, title: '卖给屠户，换钱买一头小牛', requires: { minResource: { money: 1 } }, next: 'story-ox-calf', outcome: state => hasChild(state) ? '屠户量了牙口，把钱数在棚门口。你牵回一头半大的小牛，孩子在旧牛槽边站了半日，没有去看新牛。' : '屠户量了牙口，把钱数在棚门口。你牵回一头半大的小牛，旧牛槽空了半日，才想起该添草。', effects: [resource('money', 2), ifChild(person('child', { trust: 50 })), flag('ox-sold-old'), flag('ox-calf-bought')] },
+      { id: 'share', days: 6, title: '与周家合养一头小牛，旧牛留着养老', next: 'story-ox-calf', outcome: state => hasChild(state) ? '两家凑钱牵回一头小牛，说好养在周家棚里，草料轮流出。旧牛不用再下地，孩子每天仍去给它添一把草。' : '两家凑钱牵回一头小牛，说好养在周家棚里，草料轮流出。旧牛不用再下地，你每天仍去给它添一把草。', effects: [resource('money', -1), ties(1), person('neighbor', { trust: 62 }), flag('ox-shared-calf')] },
+    ],
+  },
+  {
+    id: 'story-ox-calf', story: true, line: 'ox', roles: ['farmer'],
+    requires: { ageMin: 52, ageMax: 59 }, basis: 'inference',
+    source: { title: '《唐六典》卷三·户部', quote: '里正兼课植农桑，催驱赋役。' },
+    historyNote: '史实：里正劝课农桑见《唐六典》卷三；牛马买卖须立券见《唐律疏议》杂律第422条。推断：草料只够一头、卖牛与借草料为游戏推演；虚构：对白与选择。',
+    title: state => hasChild(state) ? '棚里站不下两头' : '草料只够一头过冬',
+    text: state => hasChild(state)
+      ? '前年牵回的小牛已经能拉犁，棚里却只备下一头过冬的草料。周老六说不如卖掉一头，换些草料；孩子说两头都留着，他多割一季草。你摸了摸两头牛的背，一老一小，都瘦。屋檐下还堆着半捆湿草，底下那捆已经发黑，牛闻了闻就走开。里正从门口过，说今年草贵，能卖一头也是条路。'
+      : '前年牵回的小牛已经能拉犁，棚里却只备下一头过冬的草料。周老六说不如卖掉一头，换些草料；你摸了摸两头牛的背，一老一小，都瘦。屋檐下还堆着半捆湿草，底下那捆已经发黑，牛闻了闻就走开。夜里风从棚缝钻进来，你把草帘又压了一块石头，雪快下来了。',
+    options: [
+      { id: 'sell', days: 4, title: '卖掉小牛，换草料过冬', next: 'story-ox-old', outcome: state => hasChild(state) ? '买主牵走小牛，孩子站在棚口看了很久。草料堆进了棚，老牛这个冬天没有饿着。' : '买主牵走小牛，棚里一下空了半边。草料堆进来，老牛这个冬天没有饿着。', effects: [resource('money', 2), ifChild(person('child', { trust: 54 })), flag('ox-calf-sold')] },
+      { id: 'borrow', days: 3, title: '向周家借草料，秋后还工', next: 'story-ox-old', outcome: '周老六匀出两捆干草，说秋后还他两天工。两头牛都留了下来，棚里挤得转不开身。', effects: [obligation({ id: 'ox-fodder-loan', kind: 'labor', creditor: 'neighbor', amount: 2, note: '借草料，秋后还两天工', dueDay: 200 }), ties(1), person('neighbor', { trust: 60 }), flag('ox-fodder-borrowed')] },
+      { id: 'cut', days: 8, title: '带上人，多割一季草', next: 'story-ox-old', outcome: state => hasChild(state) ? '你带着孩子去坡上割了几天草，背回来时两人的肩都磨红了。草料勉强够两头牛吃到开春。' : '你一个人去坡上割了几天草，背回来时肩磨红了。草料勉强够两头牛吃到开春。', effects: [health(-2), ties(2), flag('ox-fodder-cut')] },
+    ],
+  },
+  {
     id: 'story-ox-old', story: true, line: 'ox', roles: ['farmer'],
     requires: { ageMin: 60, ageMax: 85 }, basis: 'inference',
     source: {
@@ -199,14 +232,14 @@ export const oxStory = [
       quote: '六十为“老”。……凡庶人年八十及笃疾，给侍丁一人；九十，给二人；百岁，三人。皆先尽子孙，次取近亲，次取轻色丁。',
     },
     historyNote: '“六十为老”与给侍丁“先尽子孙，次取近亲”为《唐六典》卷三原文；本幕把“晚年依靠谁”落到具体的人，具体家户是否有人侍奉仍属虚构。',
-    title: '牛棚前，谁来接这把锄',
-    text: '牛棚的柱子歪了，你扶着门框站了很久。牛绳还挂在钉上，磨得发白。孩子从地里回来，把锄靠在墙边，说今年的犁沟还是歪的。你想教他看牛的牙口、听牛反刍的声音、认犁沟的深浅；也想去周家，把当年那页旧账了结。风从渠那边过来，牛铃响了一声，棚里已经空了。',
+    title: state => hasChild(state) ? '牛棚前，谁来接这把锄' : '邻家后生来问怎样扶犁',
+    text: state => `牛棚的柱子歪了，你扶着门框站了很久。牛绳还挂在钉上，磨得发白。${hasChild(state) ? '孩子从地里回来，把锄靠在墙边，说今年的犁沟还是歪的。' : '隔壁的后生站在门外，手扶着犁，说新翻的两道沟总是走歪，想请你去看看。'}你想教他看牛的牙口、听牛反刍的声音、认犁沟的深浅；也想去周家，把当年那页旧账了结。风从渠那边过来，牛铃响了一声，棚里已经空了。`,
     options: [
       {
-        id: 'teach', title: '领孩子进棚，把看牛的法子一样样教给他', days: 10, next: null,
-        outcome: '你让他摸牛的牙口，教他听反刍的声。他学得慢，临走时把你扶到门槛上坐下，说往后这棚他来扫。',
+        id: 'teach', title: state => hasChild(state) ? '领孩子进棚，把看牛的法子一样样教给他' : '领邻家后生去田头，教他看牛扶犁', days: 10, next: null,
+        outcome: state => hasChild(state) ? '你让他摸牛的牙口，教他听反刍的声。他学得慢，临走时把你扶到门槛上坐下，说往后这棚他来扫。' : '你扶着田边的树，教后生松一松缰绳，让牛缓着走。到地头时，犁沟已经直了些。',
         effects: [
-          flag('child-learns-ox'), skill('farm', 1), person('child', { known: true, trust: 62, role: 'farmer' }),
+          ifChild(flag('child-learns-ox')), skill('farm', 1), ifChild(person('child', { known: true, trust: 62, role: 'farmer' })),
           ties(1), object('ox', { condition: 'remembered' }),
         ],
       },

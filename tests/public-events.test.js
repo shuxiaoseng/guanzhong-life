@@ -54,7 +54,7 @@ test('the 790 drought affects farmer and potter differently and opens relief', (
   const potterLater = advance(potter, 35 * 360)
   assert.ok(farmerLater.world.public.some(item => item.id === 'drought-790'))
   assert.equal(farmerLater.objects.field.condition, 'drought')
-  assert.equal(potterLater.objects.field?.condition, 'in-hand')
+  assert.equal(potterLater.objects.field, undefined)
   assert.equal(potterLater.household.resources.money, 0)
   assert.ok(eligibleEvents(farmerLater).some(item => item.event.id === 'common-drought-relief'))
 })

@@ -29,13 +29,15 @@ const AGE_BANDS = {
   'story-ox-young': [16, 19],
   'story-ox-adult': [25, 30],
   'story-ox-middle': [35, 45],
+  'story-ox-old-cow': [46, 55],
+  'story-ox-calf': [52, 59],
   'story-ox-old': [60, 85],
 }
 
-test('the ox line is six authored scenes, from story-ox-child to story-ox-old', () => {
+test('the ox line is eight authored scenes, from story-ox-child to story-ox-old', () => {
   assert.deepEqual(
     oxStory.map(event => event.id),
-    ['story-ox-child', 'story-ox-teen', 'story-ox-young', 'story-ox-adult', 'story-ox-middle', 'story-ox-old'],
+    ['story-ox-child', 'story-ox-teen', 'story-ox-young', 'story-ox-adult', 'story-ox-middle', 'story-ox-old-cow', 'story-ox-calf', 'story-ox-old'],
   )
   for (const event of oxStory) {
     assert.equal(event.story, true, `${event.id} must be a story scene`)
@@ -120,7 +122,9 @@ test('a farmer can walk the whole ox line from child to old', () => {
     [12, 'story-ox-teen', 'borrow', 'story-ox-young'],
     [16, 'story-ox-young', 'return', 'story-ox-adult'],
     [25, 'story-ox-adult', 'share', 'story-ox-middle'],
-    [35, 'story-ox-middle', 'treat', 'story-ox-old'],
+    [35, 'story-ox-middle', 'treat', 'story-ox-old-cow'],
+    [46, 'story-ox-old-cow', 'keep', 'story-ox-calf'],
+    [52, 'story-ox-calf', 'cut', 'story-ox-old'],
   ]
   for (const [age, id, optionId, next] of path) {
     state = setAge(state, age)
@@ -142,6 +146,7 @@ test('a farmer can walk the whole ox line from child to old', () => {
   }
 
   assert.equal(state.story.scene, 'story-ox-old')
+  state.household.children = ['child']
   const lastOptions = optionIds(state, 'story-ox-old')
   assert.ok(lastOptions.length >= 2)
   state = take(state, 'story-ox-old', 'teach')

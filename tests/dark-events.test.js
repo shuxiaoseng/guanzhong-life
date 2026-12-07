@@ -41,7 +41,7 @@ test('a potter can pass off shoddy goods and face the buyer later', () => {
   let state = adult('potter')
   state.objects.kiln.condition = 'firing'
   const cheated = choose(pending(state, 'potter-shoddy-order'), 'potter-shoddy-order', 'mix')
-  assert.equal(cheated.household.resources.money, 7)
+  assert.equal(cheated.household.resources.money, state.household.resources.money + 3)
   assert.equal(cheated.character.reputation, 27)
   assert.equal(cheated.people.merchant.trust, 30)
   assert.ok(cheated.character.traits.includes('passed-off-shoddy'))

@@ -1,6 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createGame, pickEvent } from '../game/engine.js'
+import { resolveEvent } from '../game/events.js'
+import { getEvent } from '../game/content/index.js'
+import { setAge } from '../game/model.js'
 
 const option = [{ id: 'go', title: '过一日', outcome: '日子过去。', effects: [] }]
 const event = (id, family, weight = 5) => ({ id, family, title: id, text: '寻常一日。', options: option, weight, priority: 10 })
@@ -33,4 +36,24 @@ test('the only candidate is still offered instead of returning nothing', () => {
   const s = state()
   s.journal = [{ eventId: 'common-a', title: 'a', outcome: 'a' }]
   assert.equal(pickEvent(s, library(a)).id, 'common-a')
+})
+
+
+test('常常出现的夜读与歇工按次数轮换文案', () => {
+  const base = setAge(createGame({ seed: 7, year: 739, roleId: 'farmer' }), 40)
+  const withCount = (id, n) => ({ ...base, eventState: { ...base.eventState, counts: { [id]: n } } })
+  const texts = [1, 2, 3].map(n => resolveEvent(getEvent('common-study'), withCount('common-study', n)).text)
+  assert.equal(new Set(texts).size, 3)
+  const outcomes = [1, 2, 3].map(n => resolveEvent(getEvent('common-study'), withCount('common-study', n)).options.find(option => option.id === 'study').outcome)
+  assert.equal(new Set(outcomes).size, 3)
+  const rests = [1, 2, 3].map(n => resolveEvent(getEvent('common-rest'), withCount('common-rest', n)).options.find(option => option.id === 'rest').outcome)
+  assert.equal(new Set(rests).size, 3)
+  for (const id of [
+    'common-exam-notice', 'common-settle-old-debt', 'farmer-winter-work', 'common-war-shortage',
+    'farmer-sow', 'farmer-irrigation', 'farmer-harvest',
+    'potter-wedge', 'potter-form', 'potter-firing', 'potter-order', 'potter-clay', 'potter-kiln-repair', 'potter-fuel',
+  ]) {
+    const variants = [1, 2, 3].map(n => resolveEvent(getEvent(id), withCount(id, n)).text)
+    assert.equal(new Set(variants).size, 3, `${id} should rotate three texts`)
+  }
 })

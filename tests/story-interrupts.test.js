@@ -132,3 +132,20 @@ test('a story-line farmer can marry and have a child without leaving the line', 
   assert.equal(born.world.flags['child'], true)
   assert.equal(born.household.children.length, 1)
 })
+
+test('中男杂徭作为故事中断，在 16–20 岁插入并 resume 原线', () => {
+  let exposed = null
+  for (let seed = 1; seed <= 80; seed++) {
+    const state = base(seed)
+    state.clock.year = 760
+    state.world.year = 760
+    state.story.interrupts = ['story-war-755']
+    const opened = openNextEvent(state)
+    if (opened.pending?.eventId === 'story-corvee-teen') { exposed = opened; break }
+  }
+  assert.ok(exposed, 'expected at least one exposed seed')
+  assert.equal(exposed.story.resume, 'story-water-ox')
+  const next = step(exposed, 'story-corvee-teen', 'serve')
+  assert.equal(next.story.scene, 'story-water-ox')
+  assert.equal(next.world.flags['corvee-teen-served'], true)
+})

@@ -1,4 +1,4 @@
-import { advance, advanceToNextEvent, choose as chooseEngine, createGame, currentEvent, openNextEvent } from './engine.js'
+import { advance, advanceToNextEvent, choose as chooseEngine, createGame, currentEvent, openNextEvent, storyGapSummary } from './engine.js'
 import { publicEvents } from './content/world/index.js'
 import { deserializeState, MAX_AGE, relationshipRoster, setAge, STAGES, stageForAge } from './model.js'
 import { roleProfile, roleProfiles } from './content/index.js'
@@ -156,9 +156,9 @@ function engineView() {
     ).join('')
     const homes = Object.values(roleProfiles).filter(profile => profile.startable).map(profile =>
       '<button type="button" class="origin-card" data-engine-start="' + html(profile.id) + '">' +
-      '<span class="origin-card-seal" aria-hidden="true">' + html(roleSeals[profile.id] ?? profile.label[0]) + '</span>' +
+      '<span class="origin-card-seal" aria-hidden="true">' + html(profile.seal ?? roleSeals[profile.id] ?? profile.label[0]) + '</span>' +
       '<strong>' + html(profile.label) + '人家</strong>' +
-      '<span>' + html(descriptions[profile.id] ?? '') + '</span>' +
+      '<span>' + html(profile.description ?? descriptions[profile.id] ?? '') + '</span>' +
       '<i aria-hidden="true">→</i></button>'
     ).join('')
 
@@ -325,6 +325,8 @@ function engineView() {
       '</ul></details>'
     : ''
 
+  const storyGap = event && !finale ? storyGapSummary(engineLife, event) : ''
+
   const feedbackBanner = last && !finale
     ? '<div class="feedback" role="status"><span class="feedback-badge">上回抉择</span><div class="feedback-body">' +
       html(last.outcome) + renderDeltaStrip(lastEngineDeltas) + '</div></div>'
@@ -373,6 +375,7 @@ function engineView() {
       '<section class="paper scene-paper' + animClass + '">' +
         feedbackBanner +
         storyRecap +
+        (storyGap ? '<p class="story-gap">' + html(storyGap) + '</p>' : '') +
         (event ? '<p class="story-text">' + html(event.text) + '</p>' : '') +
         choices +
         (eventMeta ? '<details class="story-source"><summary>这段故事的史实与推演说明</summary>' + eventMeta + '</details>' : '') +
@@ -433,7 +436,8 @@ function engineJournalView() {
   const rows = engineLife.journal.slice().reverse().map(entry =>
     '<li><time>' + entry.year + ' 年 · ' + (seasonLabels[entry.season] ?? entry.season) + '</time><div><h3>' + html(entry.title) + '</h3><p>' + html(entry.outcome) + '</p></div></li>'
   ).join('')
-  return '<div class="secondary paper fade-in"><div class="secondary-header"><div><h1 tabindex="-1">新人生手记</h1><p class="intro">共记下 ' + engineLife.journal.length + ' 次抉择，按岁月倒序排录。</p></div>' +
+  const choices = engineLife.journal.filter(entry => entry.eventId !== 'life-end').length
+  return '<div class="secondary paper fade-in"><div class="secondary-header"><div><h1 tabindex="-1">新人生手记</h1><p class="intro">共记下 ' + choices + ' 次抉择，按岁月倒序排录。</p></div>' +
     '<a class="outline" href="#engine">← 返回新人生</a></div>' +
     (rows ? '<ol class="journal">' + rows + '</ol>' : '<p class="intro">还没有记下抉择。</p>') + '</div>'
 }
@@ -517,9 +521,17 @@ root.addEventListener('click', (event) => {
   } else if (button.dataset.engineStart) {
     const year = selectedOrigin === 'adult' ? 755 : Number(selectedOrigin)
     const roleId = button.dataset.engineStart
-    const story = roleId === 'farmer' ? (selectedOrigin === 'adult' ? 'adult' : 'farmer') : roleId === 'potter' ? 'potter' : undefined
+    const profile = roleProfile(roleId)
+    const story = roleId === 'farmer'
+      ? (selectedOrigin === 'adult' ? 'adult' : 'farmer')
+      : profile?.storyStart
+        ? roleId
+        : roleId === 'potter' ? 'potter' : undefined
     const newborn = createGame({ seed: Date.now() & 0xffff, year, roleId, story, survival: true })
-    if (story === 'potter' && selectedOrigin === 'adult') newborn.story.scene = 'story-potter-teen'
+    if (selectedOrigin === 'adult') {
+      if (story === 'potter') newborn.story.scene = 'story-potter-teen'
+      else if (profile?.adultStoryStart) newborn.story.scene = profile.adultStoryStart
+    }
     engineLife = openNextEvent(selectedOrigin === 'adult' ? setAge(newborn, 16) : newborn)
     lastEngineDeltas = []
     lastChangedKeys = new Set()

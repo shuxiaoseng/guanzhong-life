@@ -1,4 +1,6 @@
 import { effect } from '../effect.js'
+import { hasChild } from '../../events.js'
+import { ifChild } from './shared.js'
 
 const flag = (key, value = true) => effect('flag', { key, value })
 const resource = (key, delta) => effect('resource', { key, delta })
@@ -126,32 +128,63 @@ export const grainStory = [
     title: '荒年的田',
     text: '连着两季少雨，粟苗没长过膝盖。县里开了常平仓平粜，粮价还是压不下去。有人来问田卖不卖，价钱只够换一冬的粮；周家说若你守着田，他家可以匀一点粮，等秋后再说。你把田埂上的土捏碎，指缝里全是干末。周家的孩子从田埂上跑过去，手里提着一只空桶。',
     options: [
-      { id: 'hold', title: '守住田，向周家借粮撑到下一季', days: 20, next: 'story-grain-old', outcome: '周家匀出半袋粮，你按了手印，说秋后还。田没有卖，犁还靠在檐下。', effects: [resource('food', 1), flag('field-kept'), flag('grain-field-kept'), flag('famine-borrowed'), obligation({ id: 'famine-grain', kind: 'grain-loan', creditor: 'neighbor', amount: 1, note: '荒年借粮', dueDay: 180 })] },
-      { id: 'sell', title: '卖地换粮，先把这一冬过了', days: 20, next: 'story-grain-old', outcome: '买主量了田界，把钱放在桌上。你收拾农具时，周家站在田埂上看着，没有过来。', effects: [resource('money', 4), object('field', { condition: 'sold' }), flag('sold-field'), flag('grain-field-sold')] },
+      { id: 'hold', title: '守住田，向周家借粮撑到下一季', days: 20, next: 'story-grain-granary', outcome: '周家匀出半袋粮，你按了手印，说秋后还。田没有卖，犁还靠在檐下。', effects: [resource('food', 1), flag('field-kept'), flag('grain-field-kept'), flag('famine-borrowed'), obligation({ id: 'famine-grain', kind: 'grain-loan', creditor: 'neighbor', amount: 1, note: '荒年借粮', dueDay: 180 })] },
+      { id: 'sell', title: '卖地换粮，先把这一冬过了', days: 20, next: 'story-grain-granary', outcome: '买主量了田界，把钱放在桌上。你收拾农具时，周家站在田埂上看着，没有过来。', effects: [resource('money', 4), object('field', { condition: 'sold' }), flag('sold-field'), flag('grain-field-sold')] },
     ],
   },
   {
     id: 'story-grain-debt', story: true, line: 'grain', roles: ['farmer'],
     requires: { ageMin: 35, ageMax: 45 }, basis: 'inference', source: debtSource,
     historyNote: '负债违契不偿的处罚见《唐律疏议》卷二十六；本幕债主上门对账、以工抵账与再宽一季为游戏虚构，未写具体利息。',
-    title: '门后的旧账',
-    text: '债主拿着门后木板上的记号来对账，一笔是借种，一笔是借粮。孩子要添衣，田里又等着下种；卖地能一次还清，用工抵账则要把田留到明年。债主说不急在这一日，但账总要有个了结。你摸到木板背面还有一道旧刻痕，是父亲当年留下的。',
+    title: state => hasChild(state) ? '门后的旧账' : '旧屋门后的欠账',
+    text: state => `债主拿着门后木板上的记号来对账，一笔是借种，一笔是借粮。${hasChild(state) ? '孩子要添衣' : '旧屋的屋顶漏雨，得换些茅草'}，田里又等着下种；卖地能一次还清，用工抵账则要把田留到明年。债主说不急在这一日，但账总要有个了结。你摸到木板背面还有一道旧刻痕，是父亲当年留下的。`,
     options: [
-      { id: 'sell', title: '卖地，把旧账一次还清', days: 20, next: 'story-grain-old', outcome: '债主收了钱，把木板上的记号一道一道刮掉。田界石被买主挪走时，你没有去看。', effects: [resource('money', 2), object('field', { condition: 'sold' }), flag('sold-field'), flag('grain-field-sold'), flag('debt-cleared')] },
-      { id: 'labor', title: '用工抵账，田留着', days: 30, next: 'story-grain-old', outcome: '你给债主家做了几季短工，账一笔笔划去。田还在，只是每年的力气先归别人。', effects: [health(-2), flag('debt-labor'), flag('field-kept'), flag('grain-field-kept')] },
-      { id: 'delay', title: '再宽一季，先顾孩子', days: 20, next: 'story-grain-old', outcome: '债主把木板留在门后，说下一季再来。孩子添了衣，田里也下了种，账还挂着。', effects: [ties(1), flag('debt-open'), flag('grain-debt-open')] },
+      { id: 'sell', title: '卖地，把旧账一次还清', days: 20, next: 'story-grain-granary', outcome: '债主收了钱，把木板上的记号一道一道刮掉。田界石被买主挪走时，你没有去看。', effects: [resource('money', 2), object('field', { condition: 'sold' }), flag('sold-field'), flag('grain-field-sold'), flag('debt-cleared')] },
+      { id: 'labor', title: '用工抵账，田留着', days: 30, next: 'story-grain-granary', outcome: '你给债主家做了几季短工，账一笔笔划去。田还在，只是每年的力气先归别人。', effects: [health(-2), flag('debt-labor'), flag('field-kept'), flag('grain-field-kept')] },
+      { id: 'delay', title: state => hasChild(state) ? '再宽一季，先顾孩子' : '再宽一季，先补旧屋漏雨的地方', days: 20, next: 'story-grain-granary', outcome: state => `债主把木板留在门后，说下一季再来。${hasChild(state) ? '孩子添了衣' : '屋顶的漏处补上了'}，田里也下了种，账还挂着。`, effects: [ties(1), flag('debt-open'), flag('grain-debt-open')] },
+    ],
+  },
+  {
+    id: 'story-grain-granary', story: true, line: 'grain', roles: ['farmer'],
+    requires: { ageMin: 46, ageMax: 55 }, basis: 'inference',
+    source: granarySource,
+    historyNote: '史实：太府寺常平所掌为岁丰籴、岁饥粜，见《唐六典》卷二十；私家仓房修葺、分粮与趁价卖粮为游戏推演。虚构：塌角受潮、孩子分户与里正催税的具体对白。',
+    title: state => hasChild(state) ? '仓房漏了，粮放在哪' : '仓房漏了，粮往哪儿放',
+    text: state => hasChild(state)
+      ? '秋收后连着几场雨，仓房西北角塌了一小块，靠墙的粮袋受了潮。孩子已经成家，说不如把粮分到两边屋里；里正又踩着泥来催下一季的税，说上面的簿子已经画了红。修仓要钱，分粮要粮，趁价高卖一半也能换现钱。你站在仓门口，闻着潮粟的味道，手在粮袋上按了按。'
+      : '秋收后连着几场雨，仓房西北角塌了一小块，靠墙的粮袋受了潮。里正又踩着泥来催下一季的税，说上面的簿子已经画了红。修仓要钱，分粮给族里刚分户的后生也是一条路，趁价高卖一半也能换现钱。你站在仓门口，闻着潮粟的味道，手在粮袋上按了按。',
+    options: [
+      { id: 'repair', days: 8, title: '先修仓，宁可少吃一口', next: 'story-grain-split', outcome: '你请人补了墙，又把受潮的粮摊在檐下晒。仓里少了几斗，往后的雨天却不用再拿盆接水。', effects: [resource('money', -2), resource('food', -1), flag('granary-repaired')] },
+      { id: 'split', days: 5, title: state => hasChild(state) ? '把粮分给成家的孩子，各过各的' : '把粮分一份给族里刚分户的后生', next: 'story-grain-split', outcome: state => hasChild(state) ? '你把粮袋分成两堆，让孩子挑走一堆。仓里空了一半，院里的说话声也少了。' : '你把粮分出一份，送到族里后生的新屋。仓里空了一半，往后借他的牛也方便些。', effects: [resource('food', -2), ties(2), ifChild(person('child', { trust: 64 })), flag('grain-split-household')] },
+      { id: 'sell', days: 4, title: '趁粮价还没落，卖一半', requires: { minResource: { food: 2 } }, next: 'story-grain-split', outcome: '你把一半新粟卖给收粮的人，换回一串钱。粮价第二年春果然落了，你却没有粮再卖。', effects: [resource('money', 2), resource('food', -1), flag('grain-sold-high')] },
+    ],
+  },
+  {
+    id: 'story-grain-split', story: true, line: 'grain', roles: ['farmer'],
+    requires: { ageMin: 50, ageMax: 57 }, basis: 'inference',
+    source: { title: '《唐律疏议》卷十二·户婚第155条', quote: '诸祖父母、父母在，而子孙别籍、异财者，徒三年。' },
+    historyNote: '史实：父母在世而子孙别籍异财徒三年，见《唐律疏议》户婚第155条；里正改手实与分产不分户为游戏推演。虚构：分家、租田与一家人怎么处的对白。',
+    title: state => hasChild(state) ? '孩子要分出去过' : '族里后生来问承户的事',
+    text: state => hasChild(state)
+      ? '孩子成了家，媳妇提出分爨另过。里正翻了旧簿，说父母在世，子孙别籍要按律治罪，只能先分产不分户。田、仓里的粮和门后的旧账都要先划清。你握着那袋留种的粟，想着一家人往后怎么处。灶上还温着昨天的粥，媳妇把碗一只只收进柜里，没有看你。'
+      : '族里后生要分户另过，来问你承户的手实怎么改。里正说父母在世别籍有罪，可你们这一支没有子嗣，往后户名总要有人接。你翻出旧手实，看着上头的名字，想了很久。灶上还温着昨天的粥，屋里只有你一个人，碗筷碰在一起很响。',
+    options: [
+      { id: 'divide', days: 10, title: '先分产不分户，田划出一块给他种', next: 'story-grain-old', outcome: state => hasChild(state) ? '你把靠渠的一小块田划给孩子，粮也分了一份出去。户册仍写在一处，锅灶却分开了。' : '你把靠渠的一小块田划给后生种，手实仍写在一处。他逢年过节仍来添一炷香。', effects: [resource('food', -1), ties(1), flag('grain-property-divided')] },
+      { id: 'together', days: 6, title: state => hasChild(state) ? '不分，仍在一口锅里吃饭' : '不分户，手实仍写在一处', next: 'story-grain-old', outcome: state => hasChild(state) ? '你没有点头分家。媳妇沉着脸收了几日碗筷，后来也就照旧了。仓里的粮没有再往外分。' : '你没有点头分户。后生沉着脸走了，逢年过节仍来坐一坐。仓里的粮没有再往外分。', effects: [ties(2), flag('grain-household-together')] },
+      { id: 'lease', days: 8, title: '把田租出去，留一份口粮养老', next: 'story-grain-old', outcome: '你把田租给族里人种，按季收一点粮。仓里空出一块地方，你坐着的时候多了。', effects: [resource('money', 2), resource('food', 1), flag('grain-field-leased')] },
     ],
   },
   {
     id: 'story-grain-old', story: true, line: 'grain', roles: ['farmer'],
     requires: { ageMin: 60, ageMax: 85 }, basis: 'fiction',
+    source: { title: '项目史料整理《唐代户籍制度与出生附籍》' },
     historyNote: '仓门、种袋与旧账交后辈为游戏虚构；唐代家户传承、田宅与债务继承需按律令及出土文书另核，本幕只收束粮线。',
-    title: '仓门的木闩',
-    text: '仓门的木闩换过三回，门槛也被踩得凹下去。后辈站在仓里，问哪一袋是明年的种，哪一袋该先吃。你把袋上的记号一一指过去，又想起当年父亲把一袋粟推到门槛上的那个秋后。风从门缝进来，吹动梁下挂着的旧簸箕。后辈没有立刻接话，只把袋口重新扎紧。',
+    title: state => hasChild(state) ? '仓门的木闩' : '旧屋里还留着一袋种',
+    text: state => `仓门的木闩换过三回，门槛也被踩得凹下去。${hasChild(state) ? '孩子' : '邻家后生'}站在仓里，问哪一袋是明年的种，哪一袋该先吃。你把袋上的记号一一指过去，又想起当年父亲把一袋粟推到门槛上的那个秋后。风从门缝进来，吹动梁下挂着的旧簸箕。对方没有立刻接话，只把袋口重新扎紧。`,
     options: [
-      { id: 'pass', title: '把选种、看仓门的法子交出去', days: 30, next: null, outcome: '你让后辈自己摸一遍袋里的粟，再告诉他哪几粒该留下。仓门的木闩交到他手里，比你想的要沉。', effects: [flag('grain-line-kept'), skill('farm'), person('child', { trust: 60 })] },
-      { id: 'settle', title: '把当年借粮、借种的旧账说清', requires: { any: [{ flag: 'grain-owed' }, { flag: 'old-debt-open' }, { flag: 'grain-debt-open' }, { flag: 'seed-borrowed' }, { flag: 'famine-borrowed' }] }, days: 30, next: null, outcome: '你让后辈把门后的木板取下来，一笔一笔对给他听。该还的还，该免的免，木板最后被劈成了柴。', effects: [flag('grain-debt-settled'), ties(1), reputation(1)] },
-      { id: 'cart', title: '搭后辈的车，再去县里看那扇铺门', requires: { flag: 'county-cart-contact' }, days: 30, next: null, outcome: '车在铺门前停稳，后辈伸手扶你下来。掌柜已经换了人，门框上的旧记号还在。', effects: [flag('cart-child-legacy'), ties(1)] },
+      { id: 'pass', title: state => hasChild(state) ? '把选种、看仓门的法子教给孩子' : '把挑种的法子教给邻家后生', days: 30, next: null, outcome: state => hasChild(state) ? '你让孩子自己摸一遍袋里的粟，再告诉他哪几粒该留下。仓门的木闩交到他手里，比你想的要沉。' : '你让邻家后生抓一把粟，挑出最饱满的几粒。他捧着种回去，你独自把旧屋的仓门掩好。', effects: [flag('grain-line-kept'), skill('farm'), ifChild(person('child', { trust: 60 }))] },
+      { id: 'settle', title: '把当年借粮、借种的旧账说清', requires: { any: [{ flag: 'grain-owed' }, { flag: 'old-debt-open' }, { flag: 'grain-debt-open' }, { flag: 'seed-borrowed' }, { flag: 'famine-borrowed' }] }, days: 30, next: null, outcome: state => hasChild(state) ? '你让孩子把门后的木板取下来，一笔一笔对给他听。该还的还，该免的免，木板最后被劈成了柴。' : '你把旧木板带去债主家，当面一笔笔对清。回到旧屋时，门后已经空了。', effects: [flag('grain-debt-settled'), ties(1), reputation(1)] },
+      { id: 'cart', title: state => hasChild(state) ? '搭孩子的车，再去县里看那扇铺门' : '搭邻家后生的车，再看看县里那扇铺门', requires: { flag: 'county-cart-contact' }, days: 30, next: null, outcome: state => `车在铺门前停稳，${hasChild(state) ? '孩子' : '邻家后生'}伸手扶你下来。掌柜已经换了人，门框上的旧记号还在。`, effects: [ifChild(flag('cart-child-legacy')), effect('flag', { key: 'cart-legacy', value: true }), ties(1)] },
     ],
   },
 ]

@@ -23,6 +23,8 @@ const AGE_WINDOWS = {
   'story-study-clerk': [20, 30],
   'story-study-home': [20, 30],
   'story-study-child-book': [35, 45],
+  'story-study-school': [46, 55],
+  'story-study-son-exam': [52, 59],
   'story-study-old': [60, 85],
 }
 
@@ -127,7 +129,9 @@ test('六段年龄窗口按 child→teen→young→adult→middle→old 排开�
 })
 
 test('从私塾窗外一路走到晚年书箱，最后 next: null 收束这条线', () => {
-  const beforeOld = walk(start(605), [
+  const seedState = start(605)
+  seedState.household.resources.money = 10
+  const beforeOld = walk(seedState, [
     ['story-study-child', 'listen', 12],
     ['story-study-teen', 'borrow', 16],
     ['story-study-young', 'pay', 17],
@@ -136,11 +140,13 @@ test('从私塾窗外一路走到晚年书箱，最后 next: null 收束这条�
     ['story-study-capital', 'classmate', 22],
     ['story-study-result', 'office', 23],
     ['story-study-office', 'county', 35],
-    ['story-study-child-book', 'school', 60],
+    ['story-study-child-book', 'school', 48],
+    ['story-study-school', 'county', 52],
+    ['story-study-son-exam', 'fund', 60],
   ])
   assert.equal(beforeOld.story.scene, 'story-study-old')
   assert.equal(beforeOld.character.age, 60)
-  assert.equal(beforeOld.story.history.length, 9)
+  assert.equal(beforeOld.story.history.length, 11)
 
   const done = step(beforeOld, 'story-study-old', 'keep')
   assert.ok(done)
@@ -148,9 +154,9 @@ test('从私塾窗外一路走到晚年书箱，最后 next: null 收束这条�
   assert.equal(done.story.scene, null)
   assert.equal(done.pending, null)
   assert.equal(done.story.line, 'study')
-  assert.equal(done.story.history.length, 10)
+  assert.equal(done.story.history.length, 12)
   assert.equal(done.story.history.at(-1).scene, 'story-study-old')
-  assert.ok(done.journal.some(entry => entry.eventId === 'story-study-old' && entry.title === '晚年书箱'))
+  assert.ok(done.journal.some(entry => entry.eventId === 'story-study-old' && entry.title === '独自打开旧书箱'))
 
   // 学线只写自己的 study-story-* 旗标，不碰既有事件在用的旗标。
   for (const key of ['path-study', 'study-window-seen', 'study-schooled', 'exam-registered', 'exam-failed']) {
@@ -250,7 +256,9 @@ test('赴京的四条门路各自留下关系、钱或欠约，晚年还能写�
   const late = walk(classmate, [
     ['story-study-result', 'office', 23],
     ['story-study-office', 'county', 35],
-    ['story-study-child-book', 'field', 60],
+    ['story-study-child-book', 'field', 48],
+    ['story-study-school', 'field', 52],
+    ['story-study-son-exam', 'stop', 60],
   ])
   assert.ok(optionIds('story-study-old', late).includes('reply-letter'))
   const replied = step(late, 'story-study-old', 'reply-letter')

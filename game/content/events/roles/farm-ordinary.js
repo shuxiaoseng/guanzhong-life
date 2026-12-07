@@ -1,4 +1,5 @@
 import { effect } from '../../effect.js'
+import { resolveChild } from '../../../events.js'
 
 // 普通好事与偶然：不接战争、灾害、冤案，也不设强制主线。
 // 回响优先落在 flag、人、物件和欠约上，方便多年后的事件继续读取。
@@ -152,30 +153,33 @@ export const farmOrdinaryEvents = [
         id: 'doctor', title: '天一亮就去县里请医', days: 2,
         requires: { minResource: { money: 2 } },
         outcome: '你把医者请到家里。他看了孩子的舌苔，留下一包药，说今夜还要有人守着。药钱花得心疼，孩子的烧到后半夜才退。',
-        effects: [
-          money(-2), health(-2),
-          person('child', { trust: 75, feverCare: 'doctor', recovered: true }),
-          flag('child-fever-doctor'), flag('child-recovered'),
-        ],
+        effects: state => {
+          const childId = resolveChild(state, { minAge: 0, maxAge: 8, role: 'youngest' })
+          return [money(-2), health(-2),
+            effect('person', { id: childId, value: { trust: 75, feverCare: 'doctor', recovered: true } }),
+            flag('child-fever-doctor'), flag('child-recovered')]
+        },
       },
       {
         id: 'folk', title: '用湿布和灶边的草药先退热', days: 1,
         requires: { minResource: { food: 1 } },
         outcome: '你和伴侣轮流换布，又煎了一把旧方子里的草药。烧退得慢，孩子醒过来时，嘴唇还是干的。',
-        effects: [
-          food(-1), health(-1),
-          person('child', { trust: 70, feverCare: 'folk', recovered: true }),
-          flag('child-fever-folk'), flag('child-recovered'),
-        ],
+        effects: state => {
+          const childId = resolveChild(state, { minAge: 0, maxAge: 8, role: 'youngest' })
+          return [food(-1), health(-1),
+            effect('person', { id: childId, value: { trust: 70, feverCare: 'folk', recovered: true } }),
+            flag('child-fever-folk'), flag('child-recovered')]
+        },
       },
       {
         id: 'wait', title: '先守着，等天亮再说', days: 1,
         outcome: '你把灯芯拨亮，守到鸡叫。孩子出了一身汗，烧慢慢退了，人却瘦了一圈。你心里知道，这一夜是侥幸。',
-        effects: [
-          health(-2),
-          person('child', { trust: 62, feverCare: 'waited', recovered: true }),
-          flag('child-fever-waited'), flag('child-recovered'),
-        ],
+        effects: state => {
+          const childId = resolveChild(state, { minAge: 0, maxAge: 8, role: 'youngest' })
+          return [health(-2),
+            effect('person', { id: childId, value: { trust: 62, feverCare: 'waited', recovered: true } }),
+            flag('child-fever-waited'), flag('child-recovered')]
+        },
       },
     ],
   },
@@ -184,7 +188,13 @@ export const farmOrdinaryEvents = [
     id: 'farmer-clerk-overcount',
     priority: 34, weight: 3, cooldownDays: 360, maxPerLife: 2,
     seasons: ['autumn'],
-    requires: { notFlag: 'tax-paid', not: { any: [{ flag: 'sold-field' }, { flag: 'farmer-handover' }, { flag: 'farmer-last-season' }] } },
+    requires: {
+      notFlag: 'tax-paid',
+      not: { any: [
+        { flag: 'tax-reported' }, { flag: 'tax-evaded-this-year' },
+        { flag: 'sold-field' }, { flag: 'farmer-handover' }, { flag: 'farmer-last-season' },
+      ] },
+    },
     basis: 'inference',
     source: { title: '《唐六典》卷三·户部', quote: '课户每丁租粟二石', url: 'https://zh.wikisource.org/zh-hans/唐六典/卷003' },
     historyNote: '课户租粟与里正催征为制度背景；簿上多算一斗、争执、找证人和忍下为游戏推演。780 年后两税另有口径，本场景只写簿上数目，不指税目。',
@@ -224,12 +234,12 @@ export const farmOrdinaryEvents = [
     ],
   },
   {
-    ...ordinary,
     id: 'farmer-broken-plough',
     priority: 38, weight: 5, cooldownDays: 180, maxPerLife: 2,
-    stages: ['young', 'middle'],
-    location: 'field', seasons: ['spring'],
-    requires: { ageMax: 55, notFlag: 'field-sown' },
+    stages: ['young', 'middle'], roles: ['farmer'],
+    seasons: ['spring'],
+    requires: { ageMax: 55, notFlag: 'sold-field', not: { object: { id: 'ox' } } },
+    source: { title: '项目史料整理《唐代职业与出身名册》T01' },
     basis: 'fiction',
     historyNote: '犁辕折断、修犁、借牛和换工为游戏虚构；唐代关中农户的犁、牛与农时背景见项目《唐代职业与出身名册》T01。',
     title: '犁辕在田里断了',

@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { choose, createGame } from '../game/engine.js'
-import { availableOptions } from '../game/events.js'
+import { availableOptions, resolveEvent, textFor } from '../game/events.js'
 import { setAge } from '../game/model.js'
 import { grainStory } from '../game/content/story/grain.js'
 
@@ -57,7 +57,7 @@ const lendPath = () => {
   return state
 }
 
-test('grain story is a complete, self-contained six-act chain', () => {
+test('grain story is a complete, self-contained chain of acts', () => {
   assert.ok(Array.isArray(grainStory))
   assert.equal(grainStory[0].id, 'story-grain-child')
   assert.equal(grainStory.at(-1).id, 'story-grain-old')
@@ -72,7 +72,7 @@ test('grain story is a complete, self-contained six-act chain', () => {
     assert.deepEqual(event.roles, ['farmer'], `${event.id} is a farmer line`)
     assert.ok(['fiction', 'inference'].includes(event.basis), `${event.id} needs a fictional/inferred basis`)
     assert.ok(event.historyNote && event.historyNote.length >= 10, `${event.id} needs a history note`)
-    const length = [...event.text].length
+    const length = [...textFor(event, fresh())].length
     assert.ok(length >= 100 && length <= 180, `${event.id} text is ${length} chars, expected 100-180`)
     assert.ok(event.options.length >= 2 && event.options.length <= 3, `${event.id} needs 2-3 options`)
 
@@ -106,6 +106,8 @@ test('the four age bands and branch scenes line up with young/middle/old stages'
     'story-grain-rent-tax': [25, 30],
     'story-grain-famine': [35, 45],
     'story-grain-debt': [35, 45],
+    'story-grain-granary': [46, 55],
+    'story-grain-split': [50, 57],
     'story-grain-old': [60, 85],
   }
   assert.deepEqual([...byId.keys()], Object.keys(bands), 'no unlisted scene sneaks into the chain')
@@ -155,15 +157,16 @@ test('grain flags stay inside the grain line and no market ticket is used for gr
     assert.ok(flags.has(key), `expected grain state ${key}`)
   }
 
-  const prose = grainStory.flatMap(event => [
-    event.title,
-    event.text,
-    ...event.options.flatMap(option => [option.title, option.outcome]),
-  ])
+  const prose = grainStory.flatMap(event => [false, true].flatMap(hasChild => {
+    const state = fresh()
+    state.world.flags.child = hasChild
+    const scene = resolveEvent(event, state)
+    return [scene.title, scene.text, ...scene.options.flatMap(option => [option.title, option.outcome])]
+  }))
   assert.ok(prose.every(text => !text.includes('市券')), '粮食买卖不写市券')
 })
 
-test('a full run walks child -> teen -> keep -> market -> tax -> famine -> old', () => {
+test('a full run walks child -> teen -> keep -> market -> tax -> famine -> granary -> old', () => {
   let state = fresh(621)
   assert.equal(state.story.scene, 'story-grain-child')
   assert.equal(state.story.line, 'grain')
@@ -186,8 +189,16 @@ test('a full run walks child -> teen -> keep -> market -> tax -> famine -> old',
   assert.equal(state.story.scene, 'story-grain-famine')
 
   state = at(state, 38, 'story-grain-famine', 'hold')
-  assert.equal(state.story.scene, 'story-grain-old')
+  assert.equal(state.story.scene, 'story-grain-granary')
   assert.equal(state.world.flags['field-kept'], true)
+
+  state = at(state, 48, 'story-grain-granary', 'repair')
+  assert.equal(state.story.scene, 'story-grain-split')
+  assert.equal(state.world.flags['granary-repaired'], true)
+
+  state = at(state, 52, 'story-grain-split', 'together')
+  assert.equal(state.story.scene, 'story-grain-old')
+  assert.equal(state.world.flags['grain-household-together'], true)
 
   assert.deepEqual(optionsAt(state, 'story-grain-old'), ['pass', 'settle', 'cart'])
   state = at(state, 62, 'story-grain-old', 'pass')
@@ -199,7 +210,7 @@ test('a full run walks child -> teen -> keep -> market -> tax -> famine -> old',
 
   assert.deepEqual(
     state.story.history.map(entry => entry.scene),
-    ['story-grain-child', 'story-grain-teen', 'story-grain-keep', 'story-grain-market', 'story-grain-rent-tax', 'story-grain-famine', 'story-grain-old'],
+    ['story-grain-child', 'story-grain-teen', 'story-grain-keep', 'story-grain-market', 'story-grain-rent-tax', 'story-grain-famine', 'story-grain-granary', 'story-grain-split', 'story-grain-old'],
   )
   assert.ok(state.story.history.every(entry => entry.option && entry.outcome))
 })
@@ -209,6 +220,9 @@ test('keeping seed and selling seed diverge in middle age and old age', () => {
   keep = at(keep, 26, 'story-grain-rent-tax', 'pay')
   assert.deepEqual(optionsAt(keep, 'story-grain-rent-tax'), ['pay', 'report'], 'a seed-keeping household has no old grain debt to defer for')
   keep = at(keep, 38, 'story-grain-famine', 'sell')
+  assert.equal(keep.story.scene, 'story-grain-granary')
+  keep = at(keep, 48, 'story-grain-granary', 'repair')
+  keep = at(keep, 52, 'story-grain-split', 'together')
   assert.equal(keep.story.scene, 'story-grain-old')
   assert.equal(keep.world.flags['sold-field'], true)
   assert.equal(keep.world.flags['grain-field-kept'], undefined)
@@ -219,12 +233,15 @@ test('keeping seed and selling seed diverge in middle age and old age', () => {
   sell = at(sell, 26, 'story-grain-rent-tax', 'defer')
   assert.equal(sell.story.scene, 'story-grain-debt')
   sell = at(sell, 38, 'story-grain-debt', 'labor')
+  assert.equal(sell.story.scene, 'story-grain-granary')
+  sell = at(sell, 48, 'story-grain-granary', 'repair')
+  sell = at(sell, 52, 'story-grain-split', 'together')
   assert.equal(sell.story.scene, 'story-grain-old')
   assert.equal(sell.world.flags['debt-labor'], true)
   assert.equal(sell.world.flags['grain-field-kept'], true)
   const sellOld = optionsAt(sell, 'story-grain-old')
 
-  assert.notEqual(keep.story.history.at(-1).scene, sell.story.history.at(-1).scene, 'different middle scene')
+  assert.notEqual(keep.story.history.at(-3).scene, sell.story.history.at(-3).scene, 'different middle scene')
   assert.deepEqual(keepOld, ['pass'], 'no grain debt, no cart: only the granary handover')
   assert.deepEqual(sellOld, ['pass', 'settle'], 'the seed loan leaves one old account to settle')
   assert.notDeepEqual(keepOld, sellOld)
@@ -242,6 +259,9 @@ test('lending grain and never lending it produce different old-age options', () 
   lend = at(lend, 26, 'story-grain-rent-tax', 'defer')
   assert.equal(lend.story.scene, 'story-grain-debt')
   lend = at(lend, 38, 'story-grain-debt', 'delay')
+  assert.equal(lend.story.scene, 'story-grain-granary')
+  lend = at(lend, 48, 'story-grain-granary', 'repair')
+  lend = at(lend, 52, 'story-grain-split', 'together')
   assert.equal(lend.story.scene, 'story-grain-old')
   const lendOld = optionsAt(lend, 'story-grain-old')
   assert.deepEqual(lendOld, ['pass', 'settle', 'cart'], 'the unreturned grain and the county cart both remain')
@@ -250,6 +270,8 @@ test('lending grain and never lending it produce different old-age options', () 
   let noLend = keepPath()
   noLend = at(noLend, 26, 'story-grain-rent-tax', 'report')
   noLend = at(noLend, 38, 'story-grain-famine', 'sell')
+  noLend = at(noLend, 48, 'story-grain-granary', 'repair')
+  noLend = at(noLend, 52, 'story-grain-split', 'together')
   assert.equal(noLend.world.flags['lent-harvest'], undefined)
   assert.equal(noLend.world.flags['grain-owed'], undefined)
   assert.equal(noLend.world.flags['county-cart-contact'], undefined)
@@ -265,6 +287,7 @@ test('going to the county with the cart leaves its own old-age scene option', ()
   cart = at(cart, 26, 'story-grain-rent-tax', 'pay')
   cart = at(cart, 38, 'story-grain-famine', 'hold')
   assert.ok(optionsAt(cart, 'story-grain-old').includes('cart'))
+  cart.household.children = ['child']
   cart = at(cart, 62, 'story-grain-old', 'cart')
   assert.equal(cart.world.flags['cart-child-legacy'], true)
   assert.equal(cart.story.done, true)

@@ -2,6 +2,9 @@ import { effect } from '../effect.js'
 
 const flag = key => effect('flag', { key })
 
+export const childPresent = { any: [{ flag: 'child' }, { minChildAge: 0 }] }
+export const ifChild = entry => ({ ...entry, when: childPresent })
+
 // 788—790 年出生的开局只推进一季，让 790 年关辅大旱的幼年场景有机会发生。
 const birthSkip = state => (state.clock.year >= 788 && state.clock.year <= 790 ? 90 : 5 * 360)
 
@@ -20,8 +23,9 @@ export const sharedStory = [
   {
     id: 'story-farmer-child', story: true, line: null, roles: ['farmer'],
     requires: { ageMin: 5, ageMax: 9 }, basis: 'fiction',
+    source: { title: '项目史料整理《唐代职业与出身名册》' },
     historyNote: '孩童在渠口、牛棚、仓边与私塾窗外第一次认世界为游戏虚构；唐代农家儿童生活需另核，本幕只写四条线的第一次分岔。',
-    title: '六岁这年，你往哪边跑',
+    title: '刚记事这年，你往哪边跑',
     text: '父亲天不亮就扛着锄去渠口。母亲在仓边翻粮袋，邻家把牛牵出来，私塾的窗纸也亮了。你站在院门口，四边都有声音。今天跟谁走，往后就会先记住哪一种日子。',
     options: [
       { id: 'water', title: '跟父亲去渠口，看水往哪走', line: 'water', days: 1, next: 'story-water-child', outcome: '你跟着父亲往渠口去，露水打湿了裤脚。', effects: [flag('water-seed')] },

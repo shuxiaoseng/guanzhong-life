@@ -48,6 +48,15 @@ export function lawAction(state, action, context = {}) {
         historyNote: '现存贡举资格条文未把“冤狱已结”逐条写死；本局按有罪案在身者先不得应举处理，属推演，翻案后可再议。',
       })
     }
+    if (legalStatus === '良人' && state.character?.roleTags?.includes('craft')) {
+      // 史实上工商之家不得预于士（《唐六典》卷三）；本局为保留窑户读书线，按虚构破例放行，并在 UI 说明里注明。
+      return result(state, 'allowed', {
+        source: source.exam,
+        basis: 'fiction',
+        reason: '窑户应举：本局虚构破例',
+        historyNote: '史实：工、商之家不得预于士，见《唐六典》卷三。本局为可玩性允许窑户应举，属虚构破例，不作唐代制度。',
+      })
+    }
     if (legalStatus === '良人') return result(state, 'allowed', { source: source.exam, reason: '良人应举' })
     if (restrictedExam.has(legalStatus)) return result(state, 'prohibited', { source: source.exam, reason: '身份限制，不得应举；具体资格待个案核' })
     return result(state, 'pending', { source: source.exam, reason: '该身份应举资格未见明确依据，标为待核' })

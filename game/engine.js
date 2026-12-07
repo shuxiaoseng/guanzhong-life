@@ -1,8 +1,8 @@
-import { advanceClock, clone, createInitialState, MAX_AGE, stageForAge } from './model.js'
+import { advanceClock, clone, createInitialState, MAX_AGE, seasonForMonth, stageForAge } from './model.js'
 import { applyEffects, availableOptions, matches, resolveEvent } from './events.js'
 import { events, getEvent, roleProfile, roleProfiles, storyEvents } from './content/index.js'
 import { publicEvents } from './content/world/index.js'
-import { settleYears } from './survival.js'
+import { resetAnnualPayments, settleYear } from './survival.js'
 
 // FNV-1a：同一存档、同一天、同一事件得到同一个抽签，方便复现。
 function randomFor(seed, key) {
@@ -57,19 +57,27 @@ function custodyAllows(event, state) {
   return allowed.includes(custody)
 }
 
-function eventAllowed(event, state, profile) {
+function campAllows(event, state) {
+  return !state.world.flags?.['in-camp'] || event.story || event.roles?.includes('soldier')
+}
+
+function eventAllowed(event, state) {
   if (!event || !Array.isArray(event.options) || !event.options.length) return false
   if (event.chancePerLife != null && randomFor(state.seed, event.id) >= event.chancePerLife) return false
-  if (!custodyAllows(event, state)) return false
+  if (!custodyAllows(event, state) || !campAllows(event, state)) return false
   if (event.location) {
     const location = state.world.location ?? 'home'
     const allowed = Array.isArray(event.location) ? event.location : [event.location]
     if (!allowed.includes(location)) return false
   }
   if (event.stages && !event.stages.includes(state.character.stage)) return false
-  if (event.seasons && !event.seasons.includes(state.world.season)) return false
+  const season = event.calendarSeason ? seasonForMonth(state.clock.month) : state.world.season
+  if (event.seasons && !event.seasons.includes(season)) return false
   if (event.places && !event.places.includes(state.world.place)) return false
-  if (event.roles && !event.roles.includes(state.character.role)) return false
+  const originRole = state.character?.originRole ?? state.character?.birthRole
+  const retainedRoles = new Set([state.character.role])
+  if (originRole === 'wealthy' || originRole === 'gentry') retainedRoles.add(originRole)
+  if (event.roles && !event.roles.some(role => retainedRoles.has(role))) return false
   if (event.roleTags && !event.roleTags.some(tag => (state.character.roleTags ?? []).includes(tag))) return false
   if (!matches(event.requires, state)) return false
   if (!availableOptions(event, state).length) return false
@@ -84,19 +92,23 @@ export function eligibleEvents(state, content = { library: { events, roleProfile
   if (state.character?.alive === false) return []
   const library = content.library ?? content
   const profile = (library.roleProfiles ?? roleProfiles)[state.character.role] ?? null
+  const originRole = state.character?.originRole ?? state.character?.birthRole
+  const originProfile = (originRole === 'wealthy' || originRole === 'gentry')
+    ? ((library.roleProfiles ?? roleProfiles)[originRole] ?? null)
+    : null
   const candidates = []
   for (const item of state.scheduled ?? []) {
     if (item.dueDay > state.clock.day) continue
     const event = (library.getEvent ?? getEvent)(item.eventId)
-    if (eventAllowed(event, state, profile)) candidates.push({ event, scheduled: item, priority: 100 })
+    if (eventAllowed(event, state)) candidates.push({ event, scheduled: item, priority: 100 })
   }
-  const ids = new Set(profile?.dailyEvents ?? [])
+  const ids = new Set([...(profile?.dailyEvents ?? []), ...(originProfile?.dailyEvents ?? [])])
   for (const event of library.events ?? events) {
     if (event.story) continue
     if (event.roles?.length) {
       if (!ids.has(event.id)) continue
     } else if (event.common === false) continue
-    if (!eventAllowed(event, state, profile)) continue
+    if (!eventAllowed(event, state)) continue
     candidates.push({ event, priority: event.priority ?? 10 })
   }
   const seen = new Set()
@@ -141,12 +153,62 @@ export function pickEvent(state, content) {
   return weighted.at(-1)?.candidate.event ?? null
 }
 
+export function storyGapSummary(state, event) {
+  if (!event?.story || event.interrupt) return ''
+  const history = state.story?.history ?? []
+  const prev = [...history].reverse().find(entry => !entry.interrupt) ?? history[history.length - 1]
+  if (!prev || ['story-farmer-birth', 'story-potter-birth', 'story-wealthy-birth', 'story-gentry-birth'].includes(prev.scene)) return ''
+  const journal = state.journal ?? []
+  const prevYear = Number.isInteger(prev.year)
+    ? prev.year
+    : [...journal].reverse().find(entry => entry.eventId === prev.scene)?.year
+  const nowYear = state.clock?.year
+  if (!Number.isInteger(prevYear) || !Number.isInteger(nowYear)) return ''
+  const gap = nowYear - prevYear
+  if (gap < 5) return ''
+
+  const between = journal.filter(entry => entry.year > prevYear && entry.year <= nowYear && entry.eventId !== 'life-end')
+  const ids = new Set(between.map(entry => entry.eventId))
+  const clauses = []
+  const pub = (state.world?.public ?? []).find(item => item.year > prevYear && item.year <= nowYear)
+  if (pub?.title) clauses.push(`外头经历过${pub.title}`)
+  if (ids.has('common-marriage') || ids.has('story-family-marriage')) clauses.push('家里成了亲')
+  if (ids.has('common-child') || ids.has('common-second-child') || ids.has('story-family-child')) clauses.push('屋里添了人丁')
+  if (ids.has('common-child-loss')) clauses.push('送走过一个年幼的孩子')
+  if (ids.has('common-mourning') || ids.has('official-mourning')) clauses.push('办过家里长辈的丧事')
+  if (ids.has('life-spouse-loss')) clauses.push('老伴先走了一步')
+  if (ids.has('life-epidemic')) clauses.push('村里过过一场疫病')
+  if (ids.has('life-corvee')) clauses.push('应过一回官差')
+  if (ids.has('life-night-theft')) clauses.push('夜里遭过一回贼')
+  if (ids.has('life-new-year')) clauses.push('守过几回岁')
+  if (ids.has('official-evaluation')) clauses.push('在衙门里过了几回岁终考课')
+  else if (ids.has('soldier-drill') || ids.has('soldier-pay')) clauses.push('在军营里操演领饷')
+  else if (ids.has('teacher-tuition') || ids.has('teacher-poor-pupil')) clauses.push('在村塾里教过几拨孩子')
+  else if (ids.has('potter-firing') || ids.has('potter-order')) clauses.push('窑火断断续续烧过几回')
+  else if (ids.has('farmer-harvest') || ids.has('farmer-sow')) clauses.push('田里一季季播了又收')
+  if (!clauses.length) {
+    if ((state.household?.children?.length ?? 0) > 0) clauses.push('孩子一年年长高')
+    else if (state.objects?.kiln && !state.world?.flags?.['potter-story-sold']) clauses.push('窑棚里的活没有断')
+    else if (state.objects?.field && !state.world?.flags?.['sold-field']) clauses.push('田里的活没有断')
+    else clauses.push('日子按着春去秋来往前挪')
+  }
+  return `距上一回「${prev.title}」已过 ${gap} 年。这几年里，${clauses.slice(0, 3).join('，')}。`
+}
+
 export function currentEvent(state, content) {
   if (state.character?.alive === false) return null
   if (!state.pending) return null
   const event = (content?.library ?? content ?? { events }).events?.find(item => item.id === state.pending.eventId) ?? getEvent(state.pending.eventId)
-  if (!event || !custodyAllows(event, state)) return null
-  return resolveEvent(event, state)
+  if (!event || !custodyAllows(event, state) || !campAllows(event, state)) return null
+  const resolved = resolveEvent(event, state)
+  resolved.options = resolved.options.map(option => ({ ...option, effects: choiceEffects(option, state) }))
+  return resolved
+}
+
+function choiceEffects(option, state) {
+  // 排期条件仍由 applyEffects 在执行到该效果时判断；effects 允许按状态现算（如雇役价钱）。
+  const raw = typeof option.effects === 'function' ? option.effects(state) : (option.effects ?? [])
+  return raw.filter(effect => effect?.type === 'schedule' || matches(effect?.when, state))
 }
 
 function nextStoryInterruptYear(state, targetYear) {
@@ -180,9 +242,11 @@ export function openNextEvent(state, content) {
   if (state.character?.alive === false) return state.pending ? { ...state, pending: null } : state
   if (state.character.health <= 0 || state.character.age >= MAX_AGE) return checkDeath(clone(state))
   if (state.pending) return currentEvent(state, content) ? state : { ...state, pending: null }
-  if (state.story?.scene && !state.story.resume) {
+  // 成年开局的第一幕是人物出场，先让玩家选定本行/县里/读书/从军，再让 755 募兵打断。
+  const opening = state.story?.scene === 'story-adult-start' && (state.story.history?.length ?? 0) === 0
+  if (state.story?.scene && !state.story.resume && !opening) {
     const seen = new Set(state.story.interrupts ?? [])
-    const interrupt = storyEvents.find(event => event.interrupt && !seen.has(event.id) && eventAllowed(event, state, null))
+    const interrupt = storyEvents.find(event => event.interrupt && !seen.has(event.id) && eventAllowed(event, state))
     if (interrupt) {
       const next = clone(state)
       next.story = {
@@ -209,7 +273,7 @@ export function openNextEvent(state, content) {
           ? scene.requires
           : { ...scene.requires, ageMax: undefined },
       }
-      if (eventAllowed(relaxed, state, null)) {
+      if (eventAllowed(relaxed, state)) {
         const next = clone(state)
         next.pending = { eventId: scene.id, openedDay: next.clock.day, story: true }
         next.eventState.counts[scene.id] = (next.eventState.counts[scene.id] ?? 0) + 1
@@ -243,10 +307,15 @@ export function choose(state, eventId, optionId, content) {
   if (state.character?.alive === false) return null
   if (!state.pending || state.pending.eventId !== eventId) return null
   const event = (content?.library ?? content ?? { events }).events?.find(item => item.id === eventId) ?? getEvent(eventId)
-  if (!event || !custodyAllows(event, state)) return null
+  if (!event || !custodyAllows(event, state) || !campAllows(event, state)) return null
   const option = availableOptions(event, state).find(item => item.id === optionId)
   if (!option) return null
-  let next = applyEffects(state, option.effects ?? [])
+  const originId = state.character?.originRole ?? state.character?.birthRole ?? state.character?.role
+  const eliteScoped = Array.isArray(event.roles) && (event.roles.includes('wealthy') || event.roles.includes('gentry'))
+  const costScale = eliteScoped
+    ? 1
+    : Math.max(roleProfile(originId)?.costScale ?? 1, roleProfile(state.character?.role)?.costScale ?? 1)
+  let next = applyEffects(state, choiceEffects(option, state), { costScale })
   next = { ...next, pending: null }
   const outcome = typeof option.outcome === 'function' ? option.outcome(next) : option.outcome
   const optionTitle = typeof option.title === 'function' ? option.title(state) : option.title
@@ -256,7 +325,7 @@ export function choose(state, eventId, optionId, content) {
       ...(next.story ?? {}),
       history: [...(next.story?.history ?? []), {
         scene: event.id, title: resolveEvent(event, state).title, optionId,
-        option: optionTitle, outcome,
+        option: optionTitle, outcome, year: state.clock.year, age: state.character.age, interrupt: true,
       }],
       scene: option.next ?? resume,
       resume: option.next ? resume : null,
@@ -267,7 +336,7 @@ export function choose(state, eventId, optionId, content) {
       ...(next.story ?? {}),
       history: [...(next.story?.history ?? []), {
         scene: event.id, title: resolveEvent(event, state).title, optionId,
-        option: optionTitle, outcome,
+        option: optionTitle, outcome, year: state.clock.year, age: state.character.age,
       }],
       line: option.line ?? next.story?.line ?? null,
       scene: option.next ?? resume,
@@ -284,25 +353,25 @@ export function choose(state, eventId, optionId, content) {
       days = Math.max(0, (cutYear - state.clock.year) * 360 - offset)
     }
   }
-  updateClock(next, days)
-  if (next.clock.year > state.clock.year) next = applyPublicEvents(next, state.clock.year + 1)
-  next = settleYears(next, state.clock.year, next.clock.year)
+  const choiceIndex = next.journal.length
   next.journal = [...next.journal, {
     day: state.clock.day, year: state.clock.year, season: state.clock.season, eventId, optionId, title: resolveEvent(event, state).title,
     outcome,
-    deltas: days,
+    deltas: 0,
   }]
-  return checkDeath(next)
+  next = advanceTime(next, days)
+  next.journal[choiceIndex].deltas = next.clock.day - state.clock.day
+  return next
 }
 
 function appliedPublic(state, id) {
   return (state.world.public ?? []).some(item => item.id === id)
 }
 
-function applyPublicEvents(source, previousYear) {
+function applyPublicEvents(source) {
   let state = source
   for (const event of publicEvents) {
-    if (event.year < previousYear || event.year > state.clock.year) continue
+    if (event.year !== state.clock.year) continue
     if (event.regions && !event.regions.includes(state.world.place)) continue
     if (appliedPublic(state, event.id)) continue
     const effects = [...(event.effects ?? []), ...(event.localEffects?.[state.world.place] ?? []), ...(event.roleEffects?.[state.character.role] ?? [])]
@@ -320,22 +389,41 @@ function updateClock(next, days) {
   next.world.season = next.clock.season
 }
 
+function advanceTime(state, days) {
+  let next = checkDeath(state)
+  const targetDay = next.clock.day + Math.max(0, Math.floor(days))
+  while (next.character.alive !== false && next.clock.day < targetDay) {
+    const { year, month, dayOfMonth } = next.clock
+    const daysUntilNewYear = (13 - month) * 30 - dayOfMonth + 1
+    updateClock(next, Math.min(daysUntilNewYear, targetDay - next.clock.day))
+    if (next.clock.year !== year) {
+      next = applyPublicEvents(next)
+      if (next.survival === true) next = settleYear(next, next.clock.year)
+      else resetAnnualPayments(next)
+      next = checkDeath(next)
+    }
+  }
+  return next
+}
+
 export function advance(state, days = 1) {
   if (state.character?.alive === false) return clone(state)
-  const next = clone(state)
-  updateClock(next, days)
-  const applied = applyPublicEvents(next, state.clock.year)
-  return checkDeath(settleYears(applied, state.clock.year, applied.clock.year))
+  let next = checkDeath(clone(state))
+  if (next.character.alive !== false) next = applyPublicEvents(next)
+  return advanceTime(next, days)
 }
 
 export function advanceToNextEvent(state, content, maxYears = MAX_AGE) {
   let next = state
-  // 按季推进：一季 90 天，逐年上限相应乘四。每推一季就看一眼，
-  // 故事幕、历史中断、排期跟进和冷却已满的日常都会在最近的季节停下。
-  const stepDays = 90
-  const maxSteps = maxYears * 4
-  for (let step = 0; step < maxSteps; step += 1) {
-    next = advance(next, stepDays)
+  // 平时每隔九十日看一次，但这期间有排期到点时先停下查看。
+  const limit = state.clock.day + Math.floor(maxYears * 360)
+  while (next.clock.day < limit) {
+    let days = Math.min(90, limit - next.clock.day)
+    for (const item of next.scheduled ?? []) {
+      const wait = item.dueDay - next.clock.day
+      if (wait > 0) days = Math.min(days, wait)
+    }
+    next = advance(next, days)
     if (next.character.alive === false) return next
     next = openNextEvent(next, content)
     if (next.pending) return next
@@ -361,13 +449,34 @@ export function createGame(options = {}) {
   if (profile) {
     state.character.roleTags = [...profile.tags]
     state.people.father.role = profile.id
-    for (const id of profile.objects) state.objects[id] ??= { id, kind: id, condition: 'new', tags: [] }
+    if (profile.initial) {
+      const init = profile.initial
+      if (init.grade != null) state.household.grade = init.grade
+      if (init.resources) state.household.resources = { ...state.household.resources, ...init.resources }
+      if (init.stats) state.character.stats = { ...state.character.stats, ...init.stats }
+      if (init.reputation != null) state.character.reputation = init.reputation
+      if (init.people) {
+        for (const [id, patch] of Object.entries(init.people)) {
+          state.people[id] = { ...(state.people[id] ?? { id, known: true, needs: [], facts: {} }), ...patch, id }
+        }
+      }
+      if (Array.isArray(init.members)) state.household.members = [...init.members]
+    }
+    for (const id of profile.objects ?? []) state.objects[id] ??= { id, kind: id, condition: 'new', tags: [] }
   }
   if (options.story) {
     const starts = { farmer: 'story-farmer-birth', adult: 'story-adult-start', potter: 'story-potter-birth' }
+    const scene = (options.story === profile?.id && profile?.storyStart)
+      ? profile.storyStart
+      : (starts[options.story] ?? 'story-farmer-birth')
+    const line = options.story === 'adult'
+      ? 'adult'
+      : (options.story === profile?.id && profile?.storyLine !== undefined)
+        ? profile.storyLine
+        : (options.story === 'potter' ? 'potter' : null)
     state.story = {
-      line: options.story === 'adult' ? 'adult' : options.story === 'potter' ? 'potter' : null,
-      scene: starts[options.story] ?? 'story-farmer-birth',
+      line,
+      scene,
       seeds: ['water', 'ox', 'grain', 'study'], history: [], done: false, resume: null, interrupts: [],
     }
   }

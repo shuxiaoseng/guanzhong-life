@@ -42,9 +42,9 @@ test('survival off leaves the old test economy untouched', () => {
   assert.equal(next.household.resources.debt, 0)
 })
 
-test('six ordinary farmer lives follow health-linked old age instead of all ending at seventy', () => {
+test('sixteen ordinary farmer lives follow health-linked old age instead of all ending at seventy', () => {
   const endings = []
-  for (let seed = 1; seed <= 6; seed++) {
+  for (let seed = 1; seed <= 16; seed++) {
     let state = createGame({ seed, year: 739, roleId: 'farmer', survival: true })
     for (let guard = 0; guard < 700 && state.character.alive; guard++) {
       state = openNextEvent(state)
