@@ -25,7 +25,7 @@ export const marketEvents = [
     basis: 'fiction',
     historyNote: '“去不去集市”为游戏虚构的日常选择；唐代集市周期与里坊限制需另核，本事件只做地点入口。',
     location: 'home', stages: ['youth', 'young', 'middle'], priority: 30, weight: 4, cooldownDays: 10, maxPerLife: 4,
-    requires: { ageMin: 8 },
+    requires: { classTags: ['household:commoner'], ageMin: 8 },
     title: '去不去集市',
     text: goMarketText,
     options: [
@@ -38,7 +38,7 @@ export const marketEvents = [
     basis: 'fiction', historyNote: '王五、周老六和这场收摊争执均为游戏虚构。',
     location: 'market', places: ['关中'], seasons: ['spring', 'summer', 'autumn'], stages: ['young', 'middle'],
     priority: 50, weight: 2, maxPerLife: 1,
-    requires: { ageMin: 18, not: { any: [{ flag: 'official-case' }, { flag: 'wrongful-toll-seen' }, { flag: 'wrongful-toll-missed' }, { officeStatus: 'serving' }] } },
+    requires: { classTags: ['household:commoner'], ageMin: 18, not: { any: [{ flag: 'official-case' }, { flag: 'wrongful-toll-seen' }, { flag: 'wrongful-toll-missed' }, { officeStatus: 'serving' }] } },
     title: '收摊时的动静',
     text: '摊主们正往车上搬货。王五一路收着摊钱，走到周老六跟前，一筐菜翻在了地上。你已经收好了东西。',
     options: [

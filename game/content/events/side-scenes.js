@@ -35,6 +35,7 @@ export const sideSceneDrafts = [
     maxPerLife: 1,
     chancePerLife: 0.4,
     requires: {
+      classTags: ['household:commoner'],
       ageMin: 20,
       object: { id: 'field' },
       not: { any: [{ flag: 'sold-field' }, { officeStatus: 'serving' }] },
@@ -211,7 +212,7 @@ export const sideSceneDrafts = [
     cooldownDays: 0,
     maxPerLife: 1,
     chancePerLife: 1,
-    requires: { ageMin: 20, any: [{ flag: 'boundary-surveyed' }, { flag: 'boundary-yielded' }, { flag: 'boundary-filed' }] },
+    requires: { classTags: ['household:commoner'], ageMin: 20, any: [{ flag: 'boundary-surveyed' }, { flag: 'boundary-yielded' }, { flag: 'boundary-filed' }] },
     title: '秋收时，门槛上多了一篮粟',
     text: '秋收后，邻家把一篮新粟放在你家门槛上，没有进门。界石那件事，量也量了、让也让了、状也递了，只是两家人还没有坐下来吃过一顿饭。篮子上盖着一块旧布，粟粒很饱。你站在门口，看巷子里有没有人探头。',
     options: [

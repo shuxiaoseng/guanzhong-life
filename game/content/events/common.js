@@ -1,6 +1,23 @@
 import { effect } from '../effect.js'
 import { resolveChild } from '../../events.js'
 import { kilnHandedOff } from './roles/potter.js'
+import { effectiveClassTags } from '../../class-tags.js'
+
+const commoner = { classTags: ['household:commoner'] }
+const wealthy = { classTags: ['origin:wealthy'] }
+const elite = { classTags: ['origin:gentry', 'status:official', 'status:retired-official'], not: { classTags: ['origin:wealthy'] } }
+
+const hasTag = (state, tag) => effectiveClassTags(state).includes(tag)
+const mourningObserveTitle = state => hasTag(state, 'origin:wealthy')
+  ? '设素帏依庶人礼厚敛立账，不僭官品翣披，赴里正处承户'
+  : (hasTag(state, 'origin:gentry') || hasTag(state, 'status:official') || hasTag(state, 'status:retired-official'))
+    ? '按家门品级设铭旌翣披，如礼成服发引，赴里正处承户'
+    : '倾家积蓄按礼发引安葬，赴里正处改手实承户'
+const mourningObserveOutcome = state => hasTag(state, 'origin:wealthy')
+  ? '你让人设起素帏，依庶人礼厚敛，却不僭官品的翣披。吊客往来，管事把一应用度立了账。入土后你去里正处改了手实，户名落在你身上，回家时屋里的灯还没有人点。'
+  : (hasTag(state, 'origin:gentry') || hasTag(state, 'status:official') || hasTag(state, 'status:retired-official'))
+    ? '你按家门品级设铭旌翣披，如礼成服发引，族人执绋送到茔前。入土后你去里正处改了手实，户名落在你身上。回家时门前还有未收的祭幡，风一吹便响。'
+    : '你把积蓄数出来，请人办了发引，又去里正处改了手实。户名落在你身上，回家时屋里的灯还没有人点。'
 
 
 const livingPartner = state => {
@@ -102,7 +119,7 @@ export const commonEvents = [
     basis: 'fiction',
     historyNote: '日常/灰色事件的具体人物与选择为游戏虚构；制度背景见公共事件与律法资料。', location: 'market', stages: ['young', 'middle'], seasons: ['spring', 'summer', 'autumn'],
     weight: 8, cooldownDays: 4, maxPerLife: 4, priority: 50,
-    requires: { not: { officeStatus: 'serving' } },
+    requires: { classTags: ['household:commoner'], not: { officeStatus: 'serving' } },
     title: '集日开摊', text: state => marketDayTexts[(state.eventState?.counts?.['common-market-day'] ?? 0) % marketDayTexts.length],
     options: [
       { id: 'count-stock', title: '用石子对一遍带来的货数', requires: { interest: '点数记账', maxStat: { learning: 80 } }, days: 1,
@@ -123,6 +140,7 @@ export const commonEvents = [
     basis: 'fiction',
     historyNote: '日常/灰色事件的具体人物与选择为游戏虚构；制度背景见公共事件与律法资料。', stages: ['youth', 'young', 'middle'], seasons: ['spring', 'summer', 'autumn'],
     weight: 7, cooldownDays: 40, maxPerLife: 4, priority: 10,
+    requires: { classTags: ['household:commoner'] },
     title: { default: '连雨几日', farmer: '连雨压住了田里的活', potter: '连雨让窑和泥都受了潮' },
     text: {
       default: '雨下个不停，家里的活和外面的路都慢了下来。',
@@ -197,14 +215,26 @@ export const commonEvents = [
     id: 'common-marriage',
     basis: 'inference',
     source: { title: '《唐律疏议》户婚第191、192条', quote: '奴娶良人女、杂户不得娶良人，各还正之。', url: 'https://zh.wikisource.org/zh-hans/唐律疏議/卷第十四#192_雜戶不得娶良人' },
-    historyNote: '婚配禁令与良贱界限为律文；具体议亲场景、两户选择为游戏推演。', stages: ['young', 'middle'], priority: 35, weight: 5,
+    historyNote: '婚配禁令与良贱界限为律文；《唐会要》卷八十三载卖婚清议，富室厚聘、官宦论族望皆为当时风气。具体议亲场景、各户选择为游戏推演。', stages: ['young', 'middle'], priority: 35, weight: 5,
     cooldownDays: 120, maxPerLife: 3, requires: { ageMin: 18, ageMax: 36, married: false, notFlag: 'married' },
-    title: '有人来议亲', text: '媒人说起两家子女。你手里没有成家的定论，先要看清对方是什么身份，也要看自家能不能办得起。',
+    title: '有人来议亲',
+    text: {
+      default: '媒人说起两家子女。你手里没有成家的定论，先要看清对方是什么身份，也要看自家能不能办得起。',
+      'origin:wealthy': '媒人上门，说的不再是村里哪户闺女，而是西市行商、清流旧族支系与本乡殷实庄户。你手里握着几份庚帖，每一份后头都连着铺面、田庄或一门远亲。成亲要花钱，可这门亲事往后能带来什么，才是你真正要掂量的。',
+      'origin:gentry': '媒人递上庚帖，说的都是清流旧族、寒门新科俊彦与富商厚奁。门第、才名与财礼摆在一处，哪一头重些，各房都有话。你看着帖上的名字，知道这门亲事不只是两个人的事，还连着族望与清议，一步走偏，往后多年都要被人提起。',
+      'status:official': '媒人递上庚帖，说的都是清流旧族、寒门新科俊彦与富商厚奁。门第、才名与财礼摆在一处，衙里与族中都有话。你看着帖上的名字，知道这门亲事不只是两个人的事，还连着官声与清议，一步走偏，往后多年都要被人提起。',
+    },
     options: [
-      { id: 'marry-free', title: '与良人家议定婚事', requires: { law: { action: 'marriage', with: '良人', result: 'allowed' } }, days: 2, outcome: '两家查明簿籍，量过用度，把婚事定了下来。', effects: [effect('person', { id: 'spouse', value: { name: '配偶', role: '良人', trust: 60, known: true } }), effect('household', { value: { partnerId: 'spouse', members: ['player', 'spouse'] } }), effect('resource', { key: 'money', delta: -2 }), effect('flag', { key: 'married' }), effect('schedule', { eventId: 'life-wedding-feast', inDays: 2, reason: '成亲', unique: true })] },
-      { id: 'marry-tai', title: '与太常音声人家议婚', requires: { law: { action: 'marriage', with: '太常音声人', result: 'allowed' } }, days: 2, outcome: '对方是太常音声人，婚同百姓。两家把婚事定下。', effects: [effect('person', { id: 'spouse', value: { name: '配偶', role: '太常音声人', trust: 60, known: true } }), effect('household', { value: { partnerId: 'spouse', members: ['player', 'spouse'] } }), effect('resource', { key: 'money', delta: -2 }), effect('flag', { key: 'married' }), effect('schedule', { eventId: 'life-wedding-feast', inDays: 2, reason: '成亲', unique: true })] },
-      { id: 'pending', title: '先请人查清对方簿籍，不立刻定亲', requires: { any: [{ law: { action: 'marriage', with: '部曲', result: 'pending' } }, { law: { action: 'marriage', with: '客女', result: 'pending' } }] }, days: 2, outcome: '你请里正和媒人先查簿籍。亲事没有定下，但对方身份有了一个待核的眉目。', effects: [effect('stat', { key: 'learning', delta: 2 }), effect('stat', { key: 'ties', delta: 1 }), effect('flag', { key: 'marriage-pending' })] },
-      { id: 'wait', title: '先把营生安顿好，婚事再议', days: 1, outcome: '媒人没有催，只把话留下。你继续做手上的活。', effects: [effect('stat', { key: 'learning', delta: 1 }), effect('stat', { key: 'ties', delta: 1 })] },
+      { id: 'marry-free', title: '与良人家议定婚事', requires: { ...commoner, law: { action: 'marriage', with: '良人', result: 'allowed' } }, days: 2, outcome: '两家查明簿籍，量过用度，把婚事定了下来。', effects: [effect('person', { id: 'spouse', value: { name: '配偶', role: '良人', trust: 60, known: true } }), effect('household', { value: { partnerId: 'spouse', members: ['player', 'spouse'] } }), effect('resource', { key: 'money', delta: -2 }), effect('flag', { key: 'married' }), effect('schedule', { eventId: 'life-wedding-feast', inDays: 2, reason: '成亲', unique: true })] },
+      { id: 'marry-tai', title: '与太常音声人家议婚', requires: { ...commoner, law: { action: 'marriage', with: '太常音声人', result: 'allowed' } }, days: 2, outcome: '对方是太常音声人，婚同百姓。两家把婚事定下。', effects: [effect('person', { id: 'spouse', value: { name: '配偶', role: '太常音声人', trust: 60, known: true } }), effect('household', { value: { partnerId: 'spouse', members: ['player', 'spouse'] } }), effect('resource', { key: 'money', delta: -2 }), effect('flag', { key: 'married' }), effect('schedule', { eventId: 'life-wedding-feast', inDays: 2, reason: '成亲', unique: true })] },
+      { id: 'pending', title: '先请人查清对方簿籍，不立刻定亲', requires: { ...commoner, any: [{ law: { action: 'marriage', with: '部曲', result: 'pending' } }, { law: { action: 'marriage', with: '客女', result: 'pending' } }] }, days: 2, outcome: '你请里正和媒人先查簿籍。亲事没有定下，但对方身份有了一个待核的眉目。', effects: [effect('stat', { key: 'learning', delta: 2 }), effect('stat', { key: 'ties', delta: 1 }), effect('flag', { key: 'marriage-pending' })] },
+      { id: 'wait', title: '先把营生安顿好，婚事再议', requires: commoner, days: 1, outcome: '媒人没有催，只把话留下。你继续做手上的活。', effects: [effect('stat', { key: 'learning', delta: 1 }), effect('stat', { key: 'ties', delta: 1 })] },
+      { id: 'marry-merchant', title: '联姻西市行商巨贾，拓铺面', requires: wealthy, days: 3, outcome: '两家把庚帖换了，西市铺面添了一笔股。成亲那日宾客不少，账上花出去的不轻，往后的货路却比从前宽了。', effects: [effect('person', { id: 'spouse', value: { name: '商户女', role: '良人', trust: 58, known: true } }), effect('household', { value: { partnerId: 'spouse', members: ['player', 'spouse'] } }), effect('resource', { key: 'money', delta: -3 }), effect('stat', { key: 'ties', delta: 2 }), effect('flag', { key: 'married' }), effect('schedule', { eventId: 'life-wedding-feast', inDays: 2, reason: '成亲', unique: true })] },
+      { id: 'marry-clan-branch', title: '备厚礼攀附清流旧族支系', requires: wealthy, days: 3, outcome: '你备下厚礼，托人把庚帖递进旧族支房。对方收了礼，婚议才算定下。清议里有人说这是卖婚，你只当没有听见。', effects: [effect('person', { id: 'spouse', value: { name: '旧族支女', role: '良人', trust: 60, known: true } }), effect('household', { value: { partnerId: 'spouse', members: ['player', 'spouse'] } }), effect('resource', { key: 'money', delta: -4 }), effect('reputation', { delta: 2 }), effect('stat', { key: 'learning', delta: 1 }), effect('flag', { key: 'married' }), effect('schedule', { eventId: 'life-wedding-feast', inDays: 2, reason: '成亲', unique: true })] },
+      { id: 'marry-steward', title: '娶本乡殷实庄户女持家', requires: wealthy, days: 2, outcome: '婚事办得不算张扬，庄户人家送来几车粮与布。新妇进门便接过了内院钥匙，庄上的老仆都说这一门亲结得实在。', effects: [effect('person', { id: 'spouse', value: { name: '庄户女', role: '良人', trust: 65, known: true } }), effect('household', { value: { partnerId: 'spouse', members: ['player', 'spouse'] } }), effect('resource', { key: 'money', delta: -2 }), effect('stat', { key: 'ties', delta: 3 }), effect('flag', { key: 'married' }), effect('schedule', { eventId: 'life-wedding-feast', inDays: 2, reason: '成亲', unique: true })] },
+      { id: 'marry-gentry', title: '门当户对联姻清流旧族', requires: elite, days: 3, outcome: '两家门第相当，庚帖与婚书都按礼往来。成亲那日族中长辈都到了，清议里没有闲话，只说这一门亲结得端正。', effects: [effect('person', { id: 'spouse', value: { name: '清流旧族之女', role: '良人', trust: 62, known: true } }), effect('household', { value: { partnerId: 'spouse', members: ['player', 'spouse'] } }), effect('resource', { key: 'money', delta: -3 }), effect('reputation', { delta: 3 }), effect('stat', { key: 'ties', delta: 2 }), effect('flag', { key: 'married' }), effect('schedule', { eventId: 'life-wedding-feast', inDays: 2, reason: '成亲', unique: true })] },
+      { id: 'marry-scholar', title: '招纳寒门新科俊彦博雅望', requires: elite, days: 2, outcome: '你择了一位寒门出身的新科俊彦，不以门第相轻。婚议传开，士林里有人说你家爱才，也有人说这门亲到底攀得急了。', effects: [effect('person', { id: 'spouse', value: { name: '寒门新科俊彦', role: '良人', trust: 60, known: true } }), effect('household', { value: { partnerId: 'spouse', members: ['player', 'spouse'] } }), effect('resource', { key: 'money', delta: -2 }), effect('reputation', { delta: 2 }), effect('stat', { key: 'learning', delta: 2 }), effect('flag', { key: 'married' }), effect('schedule', { eventId: 'life-wedding-feast', inDays: 2, reason: '成亲', unique: true })] },
+      { id: 'marry-wealth', title: '贪图厚奁与富商结亲', requires: elite, days: 2, outcome: '富商家送来的奁物装了几车，婚书很快换了。族中有人不出席，清议也说这门亲沾了商贾气，你收下厚奁，名声却折了一截。', effects: [effect('person', { id: 'spouse', value: { name: '富商之女', role: '良人', trust: 45, known: true } }), effect('household', { value: { partnerId: 'spouse', members: ['player', 'spouse'] } }), effect('resource', { key: 'money', delta: 4 }), effect('reputation', { delta: -3 }), effect('stat', { key: 'ties', delta: -1 }), effect('flag', { key: 'married' }), effect('schedule', { eventId: 'life-wedding-feast', inDays: 2, reason: '成亲', unique: true })] },
     ],
   },
   {
@@ -212,10 +242,20 @@ export const commonEvents = [
     basis: 'inference',
     historyNote: '婚内添子在唐代家庭中常见；具体生育事件、照护选项为游戏虚构；孩子法律身份尚未细分。', stages: ['young', 'middle'], priority: 35, weight: 4,
     cooldownDays: 180, maxPerLife: 1, requires: { ageMin: 19, ageMax: 40, flag: 'married', notFlag: 'child' },
-    title: '家中添了一口人', text: '孩子出生了。照料要占去人手，家里的用度也要重新算。',
+    title: '家中添了一口人',
+    text: {
+      default: '孩子出生了。照料要占去人手，家里的用度也要重新算。',
+      'origin:wealthy': '孩子出生了。稳婆与乳母早请进庄，屋里炭火不断，厨下备着粥汤。管事把添丁的用度记了一笔，庄上还有几户佃农等着开春的种子。你抱着孩子，知道这一口人往后要人照看，也要在族谱上落一个名字。',
+      'origin:gentry': '孩子出生了。家中先报祠堂，再请乳母与医者照看。内眷要静养，外头还有族中贺客与各房帖子。管事问添丁的用度如何开销，你看着襁褓里的孩子，知道这一房往后又多了一份牵挂与责任。',
+      'status:official': '孩子出生了。家中先报祠堂，再请乳母与医者照看。内眷要静养，外头还有衙里的文书与族中贺客。管事问添丁的用度如何开销，你看着襁褓里的孩子，知道这一房往后又多了一份牵挂与责任。',
+    },
     options: [
-      { id: 'care', title: '自己多照看孩子', days: 2, outcome: '你少接了一些活，孩子渐渐认得你的声音。', effects: [effect('resource', { key: 'money', delta: -1 }), effect('person', { id: 'child', value: { name: '孩子', role: '幼儿', trust: 70, known: true } }), effect('household', { value: { children: ['child'], members: ['player', 'spouse', 'child'] } }), effect('flag', { key: 'child' })] },
-      { id: 'kin', title: '请亲族搭手照看', days: 1, outcome: '亲族轮流来帮了几日，家里勉强周转。', effects: [effect('resource', { key: 'food', delta: 1 }), effect('person', { id: 'child', value: { name: '孩子', role: '幼儿', trust: 65, known: true } }), effect('household', { value: { children: ['child'], members: ['player', 'spouse', 'child'] } }), effect('flag', { key: 'child' })] },
+      { id: 'care', title: '自己多照看孩子', requires: commoner, days: 2, outcome: '你少接了一些活，孩子渐渐认得你的声音。', effects: [effect('resource', { key: 'money', delta: -1 }), effect('person', { id: 'child', value: { name: '孩子', role: '幼儿', trust: 70, known: true } }), effect('household', { value: { children: ['child'], members: ['player', 'spouse', 'child'] } }), effect('flag', { key: 'child' })] },
+      { id: 'kin', title: '请亲族搭手照看', requires: commoner, days: 1, outcome: '亲族轮流来帮了几日，家里勉强周转。', effects: [effect('resource', { key: 'food', delta: 1 }), effect('person', { id: 'child', value: { name: '孩子', role: '幼儿', trust: 65, known: true } }), effect('household', { value: { children: ['child'], members: ['player', 'spouse', 'child'] } }), effect('flag', { key: 'child' })] },
+      { id: 'wet-nurse', title: '请乳母与稳婆照看，内眷静养', requires: wealthy, days: 2, outcome: '稳婆与乳母都留在庄上，内院炭火整夜不灭。你每日去看一回孩子，庄务与账目却也没有全放下。', effects: [effect('resource', { key: 'money', delta: -2 }), effect('person', { id: 'child', value: { name: '孩子', role: '幼儿', trust: 70, known: true } }), effect('household', { value: { children: ['child'], members: ['player', 'spouse', 'child'] } }), effect('flag', { key: 'child' })] },
+      { id: 'clan-aunt', title: '请族中婶母来庄帮带，乳母从旁搭手', requires: wealthy, days: 1, outcome: '族中婶母带来两个有经验的仆妇，乳母也从旁搭手。孩子夜里少哭了几回，内院的人手终于转得开。', effects: [effect('resource', { key: 'money', delta: -1 }), effect('stat', { key: 'ties', delta: 2 }), effect('person', { id: 'child', value: { name: '孩子', role: '幼儿', trust: 68, known: true } }), effect('household', { value: { children: ['child'], members: ['player', 'spouse', 'child'] } }), effect('flag', { key: 'child' })] },
+      { id: 'milk-mother', title: '请乳母并延医者，依礼报祠堂', requires: elite, days: 2, outcome: '家中先报祠堂，再请乳母与医者轮值。内眷静养，贺客由管事接待，添丁的用度一笔笔记清。', effects: [effect('resource', { key: 'money', delta: -2 }), effect('reputation', { delta: 1 }), effect('stat', { key: 'ties', delta: 2 }), effect('person', { id: 'child', value: { name: '孩子', role: '幼儿', trust: 70, known: true } }), effect('household', { value: { children: ['child'], members: ['player', 'spouse', 'child'] } }), effect('flag', { key: 'child' })] },
+      { id: 'clan-nurse', title: '请族中女眷轮抱，内眷亲自照看', requires: elite, days: 1, outcome: '族中女眷轮流来抱，内眷也亲自守着。屋里人多却不乱，孩子哭得少了，族中长辈都说这一房有福气。', effects: [effect('resource', { key: 'money', delta: -1 }), effect('stat', { key: 'ties', delta: 3 }), effect('person', { id: 'child', value: { name: '孩子', role: '幼儿', trust: 68, known: true } }), effect('household', { value: { children: ['child'], members: ['player', 'spouse', 'child'] } }), effect('flag', { key: 'child' })] },
     ],
   },
   {
@@ -226,10 +266,19 @@ export const commonEvents = [
     cooldownDays: 900, maxPerLife: 2, chancePerLife: 0.6,
     requires: { ageMin: 23, ageMax: 44, all: [{ flag: 'married' }, { flag: 'child' }], not: { any: [{ flag: 'widowed' }, { flag: 'mourning' }] } },
     title: '家中又添了一口人',
-    text: '家里又添了一个孩子。屋里多了一张嘴，衣裳和口粮都要重新盘算，先前那个倒先趴在炕沿上看个不停。',
+    text: {
+      default: '家里又添了一个孩子。屋里多了一张嘴，衣裳和口粮都要重新盘算，先前那个倒先趴在炕沿上看个不停。',
+      'origin:wealthy': '家里又添了一个孩子。庄上早有乳母照看，稳婆与医者也都请过，添丁的用度记在账上。先前那个孩子趴在榻边看，问这个小的什么时候能一起玩。你看着屋里多出的一张摇篮，想着往后分产、读书与婚嫁，都得早做打算。',
+      'origin:gentry': '家里又添了一个孩子。祠堂里添了灯，族中长辈遣人送来贺礼，乳母与医者早已备下。先前那个孩子围着摇篮转，家里上下都添了喜气。你却在想，这一房的田宅、读书与将来的婚嫁，往后都要一碗水端平。',
+      'status:official': '家里又添了一个孩子。祠堂里添了灯，族中长辈遣人送来贺礼，乳母与医者早已备下。先前那个孩子围着摇篮转，家里上下都添了喜气。你却在想，这一房的田宅、读书与将来的婚嫁，往后都要一碗水端平。',
+    },
     options: [
-      { id: 'care', title: '自己和家里人轮流照看', days: 2, outcome: '手头紧了一截，夜里也少睡了几回，可屋里热闹起来。', effects: [effect('resource', { key: 'money', delta: -1 }), effect('stat', { key: 'ties', delta: 1 }), effect('household', { value: { addChild: true } }), effect('flag', { key: 'multi-child' })] },
-      { id: 'kin', title: '请亲族和邻里帮衬几日', days: 1, outcome: '亲族送来半升米和几块旧布，帮着把头几日撑了过去。', effects: [effect('stat', { key: 'ties', delta: 2 }), effect('household', { value: { addChild: true } }), effect('flag', { key: 'multi-child' })] },
+      { id: 'care', title: '自己和家里人轮流照看', requires: commoner, days: 2, outcome: '手头紧了一截，夜里也少睡了几回，可屋里热闹起来。', effects: [effect('resource', { key: 'money', delta: -1 }), effect('stat', { key: 'ties', delta: 1 }), effect('household', { value: { addChild: true } }), effect('flag', { key: 'multi-child' })] },
+      { id: 'kin', title: '请亲族和邻里帮衬几日', requires: commoner, days: 1, outcome: '亲族送来半升米和几块旧布，帮着把头几日撑了过去。', effects: [effect('stat', { key: 'ties', delta: 2 }), effect('household', { value: { addChild: true } }), effect('flag', { key: 'multi-child' })] },
+      { id: 'wet-nurse', title: '添乳母与稳婆，内眷静养', requires: wealthy, days: 2, outcome: '庄上又添了一个乳母，稳婆也留下照看几日。内院的事有人接手，账上多了一笔用度，屋里却比头一个孩子时从容。', effects: [effect('resource', { key: 'money', delta: -2 }), effect('resource', { key: 'food', delta: -1 }), effect('stat', { key: 'ties', delta: 1 }), effect('household', { value: { addChild: true } }), effect('flag', { key: 'multi-child' })] },
+      { id: 'clan-feast', title: '请族中女眷帮带，庄上设宴谢贺客', requires: wealthy, days: 2, outcome: '族中女眷来帮着照看，庄上摆了几桌谢贺客。孩子被抱出来见人，贺客留下不少礼，管事一一记进账里。', effects: [effect('resource', { key: 'money', delta: -2 }), effect('stat', { key: 'ties', delta: 3 }), effect('household', { value: { addChild: true } }), effect('flag', { key: 'multi-child' })] },
+      { id: 'clan-rite', title: '报祠堂并请乳母，依礼谢贺客', requires: elite, days: 2, outcome: '家中先到祠堂添灯，再请乳母照看。贺客按礼接待，没有铺张，族中长辈说这一房添丁添得端正。', effects: [effect('resource', { key: 'money', delta: -2 }), effect('reputation', { delta: 2 }), effect('stat', { key: 'ties', delta: 1 }), effect('household', { value: { addChild: true } }), effect('flag', { key: 'multi-child' })] },
+      { id: 'clan-aunt', title: '请族中婶母轮抱，内眷亲自照看', requires: elite, days: 1, outcome: '族中婶母轮着来抱，内眷也亲自守着。屋里没有大操大办，兄弟姐妹却很快玩到了一处。', effects: [effect('resource', { key: 'money', delta: -1 }), effect('stat', { key: 'ties', delta: 3 }), effect('household', { value: { addChild: true } }), effect('flag', { key: 'multi-child' })] },
     ],
   },
   {
@@ -240,15 +289,36 @@ export const commonEvents = [
     maxPerLife: 1, chancePerLife: 0.18,
     requires: { ageMin: 21, ageMax: 46, flag: 'child', maxChildAge: 8, notFlag: 'mourning' },
     title: '孩子这一夜没熬过去',
-    text: '入夜后，家里年幼的孩子烧得滚烫，灌下去的药汤全吐了出来。鸡叫头遍时，屋里忽然静下来。炕上那只小手冷了，外头的风还在拍着窗纸。村里人多半只是低声叹一句命薄，可往后的日子还要过。',
+    text: {
+      default: '入夜后，家里年幼的孩子烧得滚烫，灌下去的药汤全吐了出来。鸡叫头遍时，屋里忽然静下来。炕上那只小手冷了，外头的风还在拍着窗纸。村里人多半只是低声叹一句命薄，可往后的日子还要过。',
+      'origin:wealthy': '入夜后，家里年幼的孩子烧得滚烫，请来的医者灌下药汤，还是全吐了出来。鸡叫头遍时，屋里忽然静下来。乳母跪在榻边，管事已经去备小棺。庄上人只低声说一句命薄，可你知道，往后祠堂里会多一个不能提起的名字。',
+      'origin:gentry': '入夜后，家里年幼的孩子烧得滚烫，药汤灌下去又吐出来。医者守到鸡叫，终于摇头。屋里静得只剩窗纸响。族中长辈遣人来问，乳母抱着小衣裳不肯放手。你既要按幼殇之礼安葬，又要在族谱与手实上料理这一笔，心里的空却无处可补。',
+      'status:official': '入夜后，家里年幼的孩子烧得滚烫，药汤灌下去又吐出来。医者守到鸡叫，终于摇头。屋里静得只剩窗纸响。族中长辈遣人来问，乳母抱着小衣裳不肯放手。你既要按幼殇之礼安葬，又要在族谱与手实上料理这一笔，心里的空却无处可补。',
+    },
     options: [
-      { id: 'bury', title: '请邻里搭手，在村外选块干土静静埋了', days: 3, outcome: '邻人帮着挖了坑，没有吹打。你把一件小衣裳折好放进土里，回去时天刚亮。', effects: state => {
+      { id: 'bury', title: '请邻里搭手，在村外选块干土静静埋了', requires: commoner, days: 3, outcome: '邻人帮着挖了坑，没有吹打。你把一件小衣裳折好放进土里，回去时天刚亮。', effects: state => {
           const childId = resolveChild(state, { maxAge: 8, role: 'youngest' })
           return [effect('resource', { key: 'money', delta: -1 }), effect('health', { delta: -2 }), effect('stat', { key: 'ties', delta: 1 }), effect('household', { value: { loseChild: childId } }), effect('flag', { key: 'child-lost' })]
         } },
-      { id: 'alone', title: '不惊动旁人，自己抱去村外安葬', days: 3, outcome: '你趁村里还没起身，一个人把孩子送去了村外坡边。回来后灶膛冷了半日。', effects: state => {
+      { id: 'alone', title: '不惊动旁人，自己抱去村外安葬', requires: commoner, days: 3, outcome: '你趁村里还没起身，一个人把孩子送去了村外坡边。回来后灶膛冷了半日。', effects: state => {
           const childId = resolveChild(state, { maxAge: 8, role: 'youngest' })
           return [effect('health', { delta: -3 }), effect('household', { value: { loseChild: childId } }), effect('flag', { key: 'child-lost' })]
+        } },
+      { id: 'wealthy-coffin', title: '备小棺，在祖茔旁择地安葬', requires: wealthy, days: 3, outcome: '管事备下小棺，族中长者在祖茔旁择了一块地。没有吹打，也没有惊动乡里。你亲手把小衣裳放进棺里，回来时庄门已经点了灯。', effects: state => {
+          const childId = resolveChild(state, { maxAge: 8, role: 'youngest' })
+          return [effect('resource', { key: 'money', delta: -3 }), effect('health', { delta: -2 }), effect('stat', { key: 'ties', delta: 1 }), effect('household', { value: { loseChild: childId } }), effect('flag', { key: 'child-lost' })]
+        } },
+      { id: 'wealthy-clan-bury', title: '请族中长者照礼安葬，自己闭门谢客', requires: wealthy, days: 3, outcome: '族中长者来主持丧仪，庄客帮着抬棺。你闭门谢客，只在灵前坐了一日。管事把用度记清，祠堂里添了一个不写名字的小牌位。', effects: state => {
+          const childId = resolveChild(state, { maxAge: 8, role: 'youngest' })
+          return [effect('resource', { key: 'money', delta: -2 }), effect('health', { delta: -3 }), effect('reputation', { delta: 1 }), effect('household', { value: { loseChild: childId } }), effect('flag', { key: 'child-lost' })]
+        } },
+      { id: 'elite-rite', title: '依幼殇之礼在祖茔旁安葬，报族谱', requires: elite, days: 3, outcome: '你依幼殇之礼在祖茔旁安葬，没有作乐。族谱上添了一行小字，墨迹很淡。族中长辈来看了，只说这一房不容易。', effects: state => {
+          const childId = resolveChild(state, { maxAge: 8, role: 'youngest' })
+          return [effect('resource', { key: 'money', delta: -2 }), effect('health', { delta: -2 }), effect('reputation', { delta: 1 }), effect('stat', { key: 'ties', delta: 2 }), effect('household', { value: { loseChild: childId } }), effect('flag', { key: 'child-lost' })]
+        } },
+      { id: 'elite-quiet', title: '不惊动外人，只家中人送葬', requires: elite, days: 3, outcome: '你没有通知族中，只家里几个人把孩子送到茔旁。回来时院里的摇篮还摆着，谁也没有先去动它。', effects: state => {
+          const childId = resolveChild(state, { maxAge: 8, role: 'youngest' })
+          return [effect('health', { delta: -3 }), effect('stat', { key: 'ties', delta: -1 }), effect('household', { value: { loseChild: childId } }), effect('flag', { key: 'child-lost' })]
         } },
     ],
   },
@@ -256,7 +326,7 @@ export const commonEvents = [
     id: 'common-study',
     basis: 'fiction',
     historyNote: '夜读生活场景为虚构；识字与应举制度背景见项目律法/科举资料。', stages: ['youth', 'young', 'middle'], seasons: ['autumn', 'winter'],
-    priority: 40, weight: 5, cooldownDays: 12, maxPerLife: 12, requires: { ageMin: 12, ageMax: 40, maxStat: { learning: 84 } },
+    priority: 40, weight: 5, cooldownDays: 12, maxPerLife: 12, requires: { classTags: ['household:commoner'], ageMin: 12, ageMax: 40, maxStat: { learning: 84 } },
     title: '夜里还有一点空', text: state => rotate(state, 'common-study', studyTexts),
     options: [
       { id: 'work', title: '先多接一点活，攒些现钱', days: 1, outcome: state => rotate(state, 'common-study', studyWorkOutcomes), effects: [effect('resource', { key: 'money', delta: 2 })] },
@@ -269,7 +339,7 @@ export const commonEvents = [
     historyNote: '成年后夜读、借书、找先生为游戏虚构；唐代成人识字与应举机会需另核，本事件只给成年开局和陶工一条读书入口。',
     stages: ['young', 'middle'], seasons: ['autumn', 'winter'], priority: 30, weight: 6,
     cooldownDays: 120, maxPerLife: 3,
-    requires: { ageMin: 16, ageMax: 32, maxStat: { learning: 74 }, any: [{ studyStage: 'none' }, { studyStage: 'curious' }] },
+    requires: { classTags: ['household:commoner'], ageMin: 16, ageMax: 32, maxStat: { learning: 74 }, any: [{ studyStage: 'none' }, { studyStage: 'curious' }] },
     title: '白天做活，晚上还能读一点',
     text: '白天忙完，屋里还剩一盏灯。你认得几个字，却不够读县里的文书。镇上有人愿意借书，先生也肯收几个铜钱教一晚。只是灯油、束脩和明天的活，总要从别处省出来。',
     options: [
@@ -345,7 +415,7 @@ export const commonEvents = [
     basis: 'inference',
     source: { title: '《唐律疏议》卫禁第83条', quote: '不应度关而给过所，有禁。', url: 'https://zh.wikisource.org/zh-hans/唐律疏議/卷第八#83_不應度關而給過所' },
     historyNote: '过所制度与关津查验有律文依据；具体出行事件、地点迁移为游戏推演。', stages: ['young', 'middle'], priority: 20, weight: 4,
-    cooldownDays: 60, maxPerLife: 2, requires: { ageMax: 50, law: { action: 'pass', result: 'allowed' } },
+    cooldownDays: 60, maxPerLife: 2, requires: { classTags: ['household:commoner'], ageMax: 50, law: { action: 'pass', result: 'allowed' } },
     title: '要出一趟远门', text: '邻县有人捎来口信，说那边有一趟活。出关要申领过所，路上的盘缠和日子也得先算清。',
     options: [
       { id: 'apply', title: '照实申领过所，走这一趟', requires: { minResource: { money: 1 }, law: { action: 'pass', result: 'allowed' } }, days: 3, outcome: '关司验过文书，你跟着商队出了关。跑完这趟差事，你挣回盘缠和工钱，仍旧回到家里。', effects: [effect('resource', { key: 'money', delta: -1 }), effect('resource', { key: 'money', delta: 2 }), effect('stat', { key: 'ties', delta: 1 }), effect('flag', { key: 'traveled' })] },
@@ -395,7 +465,7 @@ export const commonEvents = [
     basis: 'inference',
     source: { title: '《资治通鉴》卷二二八', quote: '泾原兵变，德宗出奔奉天。', url: 'https://ancient-china-books.github.io/zizhitongjian/OEBPS/Text/6372.html#p31' },
     historyNote: '兵变与关中动荡为史实；集市消息和个人选择为推演。', stages: ['young', 'middle', 'elder'], priority: 40, weight: 6,
-    cooldownDays: 60, maxPerLife: 2, requires: { flag: 'jingyuan', yearMax: 784 },
+    cooldownDays: 60, maxPerLife: 2, requires: { classTags: ['household:commoner'], flag: 'jingyuan', yearMax: 784 },
     title: '长安的消息又传到集上', text: '近京的路变了，旧雇主停了一批活。你手里的钱粮要重新安排。',
     options: [
       { id: 'store', title: '先留粮过冬，推掉这趟差事', days: 1, outcome: '你把能存的粮收好，冬天不必急着出门。', effects: [effect('resource', { key: 'food', delta: 2 })] },
@@ -434,7 +504,7 @@ export const commonEvents = [
     basis: 'inference',
     source: { title: '《新唐书·五行志》', quote: '六年春，关辅大旱，无麦苗。', url: 'https://ancient-china-books.github.io/xintangshu/OEBPS/Text/4151.html#p183' },
     historyNote: '旱情为史实；借粮、卖物、投亲的选择和数值为游戏推演。', stages: ['young', 'middle', 'elder'], priority: 45, weight: 7,
-    cooldownDays: 20, maxPerLife: 1, requires: { year: 790, flag: 'drought-790' },
+    cooldownDays: 20, maxPerLife: 1, requires: { classTags: ['household:commoner'], year: 790, flag: 'drought-790' },
     places: ['关中'],
     title: '旱年里的粮从哪里来', text: '关辅大旱，井水浅了，粮价也高了。家里要决定先向谁开口，还是往别处寻一条活路。',
     options: [
@@ -447,7 +517,7 @@ export const commonEvents = [
 
   {
     id: 'common-locust-relief', stages: ['young', 'middle', 'elder'], priority: 45, weight: 7,
-    cooldownDays: 16, maxPerLife: 3, requires: { flag: 'locust-784', yearMax: 785 },
+    cooldownDays: 16, maxPerLife: 3, requires: { classTags: ['household:commoner'], flag: 'locust-784', yearMax: 785 },
     basis: 'inference',
     source: { title: '《资治通鉴》卷二二九', quote: '蝗灾涉及多地，关中谷价高、仓储吃紧。', url: 'https://ancient-china-books.github.io/zizhitongjian/OEBPS/Text/6375.html#p60' },
     historyNote: '蝗灾与饥荒为史实；捕蝗、买粮和邻里互助为游戏推演。',
@@ -460,7 +530,7 @@ export const commonEvents = [
   },
   {
     id: 'common-flood-relief', stages: ['young', 'middle', 'elder'], priority: 45, weight: 7,
-    cooldownDays: 16, maxPerLife: 3, requires: { flag: 'flood-792', yearMax: 793 },
+    cooldownDays: 16, maxPerLife: 3, requires: { classTags: ['household:commoner'], flag: 'flood-792', yearMax: 793 },
     basis: 'inference',
     source: { title: '《资治通鉴》卷二三四', quote: '陆贽请遣使赈抚。', url: 'https://ancient-china-books.github.io/zizhitongjian/OEBPS/Text/6378.html#p18' },
     historyNote: '大水与请赈为史实；到户的赈粮、修屋和投亲选择为游戏推演。',
@@ -473,7 +543,7 @@ export const commonEvents = [
   },
   {
     id: 'common-relief-register', stages: ['young', 'middle', 'elder'], priority: 35, weight: 5,
-    cooldownDays: 30, maxPerLife: 2, requires: { flag: 'relief-792', yearMax: 793 },
+    cooldownDays: 30, maxPerLife: 2, requires: { classTags: ['household:commoner'], flag: 'relief-792', yearMax: 793 },
     basis: 'inference',
     source: { title: '《资治通鉴》卷二三四', quote: '陆贽请遣使赈抚。', url: 'https://ancient-china-books.github.io/zizhitongjian/OEBPS/Text/6378.html#p18' },
     historyNote: '赈抚之议为史实；登记、折免和实际发放为游戏推演。',
@@ -560,15 +630,20 @@ export const commonEvents = [
       url: 'https://zh.wikisource.org/zh-hans/唐會要/卷083#嫁娶',
     },
     historyNote: '史实：庶人发引免设翣披等仪仗，见《大唐开元礼》卷147；敦煌大历四年手实 S.514 见代亲属承户与安大忠户逃走限满除名；《唐会要》卷八十三“裒多益寡，使得资送”本指贫家嫁娶，这里借其乡里相助之意推及助丧，属游戏推演。虚构：丧仪细节、里正改手实与家人对白。',
-    title: '庶人发引与手实承户',
-    text: '父母里头有一位走了。庶人发引不设翣披仪仗，棺木从简，四邻来帮着手。入土之后，里正还会把旧手实翻出来，问这一户往后由谁承名。你跪在灵前，知道从今日起，这个家要由你当家，丧事与户册都得一一理清。',
+    title: { default: '庶人发引与手实承户', 'origin:wealthy': '厚敛立账与手实承户', 'origin:gentry': '铭旌发引与手实承户', 'status:official': '铭旌发引与手实承户' },
+    text: {
+      default: '父母里头有一位走了。庶人发引不设翣披仪仗，棺木从简，四邻来帮着手。入土之后，里正还会把旧手实翻出来，问这一户往后由谁承名。你跪在灵前，知道从今日起，这个家要由你当家，丧事与户册都得一一理清。',
+      'origin:wealthy': '父母里头有一位走了。你让人设起素帏，依庶人礼厚敛，却不僭官品的翣披仪仗。庄客与邻人前来吊问，管事把一应吊礼与用度立了账。入土之后，里正翻出旧手实，问这一户往后由谁承名。你跪在灵前，知道这个家从今日起要由你当家。',
+      'origin:gentry': '父母里头有一位走了。你按家门品级设铭旌翣披，如礼成服发引，族人按长幼执绋。吊客盈门，你却谢了厚赙，只把该收的礼数记清。入土之后，里正翻出旧手实，问这一户往后由谁承名。你跪在灵前，知道这个家与门声都要由你担起。',
+      'status:official': '父母里头有一位走了。你按家门品级设铭旌翣披，如礼成服发引，族人按长幼执绋。吊客盈门，你却谢了厚赙，只把该收的礼数记清。入土之后，里正翻出旧手实，问这一户往后由谁承名。你跪在灵前，知道这个家与官声都要由你担起。',
+    },
     options: [
       {
         id: 'observe',
-        title: '倾家积蓄按礼发引安葬，赴里正处改手实承户',
+        title: mourningObserveTitle,
         requires: { minResource: { money: 2 } },
         days: 3,
-        outcome: '你把积蓄数出来，请人办了发引，又去里正处改了手实。户名落在你身上，回家时屋里的灯还没有人点。',
+        outcome: mourningObserveOutcome,
         effects: [
           effect('mourning'), effect('flag', { key: 'mourning' }), effect('resource', { key: 'money', delta: -2 }),
           effect('reputation', { delta: 3 }),
@@ -580,6 +655,7 @@ export const commonEvents = [
       {
         id: 'bao-help',
         title: '受四邻五保凑粟帛相助，从简安葬并承户',
+        requires: commoner,
         days: 2,
         outcome: '四邻五保凑来粟帛，丧事办得简单却周全。你把每一家的数目记在门后木板上，随后去里正处承了户名。',
         effects: [
@@ -594,11 +670,68 @@ export const commonEvents = [
       {
         id: 'rush',
         title: '若公差远行在身，奔丧至墓泣拜后再理户册',
+        requires: commoner,
         days: 2,
         outcome: '你赶回时已经发引，只在墓前补了泣拜。丧服未除，你又去里正处把户册理清，人已经累得说不出话。',
         effects: [
           effect('mourning'), effect('flag', { key: 'mourning' }), effect('health', { delta: -2 }), effect('reputation', { delta: -1 }),
           effect('flag', { key: 'succession-mode', value: 'rush' }),
+          effect('flag', { key: 'parent-mourned' }), effect('flag', { key: 'household-succeeded' }),
+          effect('schedule', { eventId: 'common-mourning-end', inDays: 750, reason: '丧期结束（以二十五个月计）' }),
+        ],
+      },
+      {
+        id: 'wealthy-rite',
+        title: '设素帏依庶人礼厚敛立账，不僭官品翣披',
+        requires: wealthy,
+        days: 3,
+        outcome: '你让人设起素帏，依庶人礼厚敛，却不僭官品的翣披。吊客往来，管事把一应用度立了账。入土后你去里正处改了手实，户名落在你身上。',
+        effects: [
+          effect('mourning'), effect('flag', { key: 'mourning' }), effect('resource', { key: 'money', delta: -3 }),
+          effect('reputation', { delta: 3 }),
+          effect('flag', { key: 'succession-mode', value: 'solemn' }),
+          effect('flag', { key: 'parent-mourned' }), effect('flag', { key: 'household-succeeded' }),
+          effect('schedule', { eventId: 'common-mourning-end', inDays: 750, reason: '丧期结束（以二十五个月计）' }),
+        ],
+      },
+      {
+        id: 'wealthy-charity',
+        title: '设斋醮路旁施粥，尽孝博乡誉',
+        requires: wealthy,
+        days: 4,
+        outcome: '你请人设斋醮，又在庄外路旁施粥。吊客与贫家都有一份，乡里说你这一回尽孝尽得体面。丧事办完，账上短了一截，名声却传开了。',
+        effects: [
+          effect('mourning'), effect('flag', { key: 'mourning' }), effect('resource', { key: 'money', delta: -3 }),
+          effect('resource', { key: 'food', delta: -2 }), effect('reputation', { delta: 4 }), effect('stat', { key: 'ties', delta: 2 }),
+          effect('flag', { key: 'succession-mode', value: 'solemn' }),
+          effect('flag', { key: 'parent-mourned' }), effect('flag', { key: 'household-succeeded' }),
+          effect('schedule', { eventId: 'common-mourning-end', inDays: 750, reason: '丧期结束（以二十五个月计）' }),
+        ],
+      },
+      {
+        id: 'elite-rite',
+        title: '按家门品级设铭旌翣披，如礼成服发引',
+        requires: elite,
+        days: 3,
+        outcome: '你按家门品级设铭旌翣披，如礼成服发引，族人执绋送到茔前。吊客按礼接待，没有铺张。入土后你去里正处承了户名。',
+        effects: [
+          effect('mourning'), effect('flag', { key: 'mourning' }), effect('resource', { key: 'money', delta: -3 }),
+          effect('reputation', { delta: 3 }),
+          effect('flag', { key: 'succession-mode', value: 'solemn' }),
+          effect('flag', { key: 'parent-mourned' }), effect('flag', { key: 'household-succeeded' }),
+          effect('schedule', { eventId: 'common-mourning-end', inDays: 750, reason: '丧期结束（以二十五个月计）' }),
+        ],
+      },
+      {
+        id: 'elite-quiet',
+        title: '谢绝厚赙，闭门读礼守家声',
+        requires: elite,
+        days: 4,
+        outcome: '你谢绝了过厚的赙赠，闭门读礼，只让族人按礼数送葬。外头有人说你家清简，也有人说门第高了不好亲近，家声总算没有坠。',
+        effects: [
+          effect('mourning'), effect('flag', { key: 'mourning' }), effect('resource', { key: 'money', delta: -1 }),
+          effect('stat', { key: 'learning', delta: 2 }), effect('reputation', { delta: 2 }),
+          effect('flag', { key: 'succession-mode', value: 'solemn' }),
           effect('flag', { key: 'parent-mourned' }), effect('flag', { key: 'household-succeeded' }),
           effect('schedule', { eventId: 'common-mourning-end', inDays: 750, reason: '丧期结束（以二十五个月计）' }),
         ],
@@ -670,6 +803,7 @@ export const commonEvents = [
     stages: ['young', 'middle', 'elder'], priority: 68, weight: 8,
     cooldownDays: 180, maxPerLife: 4,
     requires: {
+      classTags: ['household:commoner'],
       maxResource: { food: 2 },
       any: [{ flag: 'war-an-shi' }, { flag: 'drought-790' }, { flag: 'locust-784' }, { flag: 'flood-792' }],
     },
@@ -782,25 +916,47 @@ export const commonEvents = [
       { id: 'compile', title: '留在社里替乡里修撰条规', days: 3,
         outcome: '你把旧约一条条理清，添上水渠和牛借的规矩。灯油熬干了半盏，纸上却有了可以照着做的条陈。',
         effects: [effect('stat', { key: 'learning', delta: 3 }), effect('stat', { key: 'ties', delta: 1 }), effect('reputation', { delta: 1 }), effect('resource', { key: 'food', delta: -1 }), effect('flag', { key: 'scholar-gathering-compiled' })] },
+      { id: 'revise', title: '闭门校订旧稿，择日再投', requires: { classTags: ['household:elite'] }, days: 2,
+        outcome: '你没有急着赴席，留在书房把几篇旧作的用典与声律重新推敲了一遍，落笔比先前沉稳。',
+        effects: [effect('stat', { key: 'learning', delta: 3 }), effect('stat', { key: 'intellect', delta: 1 }), effect('flag', { key: 'scholar-gathering-revised' })] },
     ],
   },
   {
     id: 'common-rest', stages: ['child', 'youth', 'young', 'middle', 'elder'], priority: 22, weight: 6,
     cooldownDays: 40, maxPerLife: 4, requires: { maxHealth: 55 },
     basis: 'fiction',
-    historyNote: '家中歇工养身的选择为游戏虚构；唐代农户、工匠的劳作强度与就医条件见项目职业名册。',
+    historyNote: '家中歇工养身的选择为游戏虚构；唐代农户、工匠与士宦居家的调养条件见项目职业名册。',
     title: '身子有些撑不住',
-    text: state => state.character.age >= 60
-      ? (hasKin(state)
-        ? '一入冷天，腿脚和胸口都比往年沉。家里人把重活接了过去，劝你这几日只管在屋里歇着。'
-        : '一入冷天，腿脚和胸口都比往年沉。屋里没有别人替你分担，你只能把活分成几段，做一段歇一段。')
-      : (hasKin(state)
-        ? '这些天起身时头发沉，手上的活也慢了。家里劝你歇两日，可地里的活和窑上的火都不等人。'
-        : '这些天起身时头发沉，手上的活也慢了。没有人劝你歇，地里的活和窑上的火都不等人，你只能自己算着来。'),
+    text: state => {
+      if (hasTag(state, 'household:elite')) {
+        return state.character.age >= 60
+          ? '一入冷天，腿脚和胸口都比往年沉。家里把外头的应酬与账册先压了下来，劝你这几日在内院静养。'
+          : '这些天起身时头发沉，看字与理事都慢了。家里劝你歇两日，可案头的书信、公牍与门户往来还压着。'
+      }
+      return state.character.age >= 60
+        ? (hasKin(state)
+          ? '一入冷天，腿脚和胸口都比往年沉。家里人把重活接了过去，劝你这几日只管在屋里歇着。'
+          : '一入冷天，腿脚和胸口都比往年沉。屋里没有别人替你分担，你只能把活分成几段，做一段歇一段。')
+        : (hasKin(state)
+          ? '这些天起身时头发沉，手上的活也慢了。家里劝你歇两日，可地里的活和窑上的火都不等人。'
+          : '这些天起身时头发沉，手上的活也慢了。没有人劝你歇，地里的活和窑上的火都不等人，你只能自己算着来。')
+    },
     options: [
-      { id: 'rest', title: state => hasKin(state) ? '听家里的，歇上几日' : '自己歇上几日', days: 3, outcome: state => rotate(state, 'common-rest', restOutcomes), effects: [effect('health', { delta: 5 }), effect('resource', { key: 'food', delta: -1 })] },
-      { id: 'half', title: '只歇半日，做点轻省的活', days: 2, outcome: state => rotate(state, 'common-rest', restHalfOutcomes), effects: [effect('health', { delta: 2 })] },
-      { id: 'push', title: '咬牙撑过去，活不能停', requires: { ageMax: 59 }, days: 1, outcome: state => rotate(state, 'common-rest', restPushOutcomes), effects: [effect('health', { delta: -1 }), effect('resource', { key: 'money', delta: 1 })] },
+      { id: 'rest', title: state => hasKin(state) ? '听家里的，歇上几日' : '自己歇上几日', days: 3,
+        outcome: state => hasTag(state, 'household:elite')
+          ? '你闭门静养了几日，按医方煎了汤药。再起身时，胸口松快了些。'
+          : rotate(state, 'common-rest', restOutcomes),
+        effects: [effect('health', { delta: 5 }), effect('resource', { key: 'food', delta: -1 })] },
+      { id: 'half', title: state => hasTag(state, 'household:elite') ? '只歇半日，在书房理些轻省事务' : '只歇半日，做点轻省的活', days: 2,
+        outcome: state => hasTag(state, 'household:elite')
+          ? '你推掉外客，只把几封要紧的书信过目，日头偏西便回屋歇息，夜里睡得沉些。'
+          : rotate(state, 'common-rest', restHalfOutcomes),
+        effects: [effect('health', { delta: 2 })] },
+      { id: 'push', title: state => hasTag(state, 'household:elite') ? '强打精神照旧理事应酬' : '咬牙撑过去，活不能停', requires: { ageMax: 59 }, days: 1,
+        outcome: state => hasTag(state, 'household:elite')
+          ? '你强撑着把案头诸事与来客应付过去，夜里却咳了半宿。'
+          : rotate(state, 'common-rest', restPushOutcomes),
+        effects: [effect('health', { delta: -1 }), effect('resource', { key: 'money', delta: 1 })] },
     ],
   },
   {
@@ -917,7 +1073,13 @@ export const commonEvents = [
     basis: 'inference',
     source: { title: '《唐六典》卷三·户部 / 卷十九·禄廪', quote: '京官正员及外官皆有禄；具体禄米、俸料随品秩和年份变化。', url: 'https://zh.wikisource.org/zh-hans/唐六典/卷003' },
     historyNote: '官员有俸禄为制度背景；本局按年发放固定钱粮，数额为游戏推演。',
-    title: '一年的俸禄发下来了', text: '俸料和禄米按品秩发下。数目不算多，比做农户时稳当。',
+    title: '一年的俸禄发下来了',
+    text: {
+      'origin:gentry': '俸料和禄米按品秩发到任所。微官俸薄，撑起门第往来与书仆用度仍要精打细算。',
+      'origin:wealthy': '俸料和禄米按品秩发到任所。比起家中庄铺的进项不算丰厚，却是朝廷正经录在册上的官禄。',
+      potter: '俸料和禄米按品秩发下。数目不算多，却比守着窑火看天色稳当。',
+      default: '俸料和禄米按品秩发下。数目不算多，比做农户时稳当。',
+    },
     options: [
       { id: 'take', title: '收下俸禄，贴补家用', days: 1, outcome: '你把钱粮收进家里，日子比从前宽裕些。', effects: [effect('resource', { key: 'money', delta: 3 }), effect('resource', { key: 'food', delta: 2 })] },
       { id: 'share', title: '分一些给任上的胥吏和乡里', days: 1, outcome: '你把一部分俸禄散给手下和乡里，人情记下了，家里仍旧紧。', effects: [effect('resource', { key: 'money', delta: 1 }), effect('stat', { key: 'ties', delta: 3 }), effect('reputation', { delta: 2 })] },

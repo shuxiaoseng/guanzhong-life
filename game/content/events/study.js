@@ -17,7 +17,7 @@ export const studyEvents = [
     basis: 'fiction',
     historyNote: '私塾窗外听书、先生戒尺为游戏虚构；唐代乡学、私塾与科举教育需另核，本事件只写一个孩子第一次碰到“读书”。',
     stages: ['child', 'youth'], priority: 26, weight: 4, maxPerLife: 1,
-    requires: { ageMin: 8, ageMax: 14, notFlag: 'study-window-seen', studyStage: 'none' },
+    requires: { classTags: ['household:commoner'], ageMin: 8, ageMax: 14, notFlag: 'study-window-seen', studyStage: 'none' },
     title: '私塾的窗纸破了一角',
     text: '私塾的窗纸破了一角。陈先生在里面讲书，声音不高，正好够窗外的人听见。你蹲在墙根，手里还攥着割草的镰刀。屋里有人跟着念，念错了一个字，先生用戒尺敲了敲案。日头把你的影子拉得很长，家里的活还等着。',
     options: [
@@ -31,7 +31,7 @@ export const studyEvents = [
     basis: 'fiction',
     historyNote: '借书抄书、书铺赊纸为游戏虚构；唐代书肆与抄书业需另核，本事件只提供“有书可读”的入口。',
     common: false, priority: 100, maxPerLife: 1, stages: ['youth', 'young'], places: ['关中'],
-    requires: { studyStage: 'curious', notFlag: 'study-borrowed', ageMin: 12, ageMax: 22 },
+    requires: { classTags: ['household:commoner'], studyStage: 'curious', notFlag: 'study-borrowed', ageMin: 12, ageMax: 22 },
     title: '书铺的旧书',
     text: '胡掌柜的书铺在县学旁边，柜上摊着几本旧书。你翻到一本缺了角的《论语》，问能不能借回去抄。胡掌柜看了看你的手，说书可以借，纸墨要自己出；李砚站在门口，抱着一摞书，像是在等你开口。',
     options: [
@@ -45,7 +45,7 @@ export const studyEvents = [
     basis: 'fiction',
     historyNote: '入塾、束脩、帮工抵学费为游戏虚构；唐代私塾与贡举资格需另核，本事件不还原学校制度。',
     common: false, priority: 100, maxPerLife: 1, stages: ['youth', 'young', 'middle'],
-    requires: { flag: 'path-study', notFlag: 'study-schooled', ageMin: 14, ageMax: 26 },
+    requires: { classTags: ['household:commoner'], flag: 'path-study', notFlag: 'study-schooled', ageMin: 14, ageMax: 26 },
     title: '私塾的门',
     text: '陈先生的私塾只有两间屋，一张案上摆着戒尺和茶碗。他问你读过什么，你说在窗外听过。先生没有笑，只把一本旧书推过来，让你念一段。李砚坐在窗边，抬头看了你一眼。束脩还没有交，家里这个月也紧。',
     options: [

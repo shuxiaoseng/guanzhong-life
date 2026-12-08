@@ -44,7 +44,21 @@ export const gentry = {
     'story-tax-780', 'story-jingyuan-783',
     'gentry-literary-gathering', 'gentry-court-memorial', 'gentry-selection-review',
     'gentry-patron-visit', 'gentry-estate-stipend', 'gentry-faction-rumor',
-    'common-market-day', 'common-rain',
+    'gentry-child-primer', 'gentry-youth-guest', 'gentry-xingjuan',
+    'gentry-family-shrine', 'gentry-yin-privilege', 'gentry-family-school',
+    'gentry-betrothal', 'gentry-clan-mourning', 'gentry-elder-gaoshen',
+  ],
+  identityPool: [
+    'gentry-literary-gathering', 'gentry-court-memorial', 'gentry-selection-review',
+    'gentry-patron-visit', 'gentry-estate-stipend', 'gentry-faction-rumor',
+    'gentry-child-primer', 'gentry-youth-guest', 'gentry-xingjuan',
+    'gentry-family-shrine', 'gentry-yin-privilege', 'gentry-family-school',
+    'gentry-betrothal', 'gentry-clan-mourning',
+  ],
+  heritagePool: [
+    'gentry-literary-gathering', 'gentry-patron-visit', 'gentry-estate-stipend',
+    'gentry-family-shrine', 'gentry-yin-privilege', 'gentry-family-school',
+    'gentry-betrothal', 'gentry-clan-mourning',
   ],
   objects: ['mansion', 'study-room', 'gaoshen', 'home'],
   ending: {

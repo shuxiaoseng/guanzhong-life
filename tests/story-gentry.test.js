@@ -100,7 +100,7 @@ test('gentry starts with its own mansion, study, appointment paper and family tu
   assert.deepEqual(profile.annualIncome, { food: 16, money: 24 })
   assert.equal(profile.annualNeed, 4)
   assert.equal(profile.taxExtra, 5)
-  for (const id of ['common-market-day', 'common-rain']) assert.ok(profile.dailyEvents.includes(id), id)
+  for (const id of ['common-market-day', 'common-rain']) assert.ok(!profile.dailyEvents.includes(id), id)
   assert.ok(!slash.test(profile.description))
 })
 

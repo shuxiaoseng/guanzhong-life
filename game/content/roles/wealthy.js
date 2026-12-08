@@ -42,7 +42,22 @@ export const wealthy = {
     'story-tax-780', 'story-jingyuan-783',
     'wealthy-rent-collect', 'wealthy-shop-ledger', 'wealthy-charity-porridge',
     'wealthy-steward-audit', 'wealthy-clan-banquet', 'wealthy-official-tax-levy',
-    'common-market-day', 'common-rain',
+    'wealthy-child-abacus', 'wealthy-youth-duty', 'wealthy-canal-turn',
+    'wealthy-mill-dispute', 'wealthy-land-deed', 'wealthy-harvest-hands',
+    'wealthy-betrothal', 'wealthy-household-split', 'wealthy-funeral-plot',
+  ],
+  identityPool: [
+    'wealthy-rent-collect', 'wealthy-shop-ledger', 'wealthy-charity-porridge',
+    'wealthy-steward-audit', 'wealthy-clan-banquet', 'wealthy-official-tax-levy',
+    'wealthy-child-abacus', 'wealthy-youth-duty', 'wealthy-canal-turn',
+    'wealthy-mill-dispute', 'wealthy-land-deed', 'wealthy-harvest-hands',
+    'wealthy-betrothal',
+  ],
+  heritagePool: [
+    'wealthy-rent-collect', 'wealthy-shop-ledger', 'wealthy-charity-porridge',
+    'wealthy-steward-audit', 'wealthy-clan-banquet', 'wealthy-official-tax-levy',
+    'wealthy-canal-turn', 'wealthy-mill-dispute', 'wealthy-land-deed',
+    'wealthy-betrothal',
   ],
   objects: ['estate', 'shop', 'ledger', 'home'],
   ending: {

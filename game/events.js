@@ -1,5 +1,6 @@
 // 事件模板与条件/效果解释器。模板是内容；状态永远只有一份普通 JSON。
 import { lawAction } from './law.js'
+import { effectiveClassTags, originOf } from './class-tags.js'
 const has = (list, value) => Array.isArray(list) && list.includes(value)
 
 export const hasChild = state => (state.household?.children?.length ?? 0) > 0 || Boolean(state.world?.flags?.child)
@@ -71,6 +72,11 @@ export function matches(condition, state) {
   if (condition.interest && !has(state.character.interests, condition.interest)) return false
   if (condition.healthCondition && !has(state.character.conditions, condition.healthCondition)) return false
   if (condition.stage && !has(condition.stage, state.character.stage)) return false
+  if (condition.classTags) {
+    const tags = effectiveClassTags(state)
+    const expected = Array.isArray(condition.classTags) ? condition.classTags : [condition.classTags]
+    if (!expected.some(tag => tags.includes(tag))) return false
+  }
   if (condition.roleTags && !condition.roleTags.some(tag => state.character.roleTags?.includes(tag))) return false
   if (condition.roles && !has(condition.roles, state.character.role)) return false
   if (condition.place && condition.place !== state.world.place) return false
@@ -456,10 +462,22 @@ export function applyEffects(source, effects = [], options = {}) {
 
 export const valueFor = (value, state) => typeof value === 'function' ? value(state) : value
 export const textFor = (event, state) => {
+  const originRole = originOf(state)
+  const role = state?.character?.role ?? originRole
+  if (event.heritageText && originRole !== role) {
+    const hVal = event.heritageText
+    if (typeof hVal !== 'object' || hVal === null) return valueFor(hVal, state)
+    const hKey = [`${role}@${originRole}`, role, originRole].find(key => hVal[key] != null)
+    if (hKey || hVal.default != null) return valueFor(hVal[hKey] ?? hVal.default, state)
+  }
   const value = event.text
   if (typeof value !== 'object' || value === null) return valueFor(value, state)
-  const tags = [state.character.role, ...(state.character.roleTags ?? [])]
-  const key = tags.find(tag => value[tag] != null)
+  const classTags = effectiveClassTags(state)
+  const specific = classTags.filter(tag =>
+    tag.startsWith('path:') || tag === 'origin:gentry' || tag === 'origin:wealthy' || tag === 'status:official' || tag === 'status:retired-official')
+  const broad = classTags.filter(tag => !specific.includes(tag))
+  const tags = [...specific, role, ...(state?.character?.roleTags ?? []), originRole, ...broad]
+  const key = tags.find(tag => tag && value[tag] != null)
   return valueFor(value[key] ?? value.default ?? '', state)
 }
 export const titleFor = (event, state) => typeof event.title === 'object'

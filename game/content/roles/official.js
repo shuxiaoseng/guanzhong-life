@@ -5,5 +5,11 @@ export const official = {
   hardshipRisk: 1.08,
   lifestyleDrain: { light: 0, heavy: 0.5 },
   dailyEvents: [],
+  identityPool: [
+    'official-duties', 'official-salary', 'official-transfer',
+    'official-famine-collection', 'official-favor-case',
+    'official-granary', 'official-register', 'official-pass',
+    'official-case', 'official-corvee',
+  ],
   objects: ['home'],
 }

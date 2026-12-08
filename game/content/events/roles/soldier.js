@@ -10,6 +10,36 @@ const pensionSource = {
   quote: '战亡之家，给复二载。',
   url: 'https://ancient-china-books.github.io/zizhitongjian/OEBPS/Text/6364.html#p39',
 }
+const colonySource = {
+  title: '《唐六典》卷五·尚书兵部',
+  quote: '诸军各置使一人……万人已上置营田副使一人。',
+  url: 'https://zh.wikisource.org/zh-hans/唐六典/卷005',
+}
+const beaconSource = {
+  title: '《唐律疏议》卷八第90条',
+  quote: '诸烽候不警，令寇贼犯边；及应举烽燧而不举，应放多烽而放少烽者：各徒三年。',
+  url: 'https://zh.wikisource.org/zh-hans/唐律疏議/卷第八',
+}
+const brawlSource = {
+  title: '《唐律疏议》卷二十一第302条',
+  quote: '诸斗殴人者，笞四十；伤及以他物殴人者，杖六十。',
+  url: 'https://zh.wikisource.org/zh-hans/唐律疏議/卷第二十一',
+}
+const meritSource = {
+  title: '《唐六典》卷五·尚书兵部',
+  quote: '勋、获之等级……凡上阵上获第一等酬勋五转。',
+  url: 'https://zh.wikisource.org/zh-hans/唐六典/卷005',
+}
+const corveeSource = {
+  title: '《唐律疏议》卷十六第239条',
+  quote: '若镇、戍官司役使防人不以理，致令逃走者，一人杖六十，五人加一等，罪止徒一年半。',
+  url: 'https://zh.wikisource.org/zh-hans/唐律疏議/卷第十六',
+}
+const bianjunSource = {
+  title: '《唐六典》卷五·尚书兵部',
+  quote: '取丁壮情愿充健儿长住边军者，每年加常例给赐，兼给永年优复。',
+  url: 'https://zh.wikisource.org/zh-hans/唐六典/卷005',
+}
 
 export const soldierEvents = [
   {
@@ -105,6 +135,136 @@ export const soldierEvents = [
       { id: 'tell', title: '挑几件旧事说给后生听', days: 2, outcome: '你说了守夜和换防，没有说城下那一段。后生们听得安静，散时还回头看你。', effects: [effect('stat', { key: 'ties', delta: 2 }), effect('reputation', { delta: 1 })] },
       { id: 'silent', title: '只说都过去了，起身回家', days: 1, outcome: '你摆摆手，沿村路慢慢走回去。身后的后生没有再追着问。', effects: [effect('health', { delta: 1 })] },
       { id: 'teach-flag', title: '教他们认一认营里的旗号', days: 2, outcome: '你折了根树枝，在地上画出几种旗号。后生记住的不多，却知道营里认旗不认人。', effects: [effect('stat', { key: 'intellect', delta: 1 }), effect('stat', { key: 'ties', delta: 1 }), effect('flag', { key: 'soldier-home-teaches' })] },
+    ],
+  },
+  {
+    id: 'soldier-fan-turn',
+    stages: ['young', 'middle'], roles: ['soldier'],
+    priority: 31, weight: 7, cooldownDays: 90, maxPerLife: 4,
+    requires: { notFlag: 'soldier-retired' },
+    basis: 'historical',
+    source: liudianSource,
+    historyNote: '史实：《唐六典》卷五载卫士三年一简点、量远迩定番第，违番有征资陪番之罚。推断：替同乡顶番、纳资请假为本局推演。虚构：同乡请托、队正暗示与营门黄沙的细节。',
+    title: '番上',
+    text: '番上的名册贴出来，你这一队要在月底出发。同乡说家里走不开，愿出些钱请你多顶半番；队正也暗示，纳资可以换个歇脚的差事。你摸了摸磨旧的甲带，又看了看营门外那条回家的土路。营门口的风卷着黄沙，吹得名册边角直翻。',
+    options: [
+      { id: 'go', title: '按期上番巡戍', days: 10, outcome: '你把行装捆好，按期到了番上驻地。风沙里站了几夜，队正点名时没有再说什么。', effects: [effect('reputation', { delta: 2 }), effect('health', { delta: -1 }), effect('flag', { key: 'soldier-fan-went' })] },
+      { id: 'substitute', title: '替同乡多顶半番，换些津贴', days: 15, outcome: '你替同乡多站了半番，他托人捎来一点钱。回到营里，你的腿肿了几日。', effects: [effect('resource', { key: 'money', delta: 2 }), effect('health', { delta: -2 }), effect('stat', { key: 'ties', delta: 1 }), effect('flag', { key: 'soldier-fan-substituted' })] },
+      { id: 'pay', title: '纳资请假，歇一歇脚', days: 5, outcome: '你交了纳资的钱，换来几日在营里歇息。名册上你的名字被挪到下一番。', effects: [effect('resource', { key: 'money', delta: -2 }), effect('health', { delta: 2 }), effect('reputation', { delta: -1 }), effect('flag', { key: 'soldier-fan-paid' })] },
+    ],
+  },
+  {
+    id: 'soldier-colony',
+    stages: ['young', 'middle'], roles: ['soldier'],
+    seasons: ['spring', 'summer'],
+    priority: 30, weight: 7, cooldownDays: 90, maxPerLife: 4,
+    requires: { notFlag: 'soldier-retired' },
+    basis: 'historical',
+    source: colonySource,
+    historyNote: '史实：《唐六典》卷五载诸军设营田副使，军镇以屯种补军粮。推断：屯田、弓弩加练与伙房运草料的分工为本局推演。虚构：屯官分地、试弦声与沙土细节。',
+    title: '营田',
+    text: '军镇的营田到了下种的时节。屯官按名册分地，说今年军粮要从这里出。也有人宁愿去弓弩队加练，或到伙房帮运草料，换一个轻省些的差事。你蹲下捏了捏土，指缝里全是干裂的沙。远处弓弩队正在试弦，一声声绷得很紧。',
+    options: [
+      { id: 'farm', title: '下屯田垦殖，抵一份军粮', days: 10, outcome: '你跟着屯官下了地，翻土、下种、引水，一天下来腰都直不起。秋后仓里多了一笔粮。', effects: [effect('resource', { key: 'food', delta: 2 }), effect('health', { delta: -1 }), effect('flag', { key: 'soldier-colony-farmed' })] },
+      { id: 'drill', title: '请调弓弩队加练', days: 8, outcome: '你调去弓弩队，每日拉弦瞄准，肩膀肿了又消。队正试了你的准头，把你排进前列。', effects: [effect('stat', { key: 'force', delta: 1 }), effect('reputation', { delta: 1 }), effect('health', { delta: -1 }), effect('flag', { key: 'soldier-colony-drill' })] },
+      { id: 'kitchen', title: '帮伙房运草料，省些力气', days: 5, outcome: '你到伙房帮运草料，活计不轻，却能按时吃饭。伙夫多给你盛了一勺。', effects: [effect('resource', { key: 'food', delta: 1 }), effect('stat', { key: 'ties', delta: 1 }), effect('health', { delta: 1 }), effect('flag', { key: 'soldier-colony-kitchen' })] },
+    ],
+  },
+  {
+    id: 'soldier-beacon',
+    stages: ['young', 'middle'], roles: ['soldier'],
+    priority: 35, weight: 6, cooldownDays: 120, maxPerLife: 3,
+    requires: { notFlag: 'soldier-retired' },
+    basis: 'historical',
+    source: beaconSource,
+    historyNote: '史实：《唐律疏议》卷八第90条惩烽候不警、应举烽燧而不举。推断：夜守烽燧时核实尘烟或即时报警的两难为本局推演。虚构：风沙、疑影与火绒受潮的细节。',
+    title: '烽燧',
+    text: '夜里轮到你看烽燧。风沙打得人睁不开眼，远处有一点忽明忽暗的光。按军令，见警就要举火；可若看错了，队正追究起来，也是你担。你把火把握紧，侧耳去听风里有没有马嘶。火绒在掌心里发潮，你把它往胸口贴了贴。',
+    options: [
+      { id: 'verify', title: '冒风沙登台，核实尘烟再报', days: 2, outcome: '你爬上台顶，伏在垛口看了许久，才辨清那是野火。下来时满身是沙，心里却稳了。', effects: [effect('reputation', { delta: 2 }), effect('health', { delta: -2 }), effect('flag', { key: 'soldier-beacon-verified' })] },
+      { id: 'alert', title: '见疑影即传警，先报再说', days: 1, outcome: '你点了火，邻近烽燧一座座应起来。队正带人赶到时，只见风吹草动，回头盯了你一眼。', effects: [effect('health', { delta: 1 }), effect('reputation', { delta: -1 }), effect('flag', { key: 'soldier-beacon-alerted' })] },
+      { id: 'ledger', title: '严守昼夜更筹，逐项记簿', days: 2, outcome: '你把更筹、风向和火光一一记下。天亮交班时，簿子清清楚楚，队正翻了两页没说话。', effects: [effect('health', { delta: -1 }), effect('reputation', { delta: 1 }), effect('flag', { key: 'soldier-beacon-ledger' })] },
+    ],
+  },
+  {
+    id: 'soldier-brawl',
+    stages: ['young', 'middle'], roles: ['soldier'],
+    priority: 29, weight: 6, cooldownDays: 150, maxPerLife: 3,
+    requires: { notFlag: 'soldier-retired' },
+    basis: 'historical',
+    source: brawlSource,
+    historyNote: '史实：《唐律疏议》卷二十一第302条以手足他物殴人、见血分别笞杖。推断：营内私斗私了或报队正按军规处置为本局推演。虚构：争饷、围观与掏酒钱平事的对白。',
+    title: '营中私斗',
+    text: '两个同伍为几文饷钱扭打起来，一个鼻子出了血，一个手背破了皮。队正还没到，围观的人越站越密。按军规要报，可报上去，两人都免不了一顿责罚。你挤进人堆，先把挥拳的那个抱住。两人还在骂，血滴在土里，很快就看不见了。',
+    options: [
+      { id: 'hide', title: '拉开两人，私下敷药瞒下', days: 2, outcome: '你把两人拖到帐后，寻了布条和药末。事情没有传到队正耳里，两人后来都欠你一句谢。', effects: [effect('stat', { key: 'ties', delta: 2 }), effect('reputation', { delta: -1 }), effect('flag', { key: 'soldier-brawl-hidden' })] },
+      { id: 'report', title: '秉公报队正，按军规处置', days: 3, outcome: '你把事情原原本本报了。两人各挨了责罚，营里的私斗却清静了一阵。', effects: [effect('reputation', { delta: 2 }), effect('stat', { key: 'ties', delta: -2 }), effect('flag', { key: 'soldier-brawl-reported' })] },
+      { id: 'treat', title: '掏几文酒钱，替两边平事', days: 2, outcome: '你打了一壶酒，把两人按在一条凳上。酒喝完，饷钱的事没有再提，鼻血也止住了。', effects: [effect('resource', { key: 'money', delta: -1 }), effect('stat', { key: 'ties', delta: 2 }), effect('flag', { key: 'soldier-brawl-treated' })] },
+    ],
+  },
+  {
+    id: 'soldier-letter-home',
+    stages: ['young', 'middle'], roles: ['soldier'],
+    seasons: ['autumn', 'winter'],
+    priority: 32, weight: 6, cooldownDays: 150, maxPerLife: 4,
+    requires: { notFlag: 'soldier-retired' },
+    basis: 'fiction',
+    source: bianjunSource,
+    historyNote: '史实：《唐六典》卷五载边军健儿长住、每年加常例给赐，征人久戍有实物凭据。推断：秋深寄衣、托商队捎钱为本局推演。虚构：厚袄、口信、代写家书与分袄给新卒的情节。',
+    title: '寒衣口信',
+    text: '秋风一起，家里托商队捎来一件厚袄和几句口信。母亲说屋后的枣熟了，弟弟已经能下地。你把袄贴在脸上，闻见灶烟味，忽然不知道回信该从哪一句写起。营里的灯一盏盏亮起来，风从帐缝钻进来。你提笔又放下，纸上只留下一个墨点。',
+    options: [
+      { id: 'send-money', title: '省下饷钱，托商队捎回家', days: 3, outcome: '你把攒下的钱交给商队，又托他们带句话。钱不多，商队掌柜还是应下了。', effects: [effect('resource', { key: 'money', delta: -1 }), effect('stat', { key: 'ties', delta: 2 }), effect('health', { delta: -1 }), effect('flag', { key: 'soldier-money-sent' })] },
+      { id: 'letter', title: '请识字文书代写长信报平安', days: 2, outcome: '你口述，文书落笔，写了满满两页。信里没有提巡防的苦，只说吃得饱、穿得暖。', effects: [effect('resource', { key: 'money', delta: -1 }), effect('stat', { key: 'ties', delta: 1 }), effect('stat', { key: 'learning', delta: 1 }), effect('flag', { key: 'soldier-letter-written' })] },
+      { id: 'share', title: '把厚袄分给无家的新卒共穿', days: 2, outcome: '你把厚袄铺在通铺上，让没有家信的新卒一起盖。夜里风大，几个人挤着睡，倒也没人喊冷。', effects: [effect('stat', { key: 'ties', delta: 3 }), effect('health', { delta: -1 }), effect('reputation', { delta: 1 }), effect('flag', { key: 'soldier-coat-shared' })] },
+    ],
+  },
+  {
+    id: 'soldier-merit',
+    stages: ['young', 'middle'], roles: ['soldier'],
+    priority: 36, weight: 5, cooldownDays: 180, maxPerLife: 3,
+    requires: { notFlag: 'soldier-retired' },
+    basis: 'historical',
+    source: meritSource,
+    historyNote: '史实：《唐六典》卷五载军士战功分阵获等级酬勋，先登跳荡另叙。推断：让功给伤重老卒或折换绢帛为本局推演。虚构：书吏问笔、老卒喘气与旧伤细节。',
+    title: '录功',
+    text: '巡边小捷，军司要评定勋转。你冲在前面，先登的那一脚却被同伍的老卒抢了先。他伤得重，家里没有倚靠。录功的书吏抬头问你，这一笔该怎么写。帐外有人咳了一声，那老卒正靠着木桩喘气。你想起他替你挡过的那一刀，肩头又隐隐发紧。',
+    options: [
+      { id: 'claim', title: '据实报先登之功，加勋', days: 3, outcome: '你把那一脚写在纸上，书吏照录。勋转下来时，老卒没有说什么，只把脸转向别处。', effects: [effect('reputation', { delta: 2 }), effect('stat', { key: 'force', delta: 1 }), effect('flag', { key: 'soldier-merit-claimed' })] },
+      { id: 'yield', title: '把首功让给伤重老卒', days: 2, outcome: '你让书吏把先登写成他的名字。老卒知道后，撑着木桩站起来，朝你拱了拱手。', effects: [effect('stat', { key: 'ties', delta: 3 }), effect('reputation', { delta: 2 }), effect('flag', { key: 'soldier-merit-yielded' })] },
+      { id: 'reward', title: '折换实支绢帛军赏', days: 2, outcome: '你没有要勋转，只领了几匹绢。绢扛回营里，能给家里做两身衣裳。', effects: [effect('resource', { key: 'money', delta: 2 }), effect('flag', { key: 'soldier-merit-commuted' })] },
+    ],
+  },
+  {
+    id: 'soldier-officer-corvee',
+    stages: ['young', 'middle'], roles: ['soldier'],
+    priority: 31, weight: 6, cooldownDays: 150, maxPerLife: 3,
+    requires: { notFlag: 'soldier-retired' },
+    basis: 'historical',
+    source: corveeSource,
+    historyNote: '史实：《唐律疏议》卷十六第239条惩镇戍官司役使防人不以理致令逃走，题注所称第188条系卷内行号非条号。推断：队正私役、暗记日数申诉为本局推演。虚构：私货、腰牌与新卒等候的情节。',
+    title: '队正的私货',
+    text: '队正叫你带两个人，把一批私货搬到镇外宅院。这不是军令上的差事，他却说做完有照拂。你看了看日头，又想起营里那些规矩，脚下一时没有动。同来的两个新卒站在后面，等你点头。队正把腰牌在手里转了一圈，笑意没有到眼里。',
+    options: [
+      { id: 'obey', title: '忍气干完，换队正照拂', days: 3, outcome: '你带着新卒把货搬完，肩膀磨出一道红印。队正此后派差，确实少点了你几次名。', effects: [effect('health', { delta: -1 }), effect('stat', { key: 'ties', delta: 1 }), effect('flag', { key: 'soldier-officer-obeyed' })] },
+      { id: 'report', title: '暗记日数，向军司申诉', days: 4, outcome: '你把日子和人数记在纸上，寻机递到军司。队正被叫去问话，回来时脸色很难看。', effects: [effect('reputation', { delta: 2 }), effect('stat', { key: 'ties', delta: -2 }), effect('flag', { key: 'soldier-officer-reported' })] },
+      { id: 'refuse', title: '称旧伤复发，推脱不去', days: 2, outcome: '你按着肩膀说旧伤犯了，队正盯了你半晌，最终叫了别人。那两人走时，你没有抬头。', effects: [effect('health', { delta: 1 }), effect('stat', { key: 'ties', delta: -1 }), effect('flag', { key: 'soldier-officer-refused' })] },
+    ],
+  },
+  {
+    id: 'soldier-retired-land',
+    tier: 'node',
+    stages: ['middle', 'elder'], roles: ['soldier'],
+    priority: 46, weight: 6, cooldownDays: 720, maxPerLife: 1,
+    requires: { flag: 'soldier-retired' },
+    basis: 'fiction',
+    historyNote: '史实：唐代军士解甲还乡后复业、受田与受雇看护庄院均有社会基础，具体待遇待核。推断：垦荒、置田或受雇看庄的三条生计为本局推演。虚构：旧甲挂墙、邻家老汉劝说与村口泥土气息。',
+    title: '归乡的田土',
+    text: '解甲回村，屋还是那间屋，田却荒了几年。村头有一片无人垦的荒地，也有人劝你拿军赏置几亩薄田。邻家老汉说，若不愿再下地，替他看护庄院也能糊口。你把旧甲挂到墙上，站在门槛上望了很久。风从村口吹来，带着新翻泥土的气味。',
+    options: [
+      { id: 'reclaim', title: '垦复村头荒地，自耕自食', days: 20, outcome: '你扛着旧锄下了地，草根盘得深，一锄一锄挖了半月。第一垄土翻出来时，你在地头坐了很久。', effects: [effect('resource', { key: 'food', delta: 2 }), effect('health', { delta: -1 }), effect('flag', { key: 'soldier-land-reclaimed' })] },
+      { id: 'buy', title: '用积攒军赏置几亩薄田', days: 15, outcome: '你托中人看了几处田，最后买下靠水的一片。地不算肥，界石却埋得清楚。', effects: [effect('resource', { key: 'money', delta: -3 }), effect('resource', { key: 'food', delta: 2 }), effect('stat', { key: 'ties', delta: 1 }), effect('flag', { key: 'soldier-land-bought' })] },
+      { id: 'steward', title: '受雇替乡里看护庄院', days: 10, outcome: '你应下看庄的差事，白日巡一圈，夜里听门。工钱不多，胜在不必再看天时。', effects: [effect('resource', { key: 'money', delta: 3 }), effect('health', { delta: 1 }), effect('flag', { key: 'soldier-land-steward' })] },
     ],
   },
 ]
