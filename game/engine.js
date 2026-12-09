@@ -78,7 +78,10 @@ function eventAllowed(event, state) {
   if (event.places && !event.places.includes(state.world.place)) return false
   const originRole = state.character?.originRole ?? state.character?.birthRole
   const retainedRoles = new Set([state.character.role])
-  if (originRole === 'wealthy' || originRole === 'gentry') retainedRoles.add(originRole)
+  // 历史打断按出身判定：寒门农户、陶工入仕后仍要能撞上 880 等大事，
+  // 正文与选项再由 effectiveClassTags 自动走 status:official 的官署视角。
+  if (event.interrupt === true) retainedRoles.add(originRole)
+  else if (originRole === 'wealthy' || originRole === 'gentry') retainedRoles.add(originRole)
   if (event.roles && !event.roles.some(role => retainedRoles.has(role))) return false
   if (event.roleTags && !event.roleTags.some(tag => (state.character.roleTags ?? []).includes(tag))) return false
   if (!matches(event.requires, state)) return false
@@ -100,6 +103,8 @@ const NODE_EVENT_IDS = new Set([
   'common-exam-notice', 'common-exam-capital', 'common-exam-waiting', 'study-capital', 'common-scholar-gathering',
   'common-war-shortage', 'common-tax-register', 'common-jingyuan',
   'common-drought-relief', 'common-locust-relief', 'common-flood-relief', 'common-settle-old-debt',
+  'crisis-quake-shock', 'crisis-amnesty-decree', 'crisis-prosperity-feast',
+  'crisis-war-requisition', 'crisis-era-famine',
   'farmer-two-tax-register', 'farmer-jingyuan-rumor', 'farmer-locust-784',
   'farmer-drought-790', 'farmer-flood-relief-792', 'farmer-capital-recruit',
   'official-retire', 'soldier-retire', 'soldier-retired-land',
@@ -334,7 +339,13 @@ function nextStoryInterruptYear(state, targetYear) {
     if (!event.interrupt || seen.has(event.id) || !eventYear) continue
     if (eventYear <= state.clock.year || eventYear > targetYear) continue
     if (event.places && !event.places.includes(state.world.place)) continue
-    if (event.roles && !event.roles.includes(state.character.role)) continue
+    if (event.roles) {
+      const originRole = state.character?.originRole ?? state.character?.birthRole
+      const retainedRoles = new Set([state.character.role])
+      if (event.interrupt === true) retainedRoles.add(originRole)
+      else if (originRole === 'wealthy' || originRole === 'gentry') retainedRoles.add(originRole)
+      if (!event.roles.some(role => retainedRoles.has(role))) continue
+    }
     if (event.chancePerLife != null && randomFor(state.seed, event.id) >= event.chancePerLife) continue
     const age = eventYear - state.character.birthYear
     if (event.requires?.ageMin != null && age < event.requires.ageMin) continue
@@ -358,7 +369,7 @@ export function openNextEvent(state, content) {
   if (state.pending) return currentEvent(state, content) ? state : { ...state, pending: null }
   // 成年开局的第一幕是人物出场，先让玩家选定本行/县里/读书/从军，再让 755 募兵打断。
   const opening = state.story?.scene === 'story-adult-start' && (state.story.history?.length ?? 0) === 0
-  if (state.story?.scene && !state.story.resume && !opening) {
+  if ((state.story?.scene || state.story?.done) && !state.story.resume && !opening) {
     const seen = new Set(state.story.interrupts ?? [])
     const interrupt = storyEvents.find(event => event.interrupt && !seen.has(event.id) && eventAllowed(event, state))
     if (interrupt) {
@@ -435,15 +446,17 @@ export function choose(state, eventId, optionId, content) {
   const optionTitle = typeof option.title === 'function' ? option.title(state) : option.title
   if (event.interrupt) {
     const resume = next.story?.resume ?? null
+    const scene = option.next ?? resume
     next.story = {
       ...(next.story ?? {}),
       history: [...(next.story?.history ?? []), {
         scene: event.id, title: resolveEvent(event, state).title, optionId,
         option: optionTitle, outcome, year: state.clock.year, age: state.character.age, interrupt: true,
       }],
-      scene: option.next ?? resume,
+      scene,
       resume: option.next ? resume : null,
     }
+    if (state.story?.done === true && !scene) next.story.done = true
   } else if (event.story) {
     const resume = option.resume ? next.story?.resume ?? null : null
     next.story = {
@@ -491,6 +504,13 @@ function applyPublicEvents(source) {
     if (appliedPublic(state, event.id)) continue
     const effects = [...(event.effects ?? []), ...(event.localEffects?.[state.world.place] ?? []), ...(event.roleEffects?.[state.character.role] ?? [])]
     state = applyEffects(state, effects)
+    if (event.annualImpact?.crisisTag) {
+      const duration = event.annualImpact.durationYears ?? 2
+      state.world.crisisUntil = {
+        ...(state.world.crisisUntil ?? {}),
+        [event.annualImpact.crisisTag]: event.year + (duration - 1),
+      }
+    }
     state.world.public = [...(state.world.public ?? []), { id: event.id, title: event.title, year: event.year, tags: event.tags ?? [] }]
   }
   return state

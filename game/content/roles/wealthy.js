@@ -40,6 +40,7 @@ export const wealthy = {
     'story-wealthy-crisis', 'story-wealthy-split', 'story-wealthy-old',
     'story-war-755', 'story-fall-756', 'story-recovery-757', 'story-tibetan-763',
     'story-tax-780', 'story-jingyuan-783',
+    'story-huangchao-880', 'story-huichang-845', 'story-yuanhe-816', 'story-boom-725', 'story-famine-682',
     'wealthy-rent-collect', 'wealthy-shop-ledger', 'wealthy-charity-porridge',
     'wealthy-steward-audit', 'wealthy-clan-banquet', 'wealthy-official-tax-levy',
     'wealthy-child-abacus', 'wealthy-youth-duty', 'wealthy-canal-turn',

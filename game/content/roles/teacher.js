@@ -8,6 +8,7 @@ export const teacher = {
     'teacher-roof-leak', 'teacher-truant', 'teacher-classics', 'teacher-copy-work',
     'teacher-county-inspection', 'teacher-sick-child', 'teacher-poor-girl',
     'teacher-successor', 'teacher-exam-return',
+    'story-huangchao-880', 'story-huichang-845', 'story-yuanhe-816', 'story-boom-725', 'story-famine-682',
   ],
   identityPool: [
     'teacher-tuition', 'teacher-county-school', 'teacher-student-exam', 'teacher-old-books',

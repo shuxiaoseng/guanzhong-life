@@ -1,4 +1,5 @@
 import { kilnHandedOff } from './content/events/roles/potter.js'
+import { realmGrainPriceForYear, resolveYearImpact } from './content/world/index.js'
 import { roleProfile } from './content/roles/index.js'
 import { matches } from './events.js'
 
@@ -74,6 +75,7 @@ export function settleYear(state, year) {
   const originProfile = roleProfile(originRole)
   const householdProfile = eliteOrigin ? originProfile : profile
   const assetScale = assetScaleFor(state, originRole)
+  const yearImpact = resolveYearImpact(year, state.world.place)
 
   let income
   if (inCamp) {
@@ -93,6 +95,11 @@ export function settleYear(state, year) {
       ? raw
       : { food: Math.round(raw.food * assetScale), money: Math.round(raw.money * assetScale) }
   }
+  // 陶工与富室的现钱收益随当年商路、市面一起涨落。
+  const tradeSensitive = ['potter', 'wealthy'].includes(role) || ['potter', 'wealthy'].includes(originRole)
+  if (yearImpact.tradeScale !== 1 && tradeSensitive) {
+    income = { ...income, money: Math.round(income.money * yearImpact.tradeScale) }
+  }
 
   const children = state.household.children?.length ?? 0
   const baseNeed = householdProfile?.annualNeed ?? 2
@@ -101,30 +108,31 @@ export function settleYear(state, year) {
   const officialPrivilege = role === 'official' || state.character.office?.status === 'serving'
   const rawTaxExtra = householdProfile?.taxExtra ?? 0
   const taxExtra = officialPrivilege ? Math.floor(rawTaxExtra * 0.5) : rawTaxExtra
-  const tax = inCamp ? 0 : Math.max(0, need + taxExtra - taxRelief)
+  const baseTax = inCamp ? 0 : Math.max(0, need + taxExtra - taxRelief)
+  const tax = Math.max(0, baseTax + yearImpact.taxDelta)
   const rawUpkeep = (householdProfile?.annualUpkeep ?? 0) + Math.floor(children / 2) * (householdProfile?.upkeepPerChild ?? 0)
   const upkeep = inCamp ? 0 : (eliteOrigin && role !== originRole ? Math.round(rawUpkeep * 0.45) : rawUpkeep)
   const flags = []
   const priorDebt = state.household.resources.debt ?? 0
 
-  // 贞元六年（790）关辅大旱：农户与关中田庄大户当年粮收大减。
-  const drought790 = year === 790 && state.world.place === '关中'
-  const goodHarvest = farming && !drought790 && randomFor(state.seed, `harvest:${year}`) < 0.35
-  const harvestFood = drought790 && (farming || eliteOrigin)
-    ? Math.max(0, farming ? income.food - 2 : Math.round(income.food * 0.4))
-    : income.food
+  // 年度宏观影响来自公共事件的 annualImpact：旱蝗兵水与商路、税负都走同一份口径。
+  const goodHarvest = farming && !yearImpact.suppressGoodHarvest && randomFor(state.seed, `harvest:${year}`) < 0.35
+  let harvestFood = income.food
+  if (farming) harvestFood += yearImpact.farmerFoodDelta
+  else if (eliteOrigin && yearImpact.eliteFoodScale != null) harvestFood *= yearImpact.eliteFoodScale
+  harvestFood = Math.max(0, Math.round(harvestFood * yearImpact.harvestScale))
 
   // 高户未成年前由父母掌家：不从 0 岁起往个人钱袋堆满整庄盈余。
   const moneyBefore = state.household.resources.money
   state.household.resources.food += harvestFood + (goodHarvest ? 1 : 0)
   state.household.resources.money += income.money + (state.story?.scene && farming ? 1 : 0)
-  if (state.story?.scene && farming && !drought790) state.household.resources.food += 1
-  if (drought790 && (farming || eliteOrigin)) flags.push('关辅大旱，只收一点残粮')
+  if (state.story?.scene && farming && !yearImpact.suppressGoodHarvest) state.household.resources.food += 1
+  if (yearImpact.notes.length && (farming || eliteOrigin)) flags.push(...yearImpact.notes)
 
   let stillHungry = false
   if (state.household.resources.food < need) {
     const short = need - state.household.resources.food
-    const faminePrice = (year === 756 || year === 784 || year === 790 || year === 792) ? 2 : 1
+    const faminePrice = Math.max(yearImpact.grainPrice, realmGrainPriceForYear(year))
     const buy = Math.min(short, Math.floor(Math.max(0, state.household.resources.money) / faminePrice))
     state.household.resources.money -= buy * faminePrice
     state.household.resources.food += buy

@@ -1,12 +1,25 @@
 import { effect } from '../effect.js'
+import { publicEvents } from '../world/index.js'
 
 const flag = key => effect('flag', { key })
 
 export const childPresent = { any: [{ flag: 'child' }, { minChildAge: 0 }] }
 export const ifChild = entry => ({ ...entry, when: childPresent })
 
-// 788—790 年出生的开局只推进一季，让 790 年关辅大旱的幼年场景有机会发生。
-const birthSkip = state => (state.clock.year >= 788 && state.clock.year <= 790 ? 90 : 5 * 360)
+// 出生后两年内若本地有 severity ≥ 2 的灾乱，只推进一季，让幼年旱蝗兵水场景有机会发生。
+// 789 在关中会命中 790 的关辅大旱，因此仍只推进 90 天；没有旧档世界信息的测试桩按关中处理。
+export function birthSkip(state) {
+  const year = Number(state?.clock?.year)
+  if (!Number.isInteger(year)) return 5 * 360
+  const place = state?.world?.place ?? '关中'
+  const nearbyDisaster = publicEvents.some(event =>
+    Number.isInteger(event.year)
+    && event.year >= year && event.year <= year + 2
+    && (event.severity ?? 0) >= 2
+    && (!event.regions || event.regions.includes(place))
+  )
+  return nearbyDisaster ? 90 : 5 * 360
+}
 
 // 四条线共用的出生与六岁分岔；这里只决定“从哪条线开始”，不锁死一生。
 export const sharedStory = [

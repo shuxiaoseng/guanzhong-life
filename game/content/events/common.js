@@ -805,7 +805,7 @@ export const commonEvents = [
     requires: {
       classTags: ['household:commoner'],
       maxResource: { food: 2 },
-      any: [{ flag: 'war-an-shi' }, { flag: 'drought-790' }, { flag: 'locust-784' }, { flag: 'flood-792' }],
+      crisis: ['crisis:war', 'crisis:drought', 'crisis:locust', 'crisis:flood'],
     },
     basis: 'inference',
     source: {

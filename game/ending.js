@@ -1,4 +1,5 @@
 import { roleProfile } from './content/index.js'
+import { formatTangYear } from './content/world/index.js'
 import { hasChild } from './events.js'
 import {
   seasonLabels, conditionLabels, objectLabels, registrationLabels, custodyLabels,
@@ -231,6 +232,28 @@ function mainTurningFor(state) {
   if (state.character.role === 'soldier' && flags['soldier-stayed-camp']) return '军镇的名册换过几回，你的名字一直没有被划掉。'
   if (state.character.role === 'soldier') return '应募入营后你没有回乡，转成了军镇名册上的军士。'
   if (civilian && (flags['wrongful-cleared'] || flags['wrongful-cleared-partial'])) return '一场官物官司，你在县厅里把凭据说清，最后空着手出了县门。'
+  // 晚唐三次时代转折：广明离乱、会昌括寺、元和平蔡，晚于安史诸幕，先写最近的一回。
+  if (flags['huangchao-followed-emperor']) return '广明元年冬，你随驾南奔兴元，蜀道上一路回望长安。'
+  if (flags['huangchao-burned-gaoshen']) return '广明元年冬，你焚了告身，换粗褐匿入农庄，躲过齐军搜捕。'
+  if (flags['huangchao-fort-village']) return '广明元年冬，你深埋庄契，散粮给佃户结寨，守住了乡里。'
+  if (flags['huangchao-fled-mountain']) return '广明元年冬，你舍了城中铺面，携细软避入终南山坞。'
+  if (flags['huangchao-shut-door']) return '广明元年冬，你闭门藏粮，不沾街市，听乱军从巷口过去。'
+  if (flags['huangchao-gleaned']) return '广明元年冬，你趁坊市大乱，拾遗弃的器物柴米，贴补了一冬。'
+  if (flags['huangchao-buried-ware']) return '广明元年冬，你把成器埋进窑膛，封窑闭户，守住了手艺。'
+  if (flags['huichang-inspected']) return '会昌五年，你奉檄检括寺产，秉公造册，得罪了一些旧交。'
+  if (flags['huichang-saved-sutra']) return '会昌五年，你暗中护下几卷古经碑刻，没让它们进炉。'
+  if (flags['huichang-bought-estate']) return '会昌五年，你筹钱买下没官寺庄，把几处熟田并进门下。'
+  if (flags['huichang-coin-shop']) return '会昌五年，你趁新钱入市，把铺面的周转重新盘活。'
+  if (flags['huichang-temple-rent']) return '会昌五年，你租下没官寺田，趁拆寺的乱劲续了一季春耕。'
+  if (flags['huichang-brick-haul']) return '会昌五年，你替官坊搬运废寺砖瓦铜料，挣了一份工钱。'
+  if (flags['huichang-bronze-melt']) return '会昌五年，你在官坊熔钟磬铸钱，炉火烤了一冬。'
+  if (flags['yuanhe-conscripted']) return '元和十一年，你应和雇推车运军粮，回来时鞋底磨穿。'
+  if (flags['yuanhe-commuted']) return '元和十一年，你凑了折色钱免去远役，仓里却空了一角。'
+  if (flags['yuanhe-kiln-jars']) return '元和十一年，你替官坊烧装粮陶瓮，抵了远役，也误了一窑。'
+  if (flags['yuanhe-army-supply']) return '元和十一年，你认购军前供办，换回一纸度支凭帖。'
+  if (flags['yuanhe-retrenched']) return '元和十一年，你缩减江淮货路，稳守关中的庄铺。'
+  if (flags['yuanhe-office-desk']) return '元和十一年，你在署中佐理供军羽书，几夜没有回家。'
+  if (flags['yuanhe-remonstrated']) return '元和十一年，你上言请宽京畿加配，名字留在了奏底。'
   if (civilian && flags['war-merit'] && flags['war-returned']) return '收复长安那年你随军登城，凭功放还，带着军中的赏钱与旧伤回到乡里。'
   if (civilian && flags['war-spared-civilians'] && flags['war-returned']) return '收复长安后你拦住同伍的刀，放还回乡时，城里有人记得你守在门前的样子。'
   // 终卷只写玩家亲手选出的经历：公共世界旗标只进“亲历大事”，不补写成个人行为。
@@ -245,6 +268,21 @@ function mainTurningFor(state) {
   if (civilian && flags['fall-hid-756']) return '潼关失守那年，你把粮和值钱的东西藏进地窖，听马蹄从大道上过去。'
   if (civilian && flags['fall-kiln-sealed-756']) return '潼关失守那年，你用土封了窑门、埋好成器，把火种留在灶里。'
   if (civilian && flags['fall-corvee-756']) return '潼关失守那年，你交出存下的砖瓦应差，换回一袋救急的口粮。'
+  // 开元盛年与永淳饥荒：若同一条命还经过安史之乱，兵灾先写；只有盛年记忆时才轮到这两幕。
+  if (flags['boom-stored-seed']) return '开元十三年，你趁谷贱满仓存种，又把耕具添齐。'
+  if (flags['boom-saw-festival']) return '开元十三年，你带家人进城看赐酺百戏，松了一口长气。'
+  if (flags['boom-kiln-fuel']) return '开元十三年，你趁贱价囤下窑柴，把窑壁补了一遍。'
+  if (flags['boom-caravan']) return '开元十三年，你组商队往东都贩绢帛，赶上了一趟好行情。'
+  if (flags['boom-bought-land']) return '开元十三年，你广置关中水田，把庄上的界石往外挪了。'
+  if (flags['boom-tribute-ode']) return '开元十三年，你献上一篇封禅颂赋，换回几分清誉。'
+  if (flags['boom-bought-books']) return '开元十三年，你趁书贾云集，购校了几部旧善本。'
+  if (flags['famine-followed-grain']) return '永淳元年，你随逐粮人流往东都，一路见过倒在道旁的乡人。'
+  if (flags['famine-dug-roots']) return '永淳元年，你掘草根守住田窑，把一家人从春荒里拖出来。'
+  if (flags['famine-kiln-sealed']) return '永淳元年，你封了窑，随流民往东都，回来时窑棚塌了半边。'
+  if (flags['famine-porridge']) return '永淳元年，你开仓设粥，护住庄子，也记住了门外那些眼睛。'
+  if (flags['famine-luoyang-grain']) return '永淳元年，你押车往洛阳籴粮，回来时两京道上多了新坟。'
+  if (flags['famine-follow-court']) return '永淳元年，你随百司扈从东都，行在的粮也不宽裕。'
+  if (flags['famine-guard-kin']) return '永淳元年，你留守旧宅接济宗族，把最后一点陈粟分完。'
   if (flags['war-served'] || flags['served-war-winter']) return '兵灾那年你应募入营，在营里熬过一冬，回来时田里的活已经换了一季。'
   if (flags['war-fled']) return '兵灾起时你带着家人往西走，再回来，村口的路已经换了样子。'
   if (flags['drought-left-village'] || flags['locust-left-field']) return '荒年你锁了门，去别处找活，回来时田里只剩一季的残秆。'
@@ -553,6 +591,7 @@ export function lifeEnding(state) {
     facts: [
       ['享年', `${age} 岁`],
       ['卒年', `公元 ${death.year ?? state.clock.year} 年 · ${seasonLabels[death.season] ?? '冬'}`],
+      ['纪年', formatTangYear(death.year ?? state.clock.year)],
       ['卒地', death.place ?? state.world.place],
       ['营生', profile?.label ?? state.character.role],
       ...tradeFacts,
@@ -669,6 +708,41 @@ export function lifeEnding(state) {
       ...(flags['story-fall-756'] ? [['旧事', '亲历潼关失守与长安陷落。']] : []),
       ...(flags['story-recovery-757'] ? [['旧事', '官军收复长安，朝廷给复战亡之家、蠲减租庸。']] : []),
       ...(flags['story-tibetan-763'] ? [['旧事', '吐蕃入长安，代宗幸陕州，郭子仪复京师。']] : []),
+      ...(flags['huangchao-followed-emperor'] ? [['旧事', '广明元年冬，潼关溃，你随驾南奔兴元。']]
+        : flags['huangchao-burned-gaoshen'] ? [['旧事', '广明元年冬，你焚藏告身，换粗褐匿于农庄。']]
+          : flags['huangchao-fort-village'] ? [['旧事', '广明元年冬，你深埋庄契，散粮结寨自保。']]
+            : flags['huangchao-fled-mountain'] ? [['旧事', '广明元年冬，你舍了城中铺面，避入终南山坞。']]
+              : flags['huangchao-shut-door'] ? [['旧事', '广明元年冬，你闭门藏粮，不沾乱军街市。']]
+                : flags['huangchao-gleaned'] ? [['旧事', '广明元年冬，你趁坊市大乱拾取遗弃器物。']]
+                  : flags['huangchao-buried-ware'] ? [['旧事', '广明元年冬，你把成器埋进窑膛，封窑闭户。']] : []),
+      ...(flags['huichang-inspected'] ? [['旧事', '会昌五年，你奉檄检括寺产，秉公造册。']]
+        : flags['huichang-saved-sutra'] ? [['旧事', '会昌五年拆寺，你暗中护下古经碑刻。']]
+          : flags['huichang-bought-estate'] ? [['旧事', '会昌五年，你筹钱买下没官寺庄。']]
+            : flags['huichang-coin-shop'] ? [['旧事', '会昌五年，你趁新钱入市盘活铺面。']]
+              : flags['huichang-temple-rent'] ? [['旧事', '会昌五年拆寺，你租种没官寺田。']]
+                : flags['huichang-brick-haul'] ? [['旧事', '会昌五年拆寺，你替官坊运废寺砖瓦铜料。']]
+                  : flags['huichang-bronze-melt'] ? [['旧事', '会昌五年，你在官坊熔钟磬铸钱。']] : []),
+      ...(flags['yuanhe-conscripted'] ? [['旧事', '元和十一年讨淮西，你应和雇推车运军粮。']]
+        : flags['yuanhe-commuted'] ? [['旧事', '元和十一年，你凑折色钱免了远役。']]
+          : flags['yuanhe-kiln-jars'] ? [['旧事', '元和十一年，你替官坊烧装粮陶瓮抵役。']]
+            : flags['yuanhe-army-supply'] ? [['旧事', '元和十一年，你认购军前供办，换回度支凭帖。']]
+              : flags['yuanhe-retrenched'] ? [['旧事', '元和十一年，你缩减江淮货路，稳守关中庄铺。']]
+                : flags['yuanhe-office-desk'] ? [['旧事', '元和十一年，你在署中佐理供军羽书。']]
+                  : flags['yuanhe-remonstrated'] ? [['旧事', '元和十一年，你上言请宽京畿百姓加配。']] : []),
+      ...(flags['boom-stored-seed'] ? [['旧事', '开元十三年丰稔，你趁谷贱满仓存种，添了耕具。']]
+        : flags['boom-saw-festival'] ? [['旧事', '开元十三年，你带家人入市看赐酺百戏。']]
+          : flags['boom-kiln-fuel'] ? [['旧事', '开元十三年丰稔，你趁贱价囤柴补窑。']]
+            : flags['boom-caravan'] ? [['旧事', '开元十三年，你组商队往东都贩绢帛。']]
+              : flags['boom-bought-land'] ? [['旧事', '开元十三年，你广置关中膏腴水田。']]
+                : flags['boom-tribute-ode'] ? [['旧事', '开元十三年封禅，你献过一篇颂赋。']]
+                  : flags['boom-bought-books'] ? [['旧事', '开元十三年，你趁书贾云集购校善本。']] : []),
+      ...(flags['famine-followed-grain'] ? [['旧事', '永淳大饥，你随逐粮人流往东都，见过道旁倒毙的乡人。']]
+        : flags['famine-dug-roots'] ? [['旧事', '永淳大饥，你掘草根守住田窑，把一家人拖过春荒。']]
+          : flags['famine-kiln-sealed'] ? [['旧事', '永淳大饥，你封窑随流民东行，回来时窑棚已塌。']]
+            : flags['famine-porridge'] ? [['旧事', '永淳大饥，你开仓设粥护住庄子，门外排过很长的队。']]
+              : flags['famine-luoyang-grain'] ? [['旧事', '永淳大饥，你押车往洛阳籴粮，两京道上见过新坟。']]
+                : flags['famine-follow-court'] ? [['旧事', '永淳大饥，你随百司扈从东都行在。']]
+                  : flags['famine-guard-kin'] ? [['旧事', '永淳大饥，你留守旧宅，接济宗族。']] : []),
       ...(flags['war-merit'] ? [['旧事', flags['soldier-transferred'] ? '收复京师时登城有功，留在军镇长戍。' : '收复京师时登城有功，后凭功放还。']] : []),
       ...(flags['soldier-letter-delivered'] ? [['旧事', '替阵亡同伍送过遗物家书。']] : []),
       ...(flags['official-retired'] ? [['旧事', '年老交印，致仕归乡。']] : []),

@@ -23,7 +23,8 @@ test('a quiet farmer life before the war still has ordinary decisions', () => {
     guard += 1
   }
   assert.ok(state.journal.length >= 6, `only ${state.journal.length} decisions`)
-  assert.equal(state.world.public.length, 0)
+  // 740 年新增开元盛世的公共事件，但这一段仍应没有战乱、旱蝗或挟势科敛。
+  assert.deepEqual(state.world.public.map(item => item.id), ['kaiyuan-heyday-740'])
   assert.equal(state.world.flags['wrongful-toll-seen'], undefined)
   assert.equal(state.character.record.length, 0)
 })

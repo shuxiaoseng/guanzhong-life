@@ -1,5 +1,5 @@
 import { advance, advanceToNextEvent, choose as chooseEngine, createGame, currentEvent, openNextEvent, storyGapSummary } from './engine.js'
-import { publicEvents } from './content/world/index.js'
+import { eraPeriodForYear, formatTangYear, publicEvents } from './content/world/index.js'
 import { deserializeState, MAX_AGE, relationshipRoster, setAge, STAGES, stageForAge } from './model.js'
 import { roleProfile, roleProfiles } from './content/index.js'
 import { lifeEnding } from './ending.js'
@@ -17,6 +17,7 @@ const stageTabs = ['engine', 'engine-journal', 'sources']
 
 let engineLife = readEngine()
 let selectedOrigin = '739'
+let customYear = 739
 let sidebarTab = 'character'
 let lastEngineDeltas = []
 let lastChangedKeys = new Set()
@@ -51,13 +52,52 @@ const optionLetters = ['甲', '乙', '丙', '丁', '戊', '己', '庚', '辛']
 const roleSeals = { farmer: '农', potter: '窑', teacher: '师', official: '官', soldier: '戍' }
 
 const originPresets = [
-  { id: '739', title: '开元二十七年（739）生', detail: '从垂髫长起，至天宝十四载（755）年满十六' },
-  { id: '789', title: '贞元五年（789）生', detail: '生于关辅大旱前夕，幼年即逢旱荒' },
-  { id: 'adult', title: '天宝十四载（755）· 十六岁起', detail: '略过童年，直接以十六岁少年踏入乱世' },
+  { id: '626', title: '初唐 · 武德九年（626）生', detail: '襁褓逢贞观初旱蝗，青壮享贞观轻徭丰年，暮年历永淳大饥' },
+  { id: '712', title: '盛唐 · 先天元年（712）生', detail: '前半生尽享开元盛世米贱仓盈，四十三岁鼎盛时撞上安史兵燹' },
+  { id: '739', title: '中唐 · 开元二十七年（739）生', detail: '从垂髫长起，至天宝十四载（755）年满十六踏入乱世' },
+  { id: 'adult', title: '乱世 · 天宝十四载（755）十六岁起', detail: '略过童年，直接以十六岁少年直面范阳兵起' },
+  { id: '789', title: '贞元 · 贞元五年（789）生', detail: '生于关辅大旱前夕，历两税钱重物轻、讨藩加赋与京师夜震' },
+  { id: '850', title: '晚唐 · 大中四年（850）生', detail: '少见大中小康余晖，中年历咸通重敛，三十岁直面黄巢入长安' },
+  { id: 'random', title: '天命 · 随机时代降生（626—855）', detail: '不预知后世治乱，开局随机落入大唐三百年间某一岁' },
 ]
 
+const CUSTOM_YEAR_MIN = 618
+const CUSTOM_YEAR_MAX = 860
+
+function clampCustomYear(value) {
+  return Math.max(CUSTOM_YEAR_MIN, Math.min(CUSTOM_YEAR_MAX, Math.round(Number(value) || CUSTOM_YEAR_MIN)))
+}
+
+function presetYearFor(id) {
+  if (id === 'adult') return 755
+  const year = Number(id)
+  return Number.isInteger(year) && year >= CUSTOM_YEAR_MIN && year <= CUSTOM_YEAR_MAX ? year : null
+}
+
+function syncOriginSelection() {
+  if (!root) return
+  for (const card of root.querySelectorAll('[data-origin-select]')) {
+    card.setAttribute('aria-pressed', card.dataset.originSelect === selectedOrigin ? 'true' : 'false')
+  }
+  const custom = root.querySelector('[data-origin-custom]')
+  custom?.classList.toggle('is-selected', selectedOrigin === 'custom')
+  const slider = root.querySelector('[data-origin-slider]')
+  if (slider && slider.value !== String(customYear)) slider.value = String(customYear)
+  const numberInput = root.querySelector('[data-origin-year-input]')
+  if (numberInput && document.activeElement !== numberInput && numberInput.value !== String(customYear)) {
+    numberInput.value = String(customYear)
+  }
+  const label = root.querySelector('[data-custom-year-label]')
+  if (label) label.textContent = formatTangYear(customYear)
+  const period = eraPeriodForYear(customYear)
+  const era = root.querySelector('[data-custom-era]')
+  if (era) era.textContent = period.label
+  const note = root.querySelector('[data-custom-note]')
+  if (note) note.textContent = period.summary
+}
+
 function engineDate(state) {
-  return '公元 ' + state.clock.year + ' 年 · ' + state.clock.month + ' 月 · ' + (seasonLabels[state.world.season] ?? state.world.season)
+  return formatTangYear(state.clock.year) + ' · ' + state.clock.month + ' 月 · ' + (seasonLabels[state.world.season] ?? state.world.season)
 }
 
 function computeEngineDiff(prev, next) {
@@ -161,6 +201,21 @@ function engineView() {
       '<span>' + html(profile.description ?? descriptions[profile.id] ?? '') + '</span>' +
       '<i aria-hidden="true">→</i></button>'
     ).join('')
+    const customPeriod = eraPeriodForYear(customYear)
+    const customControl = '<div class="origin-custom' + (selectedOrigin === 'custom' ? ' is-selected' : '') +
+      '" data-origin-custom role="group" aria-label="自选出生年份">' +
+      '<div class="origin-custom-head"><span class="origin-custom-label">自选生年</span>' +
+      '<b data-custom-year-label>' + html(formatTangYear(customYear)) + '</b></div>' +
+      '<div class="origin-custom-controls">' +
+        '<input class="origin-year-range" type="range" min="' + CUSTOM_YEAR_MIN + '" max="' + CUSTOM_YEAR_MAX +
+          '" step="1" value="' + customYear + '" data-origin-slider aria-label="拖动选择出生年份">' +
+        '<input class="origin-year-input" type="number" min="' + CUSTOM_YEAR_MIN + '" max="' + CUSTOM_YEAR_MAX +
+          '" step="1" value="' + customYear + '" data-origin-year-input aria-label="输入出生年份">' +
+      '</div>' +
+      '<p class="origin-custom-preview"><span data-custom-era>' + html(customPeriod.label) +
+        '</span><span class="origin-custom-sep">·</span><span data-custom-note>' + html(customPeriod.summary) + '</span></p>' +
+      '<span class="origin-custom-range">武德元年 618 — 咸通元年 860</span>' +
+    '</div>'
 
     return '<section class="engine-start fade-in">' +
       '<div class="origin-landscape">' +
@@ -173,6 +228,7 @@ function engineView() {
         '<h2>你生在哪户人家？</h2>' +
         '<span class="origin-step-label">一 · 择定生年</span>' +
         '<div class="origin-era-grid" role="group" aria-label="选择出生年份">' + eraButtons + '</div>' +
+        customControl +
         '<span class="origin-step-label">二 · 择定家世并启程</span>' +
         '<div class="origin-choices">' + homes + '</div>' +
       '</div></section>'
@@ -255,21 +311,21 @@ function engineView() {
   const publicEvents = (engineLife.world.public ?? [])
   const publicHtml = publicEvents.length
     ? '<ul class="ledger-list">' + publicEvents.map(item =>
-      '<li><b>' + html(item.title) + '</b><span>' + item.year + ' 年</span></li>'
+      '<li><b>' + html(item.title) + '</b><span>' + html(formatTangYear(item.year)) + '</span></li>'
     ).join('') + '</ul>'
     : '<p class="empty-note">近来乡里尚算安稳。</p>'
 
   const recentJournal = engineLife.journal.slice(-4).reverse()
   const recentHtml = recentJournal.length
     ? '<ul class="ledger-list">' + recentJournal.map(entry =>
-      '<li><b>' + html(entry.title) + '</b><span>' + entry.year + ' 年</span></li>'
+      '<li><b>' + html(entry.title) + '</b><span>' + html(formatTangYear(entry.year)) + '</span></li>'
     ).join('') + '</ul>'
     : '<p class="empty-note">尚未记下抉择。</p>'
 
   const recentDailyLogs = (engineLife.world.dailyLogs ?? []).slice(-3).reverse()
   const dailySidebarHtml = recentDailyLogs.length
     ? '<ul class="ledger-list daily-side-list">' + recentDailyLogs.map(item =>
-      '<li><span>' + html(item.text || item.yearLine) + '</span><em>' + item.year + ' 年</em></li>'
+      '<li><span>' + html(item.text || item.yearLine) + '</span><em>' + html(formatTangYear(item.year)) + '</em></li>'
     ).join('') + '</ul>'
     : '<p class="empty-note">岁月尚浅，还未记下家常。</p>'
 
@@ -339,7 +395,7 @@ function engineView() {
   const dailyBanner = recentDaily && (recentDaily.text || recentDaily.yearLine)
     ? '<div class="daily-vignette" aria-label="岁时家常">' +
         '<div class="daily-vignette-head"><span class="daily-badge">岁时家常</span>' +
-        '<span class="daily-meta">' + recentDaily.year + ' 年 · ' + html(seasonLabels[recentDaily.season] ?? '岁末') + ' · ' + recentDaily.age + ' 岁</span></div>' +
+        '<span class="daily-meta">' + html(formatTangYear(recentDaily.year)) + ' · ' + html(seasonLabels[recentDaily.season] ?? '岁末') + ' · ' + recentDaily.age + ' 岁</span></div>' +
         (recentDaily.text ? '<p class="daily-prose">' + html(recentDaily.text) + '</p>' : '') +
         (recentDaily.yearLine ? '<p class="daily-year-line"><b>岁末家计：</b>' + html(recentDaily.yearLine) + '</p>' : '') +
       '</div>'
@@ -424,7 +480,7 @@ function engineView() {
           ).join('') +
         '</dl>' +
         '<div class="stage-track">' +
-          '<div class="stage-track-head"><b>' + engineLife.character.age + ' 岁 · ' + html(stage.label) + '</b><span>' + engineLife.clock.year + ' 年</span></div>' +
+          '<div class="stage-track-head"><b>' + engineLife.character.age + ' 岁 · ' + html(stage.label) + '</b><span>' + html(formatTangYear(engineLife.clock.year)) + '</span></div>' +
           '<ol class="stage-steps" aria-label="人生阶段">' + stageStepsHtml + '</ol>' +
         '</div>' +
       '</section>' +
@@ -472,11 +528,11 @@ function engineJournalView() {
   }))
   const combined = [...decisionItems, ...dailyItems].sort((a, b) => (b.day - a.day) || (b.order - a.order))
   const rows = combined.map(entry => entry.kind === 'daily'
-    ? '<li class="journal-daily"><time>' + entry.year + ' 年 · ' + html(seasonLabels[entry.season] ?? '岁末') + ' · 家常</time><div>' +
+    ? '<li class="journal-daily"><time>' + html(formatTangYear(entry.year)) + ' · ' + html(seasonLabels[entry.season] ?? '岁末') + ' · 家常</time><div>' +
       (entry.text ? '<p>' + html(entry.text) + '</p>' : '') +
       (entry.yearLine ? '<p class="journal-year-line">' + html(entry.yearLine) + '</p>' : '') +
       '</div></li>'
-    : '<li><time>' + entry.year + ' 年 · ' + html(seasonLabels[entry.season] ?? entry.season) + '</time><div><h3>' + html(entry.title) + '</h3><p>' + html(entry.outcome) + '</p></div></li>'
+    : '<li><time>' + html(formatTangYear(entry.year)) + ' · ' + html(seasonLabels[entry.season] ?? entry.season) + '</time><div><h3>' + html(entry.title) + '</h3><p>' + html(entry.outcome) + '</p></div></li>'
   ).join('')
   const choices = engineLife.journal.filter(entry => entry.eventId !== 'life-end').length
   const dailyCount = dailyItems.length
@@ -522,7 +578,7 @@ function openDialog({ title, message, confirmLabel = '确定', cancelLabel = '�
 function sourcesView() {
   const cards = publicEvents.map(event => {
     const source = event.source ?? {}
-    return '<article class="source-item"><time class="source-year">' + event.year + ' 年</time><div><h3>' +
+    return '<article class="source-item"><time class="source-year">' + html(formatTangYear(event.year)) + '</time><div><h3>' +
       html(source.title ?? event.title) + '</h3><p>' + html(source.quote ?? event.historyNote ?? event.title) +
       '</p>' + (source.url ? '<a href="' + html(source.url) + '" target="_blank" rel="noopener noreferrer">读原文 <span aria-hidden="true">↗</span></a>' : '') +
       '</div></article>'
@@ -552,31 +608,44 @@ function render(moveFocus = false) {
 }
 
 root.addEventListener('click', (event) => {
+  const customBar = event.target.closest('[data-origin-custom]')
+  if (customBar) {
+    selectedOrigin = 'custom'
+    syncOriginSelection()
+  }
   const button = event.target.closest('button')
   if (!button) return
 
   if (button.dataset.originSelect) {
     selectedOrigin = button.dataset.originSelect
+    const presetYear = presetYearFor(selectedOrigin)
+    if (presetYear != null) customYear = presetYear
     render(false)
   } else if (button.dataset.sideTab) {
     sidebarTab = button.dataset.sideTab
     lastChangedKeys = new Set()
     render(false)
   } else if (button.dataset.engineStart) {
-    const year = selectedOrigin === 'adult' ? 755 : Number(selectedOrigin)
+    const isAdult = selectedOrigin === 'adult'
+    const presetYear = presetYearFor(selectedOrigin)
+    const year = selectedOrigin === 'random'
+      ? 626 + Math.floor(Math.random() * 230)
+      : selectedOrigin === 'custom'
+        ? clampCustomYear(customYear)
+        : (presetYear ?? 739)
     const roleId = button.dataset.engineStart
     const profile = roleProfile(roleId)
     const story = roleId === 'farmer'
-      ? (selectedOrigin === 'adult' ? 'adult' : 'farmer')
+      ? (isAdult ? 'adult' : 'farmer')
       : profile?.storyStart
         ? roleId
         : roleId === 'potter' ? 'potter' : undefined
     const newborn = createGame({ seed: Date.now() & 0xffff, year, roleId, story, survival: true })
-    if (selectedOrigin === 'adult') {
+    if (isAdult) {
       if (story === 'potter') newborn.story.scene = 'story-potter-teen'
       else if (profile?.adultStoryStart) newborn.story.scene = profile.adultStoryStart
     }
-    engineLife = openNextEvent(selectedOrigin === 'adult' ? setAge(newborn, 16) : newborn)
+    engineLife = openNextEvent(isAdult ? setAge(newborn, 16) : newborn)
     lastEngineDeltas = []
     lastChangedKeys = new Set()
     sidebarTab = 'character'
@@ -639,9 +708,28 @@ root.addEventListener('click', (event) => {
   }
 })
 
+document.addEventListener('input', (event) => {
+  const target = event.target
+  if (!target.matches('[data-origin-slider], [data-origin-year-input]')) return
+  if (target.value === '') return
+  const value = Number(target.value)
+  if (!Number.isFinite(value)) return
+  customYear = clampCustomYear(value)
+  selectedOrigin = 'custom'
+  syncOriginSelection()
+})
+
 document.addEventListener('change', async (event) => {
-  if (event.target.id !== 'engine-import-file') return
-  const file = event.target.files?.[0]
+  const target = event.target
+  if (target.matches('[data-origin-year-input]')) {
+    customYear = clampCustomYear(target.value)
+    selectedOrigin = 'custom'
+    syncOriginSelection()
+    if (target.value !== String(customYear)) target.value = String(customYear)
+    return
+  }
+  if (target.id !== 'engine-import-file') return
+  const file = target.files?.[0]
   if (!file) return
   try {
     const imported = deserializeState(await file.text())

@@ -42,6 +42,7 @@ export const gentry = {
     'story-gentry-crisis', 'story-gentry-mourning', 'story-gentry-old',
     'story-war-755', 'story-fall-756', 'story-recovery-757', 'story-tibetan-763',
     'story-tax-780', 'story-jingyuan-783',
+    'story-huangchao-880', 'story-huichang-845', 'story-yuanhe-816', 'story-boom-725', 'story-famine-682',
     'gentry-literary-gathering', 'gentry-court-memorial', 'gentry-selection-review',
     'gentry-patron-visit', 'gentry-estate-stipend', 'gentry-faction-rumor',
     'gentry-child-primer', 'gentry-youth-guest', 'gentry-xingjuan',

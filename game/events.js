@@ -3,6 +3,14 @@ import { lawAction } from './law.js'
 import { effectiveClassTags, originOf } from './class-tags.js'
 const has = (list, value) => Array.isArray(list) && list.includes(value)
 
+// 新灾年旗标走 world.crisisUntil；旧档与旧单测仍可能只写了单个灾年 flag。
+const CRISIS_LEGACY_FLAGS = {
+  'crisis:war': 'war-an-shi',
+  'crisis:drought': 'drought-790',
+  'crisis:locust': 'locust-784',
+  'crisis:flood': 'flood-792',
+}
+
 export const hasChild = state => (state.household?.children?.length ?? 0) > 0 || Boolean(state.world?.flags?.child)
 
 // 已成家既认家户里的配偶，也兼容只写了 married 旗标的旧档与剧情状态。
@@ -62,6 +70,7 @@ export function matches(condition, state) {
   if (condition.any && !condition.any.some(item => matches(item, state))) return false
   if (condition.not && matches(condition.not, state)) return false
   if (condition.yearMax != null && state.clock.year > condition.yearMax) return false
+  if (condition.yearMin != null && state.clock.year < condition.yearMin) return false
   if (condition.month != null && state.clock.month !== condition.month) return false
   if (condition.yearsSinceEvent) {
     const { id, years } = condition.yearsSinceEvent
@@ -94,6 +103,18 @@ export function matches(condition, state) {
     if (actual.result !== result) return false
   }
   if (condition.flag && !state.world.flags[condition.flag]) return false
+  if (condition.crisis) {
+    const expected = Array.isArray(condition.crisis) ? condition.crisis : [condition.crisis]
+    const year = state.clock?.year ?? state.world?.year ?? 0
+    const flags = state.world?.flags ?? {}
+    const active = expected.some(tag => {
+      const until = state.world?.crisisUntil?.[tag]
+      if (until != null && Number(until) >= year) return true
+      const legacyFlag = CRISIS_LEGACY_FLAGS[tag]
+      return Boolean(legacyFlag && flags[legacyFlag])
+    })
+    if (!active) return false
+  }
   if (condition.married != null && isMarried(state) !== condition.married) return false
   if (condition.notFlag && (state.world.flags[condition.notFlag]
     || (condition.notFlag === 'married' && isMarried(state)))) return false

@@ -1,7 +1,7 @@
 import { effect } from '../effect.js'
+import { birthSkip } from './shared.js'
 
-// 788—790 年出生的官宦开局同样只推进一季，保留幼年家变与京城消息的观察。
-const birthSkip = state => (state.clock.year >= 788 && state.clock.year <= 790 ? 90 : 5 * 360)
+// 出生后两年内有本地灾乱时，官宦开局同样只推进一季，保留幼年家变与京城消息的观察。
 
 const childAtHome = { any: [{ flag: 'child' }, { minChildAge: 0 }] }
 const noChildAtHome = { not: childAtHome }

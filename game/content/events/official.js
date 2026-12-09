@@ -50,9 +50,7 @@ export const officialEvents = [
     cooldownDays: 120, maxPerLife: 4,
     requires: {
       officeStatus: 'serving', ageMin: 35,
-      any: [
-        { flag: 'war-an-shi' }, { flag: 'drought-790' }, { flag: 'locust-784' }, { flag: 'flood-792' },
-      ],
+      crisis: ['crisis:war', 'crisis:drought', 'crisis:locust', 'crisis:flood'],
     },
     basis: 'inference',
     source: reportSource,

@@ -1,7 +1,7 @@
 import { effect } from '../effect.js'
+import { birthSkip } from './shared.js'
 
-// 788—790 年出生的窑户开局同样只推进一季，保留幼年旱灾与病后观察。
-const birthSkip = state => (state.clock.year >= 788 && state.clock.year <= 790 ? 90 : 5 * 360)
+// 出生后两年内有本地灾乱时，窑户开局同样只推进一季，保留幼年旱灾与病后观察。
 
 // 陶工短故事线：从泥到窑，再到交窑。
 const potterySource = {
