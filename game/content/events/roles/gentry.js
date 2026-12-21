@@ -75,6 +75,16 @@ const gaoshenSource = {
   quote: '若私罪下中已下，公罪下下，并解见任，夺当年禄，追告身；周年，听依本品叙。',
   url: 'https://zh.wikisource.org/zh-hans/唐六典/卷02',
 }
+const granarySource = {
+  title: '《唐六典》卷十九·司农寺',
+  quote: '常平署令掌平籴仓储出纳。凡天下之仓，皆有定数，以备凶年赈给。',
+  url: 'https://zh.wikisource.org/zh-hans/唐六典/卷19',
+}
+const censorSource = {
+  title: '《唐六典》卷十三·御史台',
+  quote: '御史大夫之职，掌邦国刑宪典章之政令，以肃正朝列。',
+  url: 'https://zh.wikisource.org/zh-hans/唐六典/卷13',
+}
 
 const gentryTexts = {
   'gentry-literary-gathering': [
@@ -829,6 +839,398 @@ export const gentryEvents = [
           effect('reputation', { delta: 1 }),
           effect('stat', { key: 'learning', delta: 1 }),
           effect('flag', { key: 'gentry-gaoshen-child' }),
+        ],
+      },
+    ],
+  },
+  // 短剧链 A：门生行卷与风闻弹劾案（3 幕）
+  {
+    id: 'gentry-arc-exam-1',
+    basis: 'inference',
+    source: examSource,
+    historyNote: '史实：《唐会要》卷七十四载选用取声称、士修素行，唐代举子携行卷托名流延誉极为普遍。推断：寒门举子持馆师手书登门求延誉举荐，在力荐、改卷不署名与婉拒间抉择为游戏推演。虚构：寒门举子登门与馆师手书对白。',
+    tier: 'node',
+    stages: ['young', 'middle'], roles: ['gentry'], priority: 47,
+    weight: 6, cooldownDays: 720, maxPerLife: 1,
+    requires: { ageMin: 28, ageMax: 55 },
+    title: '寒门举子持馆师手书求延誉',
+    text: '秋闱将近，一名衣衫洗得发白的寒门举子敲开宅门，递上你年少时馆师的亲笔手书与一卷工整诗文。馆师在信中赞他才学扎实却苦无门路，托你替他在礼部与清流名公前延誉举荐。你翻看诗卷，果然句句见功底；可如今朝中风声紧，替陌生举子出面说项，难保日后不惹来私相请托的议论。',
+    options: [
+      {
+        id: 'recommend-openly', title: '亲写荐书，替他在清流名公前延誉', days: 15,
+        outcome: '你提笔写就一封恳切荐书，又亲自带他去拜会两位礼部旧交。举子临别深深一揖，说此生不敢忘恩。',
+        effects: [
+          effect('stat', { key: 'ties', delta: 3 }),
+          effect('reputation', { delta: 2 }),
+          effect('flag', { key: 'gentry-arc-exam-recommended' }),
+          effect('schedule', { eventId: 'gentry-arc-exam-2', inDays: 180, reason: '放榜后御史台风闻弹劾' }),
+        ],
+      },
+      {
+        id: 'polish-quietly', title: '留卷细加批改，却不肯署名举荐', days: 15,
+        outcome: '你花了一夜替他润色两处险韵与策论结语，却把荐书压下未写，只劝他凭真才实学应试。举子收卷而去，神色虽有失落仍感念指点。',
+        effects: [
+          effect('stat', { key: 'learning', delta: 2 }),
+          effect('stat', { key: 'intellect', delta: 2 }),
+          effect('flag', { key: 'gentry-arc-exam-polished' }),
+          effect('schedule', { eventId: 'gentry-arc-exam-2', inDays: 180, reason: '放榜后御史台风闻弹劾' }),
+        ],
+      },
+      {
+        id: 'decline-gift', title: '赠些盘缠婉拒举荐，免落请托口实', days: 10,
+        outcome: '你让管事包了两贯盘缠送客，回信向馆师致歉称近来不便涉足贡举。门房合上大门，书房里清静如旧。',
+        effects: [
+          effect('resource', { key: 'money', delta: -2 }),
+          effect('stat', { key: 'ties', delta: -1 }),
+          effect('flag', { key: 'gentry-arc-exam-declined' }),
+          effect('schedule', { eventId: 'gentry-arc-exam-2', inDays: 180, reason: '放榜后御史台风闻弹劾' }),
+        ],
+      },
+    ],
+  },
+  {
+    id: 'gentry-arc-exam-2',
+    common: false,
+    basis: 'historical',
+    source: censorSource,
+    historyNote: '史实：《唐六典》卷十三载御史台掌刑宪典章以肃正朝列，唐代科举放榜后御史风闻弹劾请托屡见不鲜。推断：放榜后遭御史风闻弹劾涉嫌私相请托，在具疏自辩、托旧交疏通与暂避锋芒间抉择为游戏推演。虚构：弹章内容与同僚报信细节。',
+    roles: ['gentry'], priority: 72, maxPerLife: 1,
+    title: '放榜风波，御史台风闻弹劾',
+    text: '半载后春闱放榜，那名寒门举子果然高中。没过几日，御史台便递上一道风闻弹章，指你考前与新科举子私相往来，涉嫌暗通关节请托。同僚连夜登门报信，说弹章已送到门下省，朝中不少双眼睛正盯着你的回话。这一关若应对失当，轻则罚俸，重则清望受损。',
+    options: [
+      {
+        id: 'defend-openly', title: '具疏呈验旧卷与馆师手书，当廷自清', days: 20,
+        outcome: '你把馆师手书与举子平日诗文底稿一并封呈御史台，直言举贤本依古义，绝无私受贿赂。清流名公看了文章，多半替你说了公道话。',
+        effects: [
+          effect('reputation', { delta: 3 }),
+          effect('stat', { key: 'intellect', delta: 2 }),
+          effect('flag', { key: 'gentry-arc-exam-defended' }),
+          effect('schedule', { eventId: 'gentry-arc-exam-3', inDays: 180, reason: '风闻弹劾案尘埃落定' }),
+        ],
+      },
+      {
+        id: 'lobby-peers', title: '托座主旧交在台省间私下疏通', days: 15,
+        outcome: '你备礼走动了几家门下旧交，请他们在御史台前替你缓颊。弹章虽未闹大，你却欠下几笔沉甸甸的人情。',
+        effects: [
+          effect('resource', { key: 'money', delta: -4 }),
+          effect('stat', { key: 'ties', delta: 2 }),
+          effect('reputation', { delta: -1 }),
+          effect('flag', { key: 'gentry-arc-exam-lobbied' }),
+          effect('schedule', { eventId: 'gentry-arc-exam-3', inDays: 180, reason: '风闻弹劾案尘埃落定' }),
+        ],
+      },
+      {
+        id: 'accept-fine', title: '自请罚俸谢罪，息事宁人不与台官争锋', days: 15,
+        outcome: '你上表自承检点不周，甘受罚俸三月。御史台见你低头，便不再深究，只是衙门里看你的眼神多了几分复杂。',
+        effects: [
+          effect('resource', { key: 'money', delta: -5 }),
+          effect('office', { merit: -1 }),
+          effect('flag', { key: 'gentry-arc-exam-accepted' }),
+          effect('schedule', { eventId: 'gentry-arc-exam-3', inDays: 180, reason: '风闻弹劾案尘埃落定' }),
+        ],
+      },
+    ],
+  },
+  {
+    id: 'gentry-arc-exam-3',
+    common: false,
+    basis: 'inference',
+    source: patronSource,
+    historyNote: '史实：《唐会要》卷七十四载古之选用取其声称，唐代门生与荐主之间常结成长期清议纽带。推断：弹劾案了结后新科门生登门拜谢，在结为门生、淡然勉励与疏远避嫌间抉择为游戏推演。虚构：门生登门拜谢对白。',
+    roles: ['gentry'], priority: 72, maxPerLife: 1,
+    title: '弹劾案了结，新科门生登门',
+    text: '又过半年，风闻弹劾一案终于盖棺定论。那名新科进士换了一身青袍，带着一匣新茶登门拜谢。他在堂下深深行礼，说自己已授校书郎，若无当日提携与风波中的担当，绝无今日。茶烟袅袅，你看着眼前意气风发的年轻人，思忖往后该如何安放这段渊源。',
+    options: [
+      {
+        id: 'welcome-disciple', title: '扶起勉励，正式引为门生清流同道', days: 10,
+        outcome: '你亲自将他扶起，赠他一部手批旧经，嘱他守住清正家风。此后官场沉浮，你多了一位肯在清议中替你发声的得力门生。',
+        effects: [
+          effect('reputation', { delta: 4 }),
+          effect('stat', { key: 'ties', delta: 4 }),
+          effect('office', { merit: 1 }),
+          effect('flag', { key: 'gentry-arc-exam-cleared' }),
+        ],
+      },
+      {
+        id: 'gentle-advice', title: '只收新茶，劝他忠于公事不必结党', days: 10,
+        outcome: '你收下那匣新茶，只淡淡嘱咐他把经史与公牍办好，不必常来走动免惹闲话。他听懂了你的苦心，恭敬告退。',
+        effects: [
+          effect('reputation', { delta: 2 }),
+          effect('stat', { key: 'intellect', delta: 2 }),
+          effect('flag', { key: 'gentry-arc-exam-fined' }),
+        ],
+      },
+      {
+        id: 'keep-apart', title: '礼送出门，此后各奔前程少通音讯', days: 10,
+        outcome: '你客气回礼送他出门，未留饭也未多谈朝局。风波虽过，你深知官场避嫌比攀附更能保身。',
+        effects: [
+          effect('health', { delta: 1 }),
+          effect('stat', { key: 'ties', delta: -1 }),
+          effect('flag', { key: 'gentry-arc-exam-parted' }),
+        ],
+      },
+    ],
+  },
+  // 短剧链 B：常平仓亏空核查案（3 幕）
+  {
+    id: 'gentry-arc-granary-1',
+    basis: 'historical',
+    source: granarySource,
+    historyNote: '史实：《唐六典》卷十九载常平署掌平籴仓储出纳，天下常平仓皆有定数以备凶年赈给。推断：开常平仓赈济时发现前任留下半数空账，在立时封仓上奏、暗查库吏与先垫粮救急间抉择为游戏推演。虚构：仓吏报数与空仓盘点场景。',
+    tier: 'node',
+    stages: ['young', 'middle'], roles: ['gentry'], priority: 47,
+    weight: 6, cooldownDays: 720, maxPerLife: 1,
+    requires: { ageMin: 30, ageMax: 56 },
+    title: '开常平仓赈济，惊见半数空账',
+    text: '关中春荒粮价飞涨，你奉命开启州县常平仓平粜赈济。仓门推开，里头却只有账册上记的一半粟米，其余仓廪空荡荡只剩陈年糠皮。仓吏跪在地上发抖，支吾说是前任官长任内挪用填补了军需与迎送开销，如今前任已高升京官。仓外饥民正排着长队等粮，这口黑锅眼看就要扣在你头上。',
+    options: [
+      {
+        id: 'seal-and-report', title: '当场封存仓册，连夜具状上报州府', days: 15,
+        outcome: '你命人把残存粮数与旧账当众封存，连夜发急递呈报州府，绝不替前任遮掩。仓吏吓得面如土色，州府很快回文称将派使核查。',
+        effects: [
+          effect('reputation', { delta: 3 }),
+          effect('office', { merit: 1 }),
+          effect('stat', { key: 'ties', delta: -2 }),
+          effect('flag', { key: 'gentry-arc-granary-reported' }),
+          effect('schedule', { eventId: 'gentry-arc-granary-2', inDays: 180, reason: '度支使下来核仓查账' }),
+        ],
+      },
+      {
+        id: 'audit-clerks', title: '先锁拿仓吏暗查去向，暂不声张', days: 15,
+        outcome: '你不动声色扣下几名经手仓吏，逐笔追查近三年出纳底账，同时先放出现存粟米稳住饥民。几日后，一条通往城中粮商的暗线浮出水面。',
+        effects: [
+          effect('stat', { key: 'intellect', delta: 3 }),
+          effect('office', { merit: 1 }),
+          effect('flag', { key: 'gentry-arc-granary-audited' }),
+          effect('schedule', { eventId: 'gentry-arc-granary-2', inDays: 180, reason: '度支使下来核仓查账' }),
+        ],
+      },
+      {
+        id: 'advance-grain', title: '先自掏家财购粮应急，再密信质问前任', days: 15,
+        outcome: '你先动用自家钱粮垫补平粜，稳住了城外饥民，再派亲信携密信赶赴长安质问前任。灾民得救，你家里的现钱却立刻紧了一大截。',
+        effects: [
+          effect('resource', { key: 'money', delta: -6 }),
+          effect('reputation', { delta: 4 }),
+          effect('flag', { key: 'gentry-arc-granary-advanced' }),
+          effect('schedule', { eventId: 'gentry-arc-granary-2', inDays: 180, reason: '度支使下来核仓查账' }),
+        ],
+      },
+    ],
+  },
+  {
+    id: 'gentry-arc-granary-2',
+    common: false,
+    basis: 'historical',
+    source: granarySource,
+    historyNote: '史实：唐代常平仓出纳由度支与按察使核验，亏空官粮按律须追赃并坐主守官吏。推断：度支使下来核仓之际，前任派亲信登门求情时的三难抉择为游戏推演。虚构：前任亲信夜访与贿赂名帖情节。',
+    roles: ['gentry'], priority: 72, maxPerLife: 1,
+    title: '度支使核仓，前任亲信夜访求情',
+    text: '半年之后，朝廷派出的度支使与按察判官抵达本地核查常平仓。就在开仓验账前夜，前任官长的亲信悄悄叩开你的书房门，呈上一份厚礼与亲笔密信，恳请你把亏空推作鼠耗虫蛀与陈年折损，许诺事成后在吏部替你美言平调好缺。窗外更鼓沉沉，明日一早便要对簿公堂。',
+    options: [
+      {
+        id: 'refuse-bribe', title: '严词逐客，明日把实账悉数交予度支使', days: 15,
+        outcome: '你把礼盒推出门外，次日将历年出纳底账与证词尽数呈给度支使。使者看罢拍案称赞你清正敢言，前任在京中的党羽却恨透了你。',
+        effects: [
+          effect('reputation', { delta: 4 }),
+          effect('office', { merit: 2 }),
+          effect('stat', { key: 'ties', delta: -2 }),
+          effect('flag', { key: 'gentry-arc-granary-refused' }),
+          effect('schedule', { eventId: 'gentry-arc-granary-3', inDays: 180, reason: '常平仓亏空案最终结案' }),
+        ],
+      },
+      {
+        id: 'force-repay', title: '令前任暗中出钱补齐仓粮，否则照实呈报', days: 15,
+        outcome: '你退回厚礼，只传话给前任：三日内补足亏空粟米，旧账便可只记折损；否则照实移送御史台。前任权衡利弊，连夜筹粮填满了大半仓廪。',
+        effects: [
+          effect('stat', { key: 'intellect', delta: 3 }),
+          effect('stat', { key: 'ties', delta: 2 }),
+          effect('office', { merit: 1 }),
+          effect('flag', { key: 'gentry-arc-granary-forced' }),
+          effect('schedule', { eventId: 'gentry-arc-granary-3', inDays: 180, reason: '常平仓亏空案最终结案' }),
+        ],
+      },
+      {
+        id: 'cover-loss', title: '顺水推舟报作陈年鼠耗，换取吏部照拂', days: 15,
+        outcome: '你在核仓文书上签了陈年折损的字样，度支使草草验过便回了京。前任很快托人送来谢礼，只是你每次走过常平仓门，心里总不踏实。',
+        effects: [
+          effect('resource', { key: 'money', delta: 6 }),
+          effect('stat', { key: 'ties', delta: 3 }),
+          effect('reputation', { delta: -4 }),
+          effect('flag', { key: 'gentry-arc-granary-covered' }),
+          effect('schedule', { eventId: 'gentry-arc-granary-3', inDays: 180, reason: '常平仓亏空案最终结案' }),
+        ],
+      },
+    ],
+  },
+  {
+    id: 'gentry-arc-granary-3',
+    common: false,
+    basis: 'inference',
+    source: granarySource,
+    historyNote: '史实：唐代官仓追赃补仓与考课赏罚直接相连。推断：常平仓亏空案最终结案，追赃补仓立威、暗补换平调或借机请调为游戏推演。虚构：结案文书与州县百姓议论。',
+    roles: ['gentry'], priority: 72, maxPerLife: 1,
+    title: '仓账结案，清名与迁转各见分晓',
+    text: '又过半载，常平仓核查一案终于有了最终批复。新收的秋粮正一车车运入仓廪，库吏换了新面孔，旧账上的红笔也逐一勾销。州府文书摆在案头，无论此前你是硬刚追赃还是暗中补仓，这一回都到了落笔收尾、定下来年考课评语的时候。',
+    options: [
+      {
+        id: 'recover-fame', title: '公示追赃补仓账目，立下常平新规', days: 15,
+        outcome: '你把补足后的仓粮实数张榜公布于市门，又定下每季双人验仓之规。百姓称颂，考课簿上也添了一笔清慎明著的好评语。',
+        effects: [
+          effect('reputation', { delta: 5 }),
+          effect('office', { merit: 2 }),
+          effect('stat', { key: 'ties', delta: 1 }),
+          effect('flag', { key: 'gentry-arc-granary-recovered' }),
+        ],
+      },
+      {
+        id: 'quiet-fill', title: '默默核平余账，不居功也不再追旧怨', days: 15,
+        outcome: '你把新旧仓册封存入库，未再四处宣扬前任过失。同僚都说你做事留有余地，来年迁转调任也少了许多暗箭。',
+        effects: [
+          effect('office', { merit: 1 }),
+          effect('stat', { key: 'ties', delta: 3 }),
+          effect('stat', { key: 'intellect', delta: 2 }),
+          effect('flag', { key: 'gentry-arc-granary-filled' }),
+        ],
+      },
+      {
+        id: 'seek-transfer', title: '趁案结请调他任，远离是非之地', days: 15,
+        outcome: '你递上请调文书，安稳交接了满仓新粮。离开那日，旧署里的纷纷扰扰尽数留在身后。',
+        effects: [
+          effect('health', { delta: 2 }),
+          effect('resource', { key: 'money', delta: 2 }),
+          effect('flag', { key: 'gentry-arc-granary-transferred' }),
+        ],
+      },
+    ],
+  },
+  // 短剧链 C：族弟门荫与家声风波（3 幕）
+  {
+    id: 'gentry-arc-clan-1',
+    basis: 'historical',
+    source: yinSource,
+    historyNote: '史实：《唐六典》卷五载品官子孙可依资荫叙阶补官，唐代官宦宗族常倚仗显贵亲长求荫补缺。推断：纨绔族弟登门求动用门荫补清闲小官，在应允、严加管束试职与当面拒绝间抉择为游戏推演。虚构：族弟与族老登门说项对白。',
+    tier: 'node',
+    stages: ['young', 'middle'], roles: ['gentry'], priority: 47,
+    weight: 6, cooldownDays: 720, maxPerLife: 1,
+    requires: { ageMin: 32, ageMax: 58 },
+    title: '纨绔族弟登门，求借门荫补缺',
+    text: '族中一位素来游手好闲的族弟，领着两位族老登门拜访。寒暄未毕，族老便替他开口，说你如今官身在握，求你动用门荫旧例与吏部人脉，替这族弟谋一个京畿清闲小官，好撑撑房头门面。你素知他不学无术、好与市井闲汉往来，可族老句句拿同宗情分压人，一时颇难回绝。',
+    options: [
+      {
+        id: 'grant-yin', title: '念在族老情面，替他叙荫谋个闲职', days: 15,
+        outcome: '你终究抹不开族老的颜面，托旧交替他在县署谋了个清闲佐职。族弟喜形于色连连作揖，你心里却隐隐埋下一桩担忧。',
+        effects: [
+          effect('stat', { key: 'ties', delta: 3 }),
+          effect('reputation', { delta: -2 }),
+          effect('flag', { key: 'gentry-arc-clan-granted' }),
+          effect('schedule', { eventId: 'gentry-arc-clan-2', inDays: 180, reason: '族弟任上惹出市井滋事与受贿风声' }),
+        ],
+      },
+      {
+        id: 'trial-clerk', title: '不许直补官身，只令先在书房抄牍历练', days: 15,
+        outcome: '你当面立下规矩，若不先在自家值房抄满半年公牍、背熟律条，绝不替他出面求官。族老虽觉严厉，却也挑不出理来。',
+        effects: [
+          effect('stat', { key: 'intellect', delta: 2 }),
+          effect('reputation', { delta: 2 }),
+          effect('flag', { key: 'gentry-arc-clan-trial' }),
+          effect('schedule', { eventId: 'gentry-arc-clan-2', inDays: 180, reason: '族弟在外借你名号生事' }),
+        ],
+      },
+      {
+        id: 'refuse-strictly', title: '当面严词拒绝，只给些本钱劝他务正业', days: 10,
+        outcome: '你直言官身不是私产，宁可拿出几贯钱资助他置田营生，也绝不替他钻营官缺。族老拂袖而去，族弟暗中怀恨在心。',
+        effects: [
+          effect('resource', { key: 'money', delta: -3 }),
+          effect('reputation', { delta: 3 }),
+          effect('stat', { key: 'ties', delta: -2 }),
+          effect('flag', { key: 'gentry-arc-clan-refused' }),
+          effect('schedule', { eventId: 'gentry-arc-clan-2', inDays: 180, reason: '族弟在外假借你名号滋事' }),
+        ],
+      },
+    ],
+  },
+  {
+    id: 'gentry-arc-clan-2',
+    common: false,
+    basis: 'inference',
+    source: gaoshenSource,
+    historyNote: '史实：唐代官宦子弟倚势凌人、假借亲长名号受贿滋事常牵连宗长官声与考课。推断：族弟惹出市井滋事与受贿风声后，在拘回严惩、赔钱私了与切割干系间抉择为游戏推演。虚构：市井苦主告状与风声传闻情节。',
+    roles: ['gentry'], priority: 72, maxPerLife: 1,
+    title: '族弟惹出市井滋事与受贿风声',
+    text: '半年过去，你最担心的事还是发生了。族弟打着你的旗号在市井间强买强卖、收受商铺贿赂，还纵容随从打伤了不肯低头的铺户。如今苦主正准备赴京兆府击鼓鸣冤，同僚间也已悄悄传开风声。若不立刻处置，只怕连你半生清誉都要被拖下水。',
+    options: [
+      {
+        id: 'detain-clan', title: '立刻派家丁将族弟锁回，押送官署候审', days: 15,
+        outcome: '你大怒之下命人把族弟绑回宅中，当众宣布绝不护短，移送有司依法问罪。族中顿时炸了锅，朝中清流却暗暗赞你刚直。',
+        effects: [
+          effect('reputation', { delta: 4 }),
+          effect('stat', { key: 'ties', delta: -3 }),
+          effect('flag', { key: 'gentry-arc-clan-detained' }),
+          effect('schedule', { eventId: 'gentry-arc-clan-3', inDays: 180, reason: '族弟家声风波最终收场' }),
+        ],
+      },
+      {
+        id: 'pay-victim', title: '连夜备钱向苦主赔罪，先压下官司', days: 15,
+        outcome: '你让管事带着重礼与医药钱上门向铺户赔罪，总算把状子拦在了公堂之外。钱袋瘪了一块，街坊间的议论却没能彻底堵住。',
+        effects: [
+          effect('resource', { key: 'money', delta: -6 }),
+          effect('reputation', { delta: -2 }),
+          effect('stat', { key: 'ties', delta: 1 }),
+          effect('flag', { key: 'gentry-arc-clan-paid' }),
+          effect('schedule', { eventId: 'gentry-arc-clan-3', inDays: 180, reason: '族弟家声风波最终收场' }),
+        ],
+      },
+      {
+        id: 'public-disown', title: '张贴家告划清干系，申明其所为与己无关', days: 15,
+        outcome: '你命人写就声明送往坊正与官署，明言族弟早被逐出书房，一切私行概由其自负。官司未牵连到你，族中长辈却怨你太绝情。',
+        effects: [
+          effect('stat', { key: 'intellect', delta: 2 }),
+          effect('reputation', { delta: 1 }),
+          effect('stat', { key: 'ties', delta: -2 }),
+          effect('flag', { key: 'gentry-arc-clan-disowned' }),
+          effect('schedule', { eventId: 'gentry-arc-clan-3', inDays: 180, reason: '族弟家声风波最终收场' }),
+        ],
+      },
+    ],
+  },
+  {
+    id: 'gentry-arc-clan-3',
+    common: false,
+    basis: 'inference',
+    source: shrineSource,
+    historyNote: '史实：唐代士族重家庙家法与清议声望，宗长常于祠堂立规以正门风。推断：风波平息后大义灭亲参奏保清望、赔钱压案护族亲或祠堂立家规为游戏推演。虚构：家庙议事与族老低头认错场景。',
+    roles: ['gentry'], priority: 72, maxPerLife: 1,
+    title: '家庙立规，门风风波终有定论',
+    text: '又过半载，族弟滋事一案总算尘埃落定。冬日家庙前，族老们低着头齐聚一堂，再没人提当年替族弟求官的旧话。香炉里青烟笔直上升，这一场风波让你看清了门第兴衰的关窍，如今只差你一句话，替这桩家事画上句号。',
+    options: [
+      {
+        id: 'impeach-clean', title: '自请参奏记过，以大义灭亲保全清望', days: 15,
+        outcome: '你主动上疏自劾治家不严，请朝廷照律处置族弟。上官见你坦荡，非但未加苛责，反在考课中赞你公私分明，家声由此重振。',
+        effects: [
+          effect('reputation', { delta: 5 }),
+          effect('office', { merit: 2 }),
+          effect('stat', { key: 'ties', delta: 1 }),
+          effect('flag', { key: 'gentry-arc-clan-impeached' }),
+        ],
+      },
+      {
+        id: 'settle-kin', title: '替族弟还清尾债，打发他回乡种田思过', days: 15,
+        outcome: '你掏钱结清了市井尾债，把族弟送回关中老宅看守祖坟，不许再入长安半步。族老们松了口气，你却花了不少心血与钱财。',
+        effects: [
+          effect('resource', { key: 'money', delta: -4 }),
+          effect('stat', { key: 'ties', delta: 3 }),
+          effect('reputation', { delta: 1 }),
+          effect('flag', { key: 'gentry-arc-clan-settled' }),
+        ],
+      },
+      {
+        id: 'set-house-rule', title: '于家庙刻立家训，严禁族人假借官名', days: 15,
+        outcome: '你在家庙碑阴刻下家训：凡假借门第官名滋事者，一律革出宗籍。自此族中子弟收敛了许多，门户清风得以延续。',
+        effects: [
+          effect('reputation', { delta: 3 }),
+          effect('stat', { key: 'learning', delta: 2 }),
+          effect('stat', { key: 'ties', delta: 2 }),
+          effect('flag', { key: 'gentry-arc-clan-disciplined' }),
         ],
       },
     ],

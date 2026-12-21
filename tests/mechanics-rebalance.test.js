@@ -116,8 +116,8 @@ test('elite children keep origin and ending hooks after turning teacher or offic
     taught.clock.season = 'autumn'
     const originDaily = origin === 'wealthy' ? 'wealthy-rent-collect' : 'gentry-literary-gathering'
     const pool = eligibleEvents(taught).map(item => item.event.id)
-    assert.ok(pool.includes(originDaily), `${origin} keeps ${originDaily}`)
-    assert.ok(pool.includes('teacher-tuition'), `${origin} keeps teacher daily`)
+    assert.ok(!pool.includes(originDaily), `${origin} switches cleanly off ${originDaily}`)
+    assert.ok(pool.includes('teacher-tuition'), `${origin} draws teacher daily`)
 
     const officialState = elite(origin, 30)
     officialState.character.exam = { track: 'jinshi', stage: 'passed', attempts: 1, result: 'pass' }
@@ -128,7 +128,9 @@ test('elite children keep origin and ending hooks after turning teacher or offic
     assert.equal(entered.character.office.status, 'serving')
     entered.world.season = 'autumn'
     entered.clock.season = 'autumn'
-    assert.ok(eligibleEvents(entered).map(item => item.event.id).includes(originDaily), `${origin} official keeps ${originDaily}`)
+    const officialPool = eligibleEvents(entered).map(item => item.event.id)
+    assert.ok(!officialPool.includes(originDaily), `${origin} official switches cleanly off ${originDaily}`)
+    assert.ok(officialPool.includes('official-duties'), `${origin} official draws official daily`)
   }
 
   const wealthyTeacher = dead('wealthy', {}, 70)

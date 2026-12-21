@@ -744,4 +744,384 @@ export const wealthyEvents = [
       },
     ],
   },
+  // 短剧链 A：西市布帛合伙案（3 幕）
+  {
+    id: 'wealthy-arc-caravan-1',
+    basis: 'inference',
+    source: marketSource,
+    historyNote: '史实：《唐六典》卷二十载两京市署以三贾均市，唐代关中布帛多经脚商转运河西与江淮。推断：富室与旧识脚商合股贩运布帛、按本钱分利担险为游戏推演。虚构：脚商登门邀约与合股筹算对白。',
+    tier: 'node',
+    stages: ['young', 'middle'], roles: ['wealthy'], priority: 47,
+    weight: 6, cooldownDays: 720, maxPerLife: 1,
+    requires: { ageMin: 24, ageMax: 52 },
+    title: '西市脚商邀你合股运布',
+    text: '旧识脚商带着几匹关中细绢登门，说河西与江淮今秋布帛紧俏，想邀你合股凑一趟大车，半年便能回本分利。赵伯在一旁皱眉，说远道关津盘查严，行情也难料，若是重仓压进去，家里现钱会紧；可若只看着别人发财，城中铺面又难有大进项。脚商把契纸铺在案上，等你定夺出多少本钱。',
+    options: [
+      {
+        id: 'heavy', title: '重仓入股，押上十贯现钱博厚利', days: 20,
+        outcome: '你点出十贯现钱交给脚商，当面写明合股契券与分利成数。货车出西市那天尘土飞扬，你只盼半年后能载回满车好消息。',
+        effects: [
+          effect('resource', { key: 'money', delta: -10 }),
+          effect('stat', { key: 'intellect', delta: 2 }),
+          effect('flag', { key: 'wealthy-arc-caravan-heavy' }),
+          effect('schedule', { eventId: 'wealthy-arc-caravan-2', inDays: 180, reason: '西市布帛商队消息' }),
+        ],
+      },
+      {
+        id: 'small', title: '小试牛刀，只出四贯现钱探路', days: 15,
+        outcome: '你只拿出四贯现钱入股，留足自家铺面周转。脚商虽嫌本钱少，仍照旧立了契，说这一趟先处个信誉。',
+        effects: [
+          effect('resource', { key: 'money', delta: -4 }),
+          effect('stat', { key: 'ties', delta: 1 }),
+          effect('flag', { key: 'wealthy-arc-caravan-small' }),
+          effect('schedule', { eventId: 'wealthy-arc-caravan-2', inDays: 180, reason: '西市布帛商队消息' }),
+        ],
+      },
+      {
+        id: 'decline', title: '婉拒合伙，守住自家现钱不冒远险', days: 10,
+        outcome: '你备茶送走脚商，把现钱稳稳锁回库房。赵伯点头称稳，只是此后铺中少了这一路远客消息。',
+        effects: [
+          effect('stat', { key: 'intellect', delta: 1 }),
+          effect('flag', { key: 'wealthy-arc-caravan-declined' }),
+        ],
+      },
+    ],
+  },
+  {
+    id: 'wealthy-arc-caravan-2',
+    common: false,
+    basis: 'inference',
+    source: marketSource,
+    historyNote: '史实：唐代商队往来关津须验过所，市署亦按三贾核价平市。推断：合股布帛货队在关津遇阻、行情骤跌时追加路费、折价抛货或赴市署申诉为游戏推演。虚构：急信内容与脚商求助细节。',
+    roles: ['wealthy'], priority: 72, maxPerLife: 1,
+    title: '货队遇关津盘查，行情骤跌',
+    text: '半载之后，脚商遣人送来急信，说货队在关津被留难盘查，耽误了半月脚程，偏又赶上外地布帛行情骤跌。如今要么再凑一笔路费上下打点放行，要么就地折价抛货回笼现钱，要么你亲自持契赴市署申诉核价。赵伯拿着急信手心冒汗，问你这一步怎么走。',
+    options: [
+      {
+        id: 'bribe-pass', title: '追加路费打点关津，保货等市价回暖', days: 20,
+        outcome: '你咬牙又凑出一笔现钱托人送去关津，货队总算放行。布帛虽未贱卖，你的现钱却又薄了一层。',
+        effects: [
+          effect('resource', { key: 'money', delta: -4 }),
+          effect('flag', { key: 'wealthy-arc-caravan-bribed' }),
+          effect('schedule', { eventId: 'wealthy-arc-caravan-3', inDays: 180, reason: '西市布帛商队归来结账' }),
+        ],
+      },
+      {
+        id: 'dump-goods', title: '就地折价抛货，先落袋为安', days: 15,
+        outcome: '你回信令脚商不必恋战，就地折价出清布帛。虽亏了些盼头，至少没把整车货烂在半道上。',
+        effects: [
+          effect('resource', { key: 'money', delta: 3 }),
+          effect('stat', { key: 'intellect', delta: 2 }),
+          effect('flag', { key: 'wealthy-arc-caravan-dumped' }),
+          effect('schedule', { eventId: 'wealthy-arc-caravan-3', inDays: 180, reason: '西市布帛商队归来结账' }),
+        ],
+      },
+      {
+        id: 'appeal-market', title: '亲赴市署持契申诉，依中贾核清货值', days: 25,
+        outcome: '你带着原契与过所抄本奔走市署，按三贾旧例据理力争，终令关津不敢再无端刁难。同行铺户听闻此事，都赞你懂法度。',
+        effects: [
+          effect('stat', { key: 'learning', delta: 2 }),
+          effect('reputation', { delta: 3 }),
+          effect('flag', { key: 'wealthy-arc-caravan-appealed' }),
+          effect('schedule', { eventId: 'wealthy-arc-caravan-3', inDays: 180, reason: '西市布帛商队归来结账' }),
+        ],
+      },
+    ],
+  },
+  {
+    id: 'wealthy-arc-caravan-3',
+    common: false,
+    basis: 'inference',
+    source: contractSource,
+    historyNote: '史实：《唐律疏议》卷二十六载负债违契不偿者依律备偿，唐代商贾合股结账亦重契券凭据。推断：布帛商队归来后按前序抉择分利、立契追债或散伙为游戏推演。虚构：账房对账与脚商分利对白。',
+    roles: ['wealthy'], priority: 72, maxPerLife: 1,
+    title: '商队归来结账，利弊尘埃落定',
+    text: '又过半载，合股的布帛商队终于回到长安西市。脚商捧着一路上的花销单与售货簿走进你的账房，这一趟历经关津风波，盈亏全看前头两回的决断。赵伯把算筹摆好，一笔一笔核对完本利，抬头等你落笔结清这桩合伙旧案。',
+    options: [
+      {
+        id: 'settle-profit', title: '按契分利收账，厚赏脚商辛劳', days: 15,
+        outcome: '你照契收清本利，又另赏脚商一吊钱压惊。这一趟几经波折总算有赚头，西市里从此多了个肯替你跑腿的熟客。',
+        effects: [
+          effect('resource', { key: 'money', delta: 14 }),
+          effect('stat', { key: 'ties', delta: 3 }),
+          effect('reputation', { delta: 2 }),
+          effect('flag', { key: 'wealthy-arc-caravan-settled' }),
+        ],
+      },
+      {
+        id: 'keep-bond', title: '微利保本，留余款立契转入下季', days: 15,
+        outcome: '你核清余款，只收回本钱，将些许余利折作下季进货契券。虽未暴富，铺面却多了一条稳当的货源。',
+        effects: [
+          effect('resource', { key: 'money', delta: 8 }),
+          effect('stat', { key: 'intellect', delta: 2 }),
+          effect('flag', { key: 'wealthy-arc-caravan-bonded' }),
+        ],
+      },
+      {
+        id: 'part-ways', title: '清账追尾款，此后各走各路', days: 15,
+        outcome: '你逐笔扣清损耗，令脚商立字补足尾款，随即销契散伙。钱贯保住了大半，只是往后再没人敢轻易拉你入远股。',
+        effects: [
+          effect('resource', { key: 'money', delta: 6 }),
+          effect('stat', { key: 'ties', delta: -1 }),
+          effect('flag', { key: 'wealthy-arc-caravan-parted' }),
+        ],
+      },
+    ],
+  },
+  // 短剧链 B：南庄佃户逃亡风波（3 幕）
+  {
+    id: 'wealthy-arc-tenant-1',
+    basis: 'inference',
+    source: landSource,
+    historyNote: '史实：唐代逃户问题屡见敕令，庄园佃户遇灾荒常有弃田流亡之事，邻保亦受税役牵连。推断：秋旱后南庄佃户欲夜逃，庄主减租留人、扣押农具或报官备查为游戏推演。虚构：庄头夜报与三户佃农情节。',
+    tier: 'node',
+    stages: ['young', 'middle'], roles: ['wealthy'], priority: 47,
+    weight: 6, cooldownDays: 720, maxPerLife: 1,
+    requires: { ageMin: 26, ageMax: 55 },
+    title: '秋旱之后，南庄佃户欲夜逃',
+    text: '秋旱刚过，南庄庄头连夜跑进院里报信，说南边三户佃农今年颗粒少收，欠着租子又怕县里催税，正收拾包袱打算连夜弃田逃亡。赵伯说，这三户一走，南庄几十亩水田明年便要撂荒，邻保税也会牵连到庄上；可若强行扣人，又怕逼出事端。夜色已深，你须立刻拿定主意。',
+    options: [
+      {
+        id: 'cut-rent', title: '连夜赶赴南庄，减免今秋一半佃租留人', days: 15,
+        outcome: '你提着灯笼走进佃户茅屋，当场划掉一半旧租，又许诺开春借给粟种。三户人家放下包袱跪地磕头，南庄这一夜没有散。',
+        effects: [
+          effect('resource', { key: 'food', delta: -4 }),
+          effect('stat', { key: 'ties', delta: 4 }),
+          effect('reputation', { delta: 3 }),
+          effect('flag', { key: 'wealthy-arc-tenant-lenient' }),
+          effect('schedule', { eventId: 'wealthy-arc-tenant-2', inDays: 180, reason: '县司核查逃户与邻保税' }),
+        ],
+      },
+      {
+        id: 'seize-tools', title: '命庄丁扣押农具耕牛，严防私逃', days: 15,
+        outcome: '你派庄丁连夜收走三户的犁耙与耕牛，守住庄口。人虽暂时没走成，田埂上却处处是怨声，赵伯叹气说这样留不住人心。',
+        effects: [
+          effect('resource', { key: 'food', delta: 2 }),
+          effect('stat', { key: 'ties', delta: -3 }),
+          effect('reputation', { delta: -2 }),
+          effect('flag', { key: 'wealthy-arc-tenant-seized' }),
+          effect('schedule', { eventId: 'wealthy-arc-tenant-2', inDays: 180, reason: '县司核查逃户与邻保税' }),
+        ],
+      },
+      {
+        id: 'report-county', title: '先写状子报送县司备查，划清邻保干系', days: 15,
+        outcome: '你连夜具状报送县司，声明若有人逃亡与本庄无涉。官面手续周全了，可那三户听到风声，天没亮便卷起铺盖走了两家。',
+        effects: [
+          effect('stat', { key: 'intellect', delta: 2 }),
+          effect('stat', { key: 'ties', delta: -1 }),
+          effect('flag', { key: 'wealthy-arc-tenant-reported' }),
+          effect('schedule', { eventId: 'wealthy-arc-tenant-2', inDays: 180, reason: '县司核查逃户与邻保税' }),
+        ],
+      },
+    ],
+  },
+  {
+    id: 'wealthy-arc-tenant-2',
+    common: false,
+    basis: 'historical',
+    source: taxSource,
+    historyNote: '史实：《唐会要》卷八五载县令与村乡对定户等、差科先从高等，唐代逃户欠税常由邻保与大户分摊核查。推断：县司公差上门盘查逃户名册与邻保税为游戏推演。虚构：公差盘问与账房应对细节。',
+    roles: ['wealthy'], priority: 72, maxPerLife: 1,
+    title: '县司核查逃户，公差上门盘问',
+    text: '半年后，县司清查乡里逃户与邻保欠税，几名公差拿着户籍手实找上你家大门，点名要核对南庄那三户佃农的去向与去秋租税。赵伯把茶水端上，低声提醒你：若替佃户作保，免不了垫一笔钱；若推得一干二净，往后南庄的名声便难听了。',
+    options: [
+      {
+        id: 'vouch-tenants', title: '出面替留下佃户作保，代垫零星税钱', days: 15,
+        outcome: '你掏出几贯钱替南庄佃户补清税尾，又亲手在保状上画押。公差收了钱满意离去，南庄老少从此把你当自家靠山。',
+        effects: [
+          effect('resource', { key: 'money', delta: -4 }),
+          effect('stat', { key: 'ties', delta: 4 }),
+          effect('reputation', { delta: 3 }),
+          effect('flag', { key: 'wealthy-arc-tenant-vouched' }),
+          effect('schedule', { eventId: 'wealthy-arc-tenant-3', inDays: 180, reason: '南庄来年春耕秋收' }),
+        ],
+      },
+      {
+        id: 'pay-arrears', title: '照册补交邻保摊派，息事宁人', days: 15,
+        outcome: '你不愿多费口舌，按县司开出的数额补齐邻保摊派，把公差客气送出门。账上少了现钱，总算没招来更多麻烦。',
+        effects: [
+          effect('resource', { key: 'money', delta: -5 }),
+          effect('stat', { key: 'intellect', delta: 1 }),
+          effect('flag', { key: 'wealthy-arc-tenant-paid' }),
+          effect('schedule', { eventId: 'wealthy-arc-tenant-3', inDays: 180, reason: '南庄来年春耕秋收' }),
+        ],
+      },
+      {
+        id: 'strict-register', title: '拿出旧租册逐户撇清，拒认逃户欠税', days: 15,
+        outcome: '你摊开旧租册与先前报备文书，据理力争不肯代缴逃户税。公差讨不到便宜拂袖而去，乡邻却暗地里说你太精明。',
+        effects: [
+          effect('stat', { key: 'intellect', delta: 2 }),
+          effect('reputation', { delta: -2 }),
+          effect('flag', { key: 'wealthy-arc-tenant-cleared' }),
+          effect('schedule', { eventId: 'wealthy-arc-tenant-3', inDays: 180, reason: '南庄来年春耕秋收' }),
+        ],
+      },
+    ],
+  },
+  {
+    id: 'wealthy-arc-tenant-3',
+    common: false,
+    basis: 'inference',
+    source: measureSource,
+    historyNote: '史实：《唐六典》卷十九载司农寺受租执筹数函，唐代庄田招徕客户复耕亦属常事。推断：风波过后南庄次年秋收，留人报恩或重招客户复耕为游戏推演。虚构：场院新粟与客户立契情节。',
+    roles: ['wealthy'], priority: 72, maxPerLife: 1,
+    title: '南庄秋收再起，旧户与新客',
+    text: '转眼又是一年秋收，南庄场院里重新堆起金黄的新粟。历经去岁逃亡与核查风波，留下的旧佃户拼着气力把水渠修得比往年还深，荒掉的几块边田也有外乡客户来问租约。赵伯捧着新租册站在谷堆旁，笑着说这一场风波总算翻过篇了。',
+    options: [
+      {
+        id: 'reward-loyal', title: '赏赐留守旧佃，减免来年一成冬租', days: 15,
+        outcome: '你当场赏了留守佃户几斗新米，又记下明年减租一成。南庄上下欢声一片，今秋收进仓里的好粟比往年还厚实。',
+        effects: [
+          effect('resource', { key: 'food', delta: 6 }),
+          effect('stat', { key: 'ties', delta: 4 }),
+          effect('reputation', { delta: 4 }),
+          effect('flag', { key: 'wealthy-arc-tenant-rewarded' }),
+        ],
+      },
+      {
+        id: 'recruit-guests', title: '重招外乡客户立契，补齐南庄田亩', days: 15,
+        outcome: '你挑了三户外乡老实客户立下新租契，借给农具耕牛，荒田很快重新翻垦起来。庄上收租渐渐恢复旧观。',
+        effects: [
+          effect('resource', { key: 'food', delta: 4 }),
+          effect('resource', { key: 'money', delta: 4 }),
+          effect('stat', { key: 'intellect', delta: 2 }),
+          effect('flag', { key: 'wealthy-arc-tenant-recruited' }),
+        ],
+      },
+      {
+        id: 'fallow-rest', title: '瘦田休耕养地，只收熟田稳租', days: 15,
+        outcome: '你让几块瘦田休耕养地，只把熟田交由老佃精耕。虽少收了几车粟，田力却养了回来，账房也省了不少操心。',
+        effects: [
+          effect('resource', { key: 'food', delta: 3 }),
+          effect('reputation', { delta: 1 }),
+          effect('flag', { key: 'wealthy-arc-tenant-fallow' }),
+        ],
+      },
+    ],
+  },
+  // 短剧链 C：县司和籴白条风波（3 幕）
+  {
+    id: 'wealthy-arc-levy-1',
+    basis: 'historical',
+    source: granarySource,
+    historyNote: '史实：《唐六典》卷二十载常平署丰籴饥粜，唐代地方官府常行和籴收粮，中后期屡有以空券白条折抵粮价之弊。推断：县丞派人私下暗示多认一成和籴粮以换来年差科从轻为游戏推演。虚构：县丞幕客私语对白。',
+    tier: 'node',
+    stages: ['young', 'middle'], roles: ['wealthy'], priority: 47,
+    weight: 6, cooldownDays: 720, maxPerLife: 1,
+    requires: { ageMin: 30, ageMax: 56 },
+    title: '县丞私下传话，要你多认一成和籴',
+    text: '秋粮刚入仓，县丞便派心腹书吏私下登门喝茶。来人话里透着亲近，说今岁官仓和籴数目吃紧，若你家肯多认一成官粮，先收下县司的白条，来年定户等与派差科时自然从轻折算。赵伯在屏风后听得真切，低声提醒你：官府白条看着体面，真到兑钱时往往一拖再拖。',
+    options: [
+      {
+        id: 'accept-extra', title: '多认一成和籴粮，收下县司白条', days: 15,
+        outcome: '你开仓多拨出一成好粟送到官仓，换回一张盖着县印的欠粮白条。书吏满面春风，连声说来年差科定会照拂。',
+        effects: [
+          effect('resource', { key: 'food', delta: -5 }),
+          effect('stat', { key: 'ties', delta: 3 }),
+          effect('flag', { key: 'wealthy-arc-levy-extra' }),
+          effect('schedule', { eventId: 'wealthy-arc-levy-2', inDays: 180, reason: '州府覆查和籴粮账' }),
+        ],
+      },
+      {
+        id: 'meet-quota', title: '只按旧额交足和籴，不多认也不推诿', days: 15,
+        outcome: '你客气送走书吏，只按县里明文定额交清官粮，白条也不多拿。县丞虽略觉你不够通融，却也挑不出半分错处。',
+        effects: [
+          effect('resource', { key: 'food', delta: -2 }),
+          effect('stat', { key: 'intellect', delta: 2 }),
+          effect('flag', { key: 'wealthy-arc-levy-quota' }),
+          effect('schedule', { eventId: 'wealthy-arc-levy-2', inDays: 180, reason: '州府覆查和籴粮账' }),
+        ],
+      },
+      {
+        id: 'refuse-flatly', title: '当面婉拒私约，只求现钱现粮两讫', days: 15,
+        outcome: '你直言家中账房向来现钱现粮两讫，不收白条。书吏脸色微沉，临走时丢下一句来年差科照章办事。',
+        effects: [
+          effect('reputation', { delta: 2 }),
+          effect('stat', { key: 'ties', delta: -2 }),
+          effect('flag', { key: 'wealthy-arc-levy-refused' }),
+          effect('schedule', { eventId: 'wealthy-arc-levy-2', inDays: 180, reason: '州府覆查和籴粮账' }),
+        ],
+      },
+    ],
+  },
+  {
+    id: 'wealthy-arc-levy-2',
+    common: false,
+    basis: 'historical',
+    source: granarySource,
+    historyNote: '史实：唐代州府定期覆查县仓和籴粮账，白条欠款常成地方积弊。推断：州府覆查粮账、此前领下的白条迟迟不兑现为游戏推演。虚构：粮账覆查与商贾收条对白。',
+    roles: ['wealthy'], priority: 72, maxPerLife: 1,
+    title: '州府覆查粮账，白条迟迟不兑',
+    text: '半年过去，州府遣官下来覆查各县和籴粮账，先前县司开出的白条却迟迟不见兑钱。城中几家大户急得团团转，有人偷偷找牙人折价出手白条，也有人打算联名去州府递状。赵伯把那张发黄的纸条平铺在桌上，问你是硬催、折价脱手，还是趁覆查把账目摆到明面上。',
+    options: [
+      {
+        id: 'press-voucher', title: '持条赴县司催兑，盯紧来年差科折抵', days: 20,
+        outcome: '你连着三日去县司递话，虽没立刻拿到现钱，县丞终究怕事情闹大，悄悄把你的名字从今冬重差里勾了下去。',
+        effects: [
+          effect('stat', { key: 'ties', delta: 2 }),
+          effect('stat', { key: 'intellect', delta: 2 }),
+          effect('flag', { key: 'wealthy-arc-levy-pressed' }),
+          effect('schedule', { eventId: 'wealthy-arc-levy-3', inDays: 180, reason: '和籴旧账最终了结' }),
+        ],
+      },
+      {
+        id: 'discount-sell', title: '托熟客七折兑出白条，落袋止损', days: 15,
+        outcome: '你把白条托与熟识富商七折换回现钱，虽亏了三成粮价，却把官面上的烂账干脆甩在身后。',
+        effects: [
+          effect('resource', { key: 'money', delta: 4 }),
+          effect('flag', { key: 'wealthy-arc-levy-discounted' }),
+          effect('schedule', { eventId: 'wealthy-arc-levy-3', inDays: 180, reason: '和籴旧账最终了结' }),
+        ],
+      },
+      {
+        id: 'submit-ledger', title: '向州府覆查官如实呈验交粮簿', days: 20,
+        outcome: '你把交粮实数与斗斛凭据原原本本呈给州府覆查官。县里几名胥吏被训斥一通，乡里大户私下都敬你腰杆硬。',
+        effects: [
+          effect('reputation', { delta: 4 }),
+          effect('stat', { key: 'ties', delta: -1 }),
+          effect('flag', { key: 'wealthy-arc-levy-submitted' }),
+          effect('schedule', { eventId: 'wealthy-arc-levy-3', inDays: 180, reason: '和籴旧账最终了结' }),
+        ],
+      },
+    ],
+  },
+  {
+    id: 'wealthy-arc-levy-3',
+    common: false,
+    basis: 'historical',
+    source: taxSource,
+    historyNote: '史实：《唐会要》卷八五载差科先从高等，大户在官粮与差科之间周旋乃唐代乡里常态。推断：和籴旧账最终结清，换得免役照拂、折价止损或落得清名为游戏推演。虚构：结清旧账对白。',
+    roles: ['wealthy'], priority: 72, maxPerLife: 1,
+    title: '官粮旧账结清，各得其所',
+    text: '又过半载，州府覆查终告段落，去岁和籴的官粮旧账也到了销账的时候。县司送来一纸结清文书，赵伯把旧账册合上，感叹大户人家与官府打交道，占便宜难、不吃亏更难。这一回折腾下来，是换得免役照拂，还是落得一身清名，总算有了着落。',
+    options: [
+      {
+        id: 'take-exemption', title: '收下免役折算文书，省下今岁差科现钱', days: 15,
+        outcome: '你把免役折算文书收进漆匣，今岁差科果真轻了一截，账房里多了几贯实打实的余钱。',
+        effects: [
+          effect('resource', { key: 'money', delta: 8 }),
+          effect('stat', { key: 'ties', delta: 2 }),
+          effect('flag', { key: 'wealthy-arc-levy-exempted' }),
+        ],
+      },
+      {
+        id: 'write-off', title: '勾销旧欠止损，往后专守自家田铺', days: 15,
+        outcome: '你提笔在账本上勾销这笔官粮旧欠，不再与县司纠缠。赵伯把笔洗净，说吃一堑长一智，往后手头现粮要看得更紧。',
+        effects: [
+          effect('resource', { key: 'money', delta: 3 }),
+          effect('stat', { key: 'intellect', delta: 3 }),
+          effect('flag', { key: 'wealthy-arc-levy-written-off' }),
+        ],
+      },
+      {
+        id: 'keep-clean', title: '不受私惠，把清名留在乡里', days: 15,
+        outcome: '你谢绝了县司私下添补的折算，只按明文领回实数。乡里士庶听闻此事，皆称你家虽为富室，却不肯同流合污。',
+        effects: [
+          effect('reputation', { delta: 5 }),
+          effect('stat', { key: 'ties', delta: 3 }),
+          effect('flag', { key: 'wealthy-arc-levy-clean' }),
+        ],
+      },
+    ],
+  },
 ]

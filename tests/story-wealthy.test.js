@@ -30,27 +30,52 @@ function walkToOld(child = false) {
   assert.equal(state.pending.eventId, 'story-wealthy-teen')
   state = step(state, 'story-wealthy-teen', 'audit')
 
+  state = setAge(state, 18)
+  state = openNextEvent(state)
+  assert.equal(state.pending.eventId, 'story-wealthy-steward-test')
+  state = step(state, 'story-wealthy-steward-test', 'lenient')
+
   state = setAge(state, 24)
   state = openNextEvent(state)
   assert.equal(state.pending.eventId, 'story-wealthy-adult')
   state = step(state, 'story-wealthy-adult', 'study')
+
+  state = setAge(state, 27)
+  state = openNextEvent(state)
+  assert.equal(state.pending.eventId, 'story-wealthy-marriage-deal')
+  state = step(state, 'story-wealthy-marriage-deal', 'scholar-match')
+
+  state = setAge(state, 31)
+  state = openNextEvent(state)
+  assert.equal(state.pending.eventId, 'story-wealthy-canal-lawsuit')
+  state = step(state, 'story-wealthy-canal-lawsuit', 'sue-court')
 
   state = setAge(state, 36)
   state = openNextEvent(state)
   assert.equal(state.pending.eventId, 'story-wealthy-crisis')
   state = step(state, 'story-wealthy-crisis', 'open')
 
+  state = setAge(state, 42)
+  state = openNextEvent(state)
+  assert.equal(state.pending.eventId, 'story-wealthy-steward-farewell')
+  state = step(state, 'story-wealthy-steward-farewell', 'pension-land')
+
   state = setAge(state, 48)
   state = openNextEvent(state)
   assert.equal(state.pending.eventId, 'story-wealthy-split')
   state = step(state, 'story-wealthy-split', 'divide')
 
-  state = setAge(state, 60)
+  state = setAge(state, 56)
   if (child) {
     state.household.children = ['child']
     state.people.child = { id: 'child', name: '孩子', role: '孩子', known: true, trust: 60, birthYear: 775 }
     state.world.flags.child = true
   }
+  state = openNextEvent(state)
+  assert.equal(state.pending.eventId, 'story-wealthy-heir-test')
+  state = step(state, 'story-wealthy-heir-test', 'chase-debt')
+
+  state = setAge(state, 60)
   state = openNextEvent(state)
   assert.equal(state.pending.eventId, 'story-wealthy-old')
   return state
@@ -98,7 +123,7 @@ test('wealthy starts with its own household, estate, shop and steward', () => {
   assert.ok(!slash.test(profile.description))
 })
 
-test('the seven wealthy scenes run from birth to the closed ledger without a child', () => {
+test('the twelve wealthy scenes run from birth to the closed ledger without a child', () => {
   let state = walkToOld(false)
   const options = availableOptions(getEvent('story-wealthy-old'), state).map(option => option.id)
   assert.ok(options.includes('to-kin'))
@@ -108,10 +133,12 @@ test('the seven wealthy scenes run from birth to the closed ledger without a chi
   assert.equal(state.story.done, true)
   assert.equal(state.story.scene, null)
   assert.equal(state.world.flags['wealthy-story-given-kin'], true)
-  assert.equal(state.story.history.length, 7)
+  assert.equal(state.story.history.length, 12)
   assert.deepEqual(state.story.history.map(entry => entry.scene), [
-    'story-wealthy-birth', 'story-wealthy-child', 'story-wealthy-teen', 'story-wealthy-adult',
-    'story-wealthy-crisis', 'story-wealthy-split', 'story-wealthy-old',
+    'story-wealthy-birth', 'story-wealthy-child', 'story-wealthy-teen', 'story-wealthy-steward-test',
+    'story-wealthy-adult', 'story-wealthy-marriage-deal', 'story-wealthy-canal-lawsuit',
+    'story-wealthy-crisis', 'story-wealthy-steward-farewell', 'story-wealthy-split',
+    'story-wealthy-heir-test', 'story-wealthy-old',
   ])
 
   const ending = deadEnding(state)
@@ -144,7 +171,7 @@ test('a 16-year-old wealthy start enters the teen scene and not the random pool'
   assert.equal(opened.story.line, 'wealthy')
 
   const next = step(opened, 'story-wealthy-teen', 'reduce')
-  assert.equal(next.story.scene, 'story-wealthy-adult')
+  assert.equal(next.story.scene, 'story-wealthy-steward-test')
   assert.equal(next.world.flags['wealthy-teen-lenient'], true)
 })
 
@@ -195,7 +222,7 @@ test('the wealthy line carries sources, history notes and no slash in visible te
   withChild.world.flags.child = true
 
   const scenes = storyEvents.filter(event => event.id.startsWith('story-wealthy-'))
-  assert.equal(scenes.length, 7)
+  assert.equal(scenes.length, 12)
   for (const event of scenes) {
     assert.ok(['historical', 'inference', 'fiction'].includes(event.basis), `${event.id} basis`)
     assert.equal(typeof event.historyNote, 'string', `${event.id} historyNote`)
@@ -305,5 +332,46 @@ test('a full wealthy life can reach old age and an in-range closing', () => {
     const length = Array.from(ending.text).length
     assert.ok(length >= 90 && length <= 160, `seed ${seed} closing has ${length} characters`)
     assert.doesNotMatch(ending.text, slash)
+  }
+})
+
+test('all three wealthy three-act causal mini-arcs schedule and resolve cleanly without anachronisms', () => {
+  const banned = /算盘|银子|八股|知府|知县|衙役/
+  const arcs = [
+    ['wealthy-arc-caravan-1', 'heavy', 'wealthy-arc-caravan-2', 'appeal-market', 'wealthy-arc-caravan-3', 'settle-profit', 'wealthy-arc-caravan-settled'],
+    ['wealthy-arc-tenant-1', 'cut-rent', 'wealthy-arc-tenant-2', 'vouch-tenants', 'wealthy-arc-tenant-3', 'reward-loyal', 'wealthy-arc-tenant-rewarded'],
+    ['wealthy-arc-levy-1', 'accept-extra', 'wealthy-arc-levy-2', 'submit-ledger', 'wealthy-arc-levy-3', 'keep-clean', 'wealthy-arc-levy-clean'],
+  ]
+
+  const base = setAge(createGame({ seed: 910, year: 760, roleId: 'wealthy' }), 35)
+  const randomPool = new Set(eligibleEvents(base).map(item => item.event.id))
+
+  for (const [id1, opt1, id2, opt2, id3, opt3, flag3] of arcs) {
+    assert.ok(randomPool.has(id1), `${id1} should be eligible in random pool`)
+    assert.ok(!randomPool.has(id2), `${id2} must not leak into random pool`)
+    assert.ok(!randomPool.has(id3), `${id3} must not leak into random pool`)
+
+    for (const id of [id1, id2, id3]) {
+      const event = getEvent(id)
+      assert.ok(event, `missing ${id}`)
+      assert.deepEqual(event.roles, ['wealthy'], `${id} roles`)
+      for (const text of visibleStrings(event, base)) {
+        assert.doesNotMatch(text, slash, `${id} has slash`)
+        assert.doesNotMatch(text, banned, `${id} has banned anachronism`)
+      }
+    }
+
+    let state = step(structuredClone(base), id1, opt1)
+    assert.ok(state.scheduled.some(item => item.eventId === id2), `${id1} should schedule ${id2}`)
+    state = step(state, id2, opt2)
+    assert.ok(state.scheduled.some(item => item.eventId === id3), `${id2} should schedule ${id3}`)
+    state = step(state, id3, opt3)
+    assert.equal(state.world.flags[flag3], true, `${id3} should set ${flag3}`)
+  }
+
+  for (const event of storyEvents.filter(item => item.id.startsWith('story-wealthy-'))) {
+    for (const text of visibleStrings(event, base)) {
+      assert.doesNotMatch(text, banned, `${event.id} has banned anachronism`)
+    }
   }
 })

@@ -159,7 +159,11 @@ export function migrateState(value) {
   state.character.birthRole ??= state.story?.line === 'potter' ? 'potter'
     : state.story?.line === 'wealthy' ? 'wealthy'
       : state.story?.line === 'gentry' ? 'gentry'
-        : state.character.role
+        : state.story?.line === 'clerk' ? 'clerk'
+          : state.story?.line === 'merchant' ? 'merchant'
+            : state.story?.line === 'aristocrat' ? 'aristocrat'
+              : state.story?.line === 'monk' ? 'monk'
+                : state.character.role
   state.character.originRole ??= state.character.birthRole
   state.character.career ??= { entries: [] }
   state.character.career.entries ??= []

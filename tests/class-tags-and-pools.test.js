@@ -140,9 +140,10 @@ test('4-tier funnel draws across lower and higher priorities inside identityPool
   assert.equal(pickEvent(sCausal, customLib(lowIdentity, nodeEvt, scheduledTarget)).id, 'chain-next')
 })
 
-test('all seven identityPools and two heritagePools point to valid non-story events without slashes or anachronisms', () => {
+test('all seven identityPools point to valid non-story events without slashes or anachronisms, and heritagePool is retired', () => {
   for (const [roleId, profile] of Object.entries(roleProfiles)) {
     assert.ok(Array.isArray(profile.identityPool) && profile.identityPool.length >= 10, `${roleId} identityPool should have >= 10 events, got ${profile.identityPool?.length}`)
+    assert.equal(profile.heritagePool, undefined, `${roleId} should not define legacy heritagePool`)
     for (const id of profile.identityPool) {
       const event = eventsById.get(id)
       assert.ok(event, `${roleId}.identityPool missing ${id}`)
@@ -150,17 +151,6 @@ test('all seven identityPools and two heritagePools point to valid non-story eve
       assert.deepEqual(validateEvent(event), [], id)
       assert.ok(!slash.test(typeof event.title === 'string' ? event.title : ''), `${id} title slash`)
     }
-  }
-
-  for (const eliteId of ['wealthy', 'gentry']) {
-    const heritage = roleProfiles[eliteId].heritagePool ?? []
-    assert.ok(heritage.length >= 6, `${eliteId} heritagePool should have >= 6 events`)
-    for (const id of heritage) {
-      assert.ok(eventsById.has(id), `${eliteId}.heritagePool missing ${id}`)
-    }
-  }
-  for (const officeOnly of ['gentry-court-memorial', 'gentry-selection-review', 'gentry-faction-rumor']) {
-    assert.ok(!roleProfiles.gentry.heritagePool.includes(officeOnly), `${officeOnly} must stay out of gentry.heritagePool`)
   }
 
   // Verify every new role/official event resolves to 90-150 chars with no slash or anachronism
@@ -206,50 +196,43 @@ test('all seven identityPools and two heritagePools point to valid non-story eve
   }
 })
 
-test('composite elite->teacher and elite->official pools blend primary and heritage draws and switch to heritageText', () => {
-  let primaryHits = 0
-  let heritageHits = 0
-  const teacherIds = new Set(roleProfiles.teacher.identityPool)
-  const wealthyHeritage = new Set(roleProfiles.wealthy.heritagePool)
-
-  for (let seed = 1; seed <= 300; seed++) {
-    const s = setAge(createGame({ seed: seed * 17, year: 775, roleId: 'wealthy' }), 36)
-    s.character.role = 'teacher'
-    s.world.season = 'autumn'
-    s.clock.season = 'autumn'
-    // Mark shared seasonal one-offs as already maxed so we measure pure primary vs heritage ratio
-    for (const e of eventsById.values()) {
-      if (!teacherIds.has(e.id) && !wealthyHeritage.has(e.id)) {
-        s.eventState.counts[e.id] = 99
+test('role switch strictly isolates role tracks while preserving originRole and classTags on public events', () => {
+  for (const originRole of ['wealthy', 'gentry']) {
+    for (const nextRole of ['teacher', 'official', 'soldier']) {
+      const s = setAge(createGame({ seed: 22, year: 775, roleId: originRole }), 36)
+      s.character.role = nextRole
+      if (nextRole === 'official') {
+        s.character.office = { status: 'serving', title: '县尉', rank: '从九品下', grade: 9, merit: 0, evaluations: 1 }
       }
+      s.world.season = 'autumn'
+      s.clock.season = 'autumn'
+
+      const poolIds = eligibleEvents(s).map(item => item.event.id)
+      assert.ok(
+        !poolIds.some(id => id.startsWith(`${originRole}-`)),
+        `${originRole}->${nextRole} leaked old role event: ${poolIds.filter(id => id.startsWith(`${originRole}-`)).join(', ')}`,
+      )
+      assert.ok(
+        poolIds.some(id => id.startsWith(`${nextRole}-`)),
+        `${originRole}->${nextRole} should draw from ${nextRole} track`,
+      )
+
+      const tags = effectiveClassTags(s)
+      assert.ok(tags.includes(`origin:${originRole}`), `${originRole}->${nextRole} preserves origin tag`)
+      assert.ok(tags.includes('household:elite'), `${originRole}->${nextRole} preserves household:elite`)
     }
-    const picked = pickEvent(s)
-    if (teacherIds.has(picked.id)) primaryHits += 1
-    else if (wealthyHeritage.has(picked.id)) heritageHits += 1
-  }
-  const share = heritageHits / (primaryHits + heritageHits)
-  assert.ok(share >= 0.25 && share <= 0.45, `wealthy->teacher heritage share expected ~0.35, got ${share.toFixed(3)}`)
-
-  const pureWealthy = setAge(createGame({ seed: 21, year: 775, roleId: 'wealthy' }), 36)
-  const transferred = structuredClone(pureWealthy)
-  transferred.character.role = 'teacher'
-  const rent = getEvent('wealthy-rent-collect')
-  if (rent.heritageText) {
-    assert.notEqual(resolveEvent(rent, pureWealthy).text, resolveEvent(rent, transferred).text)
   }
 
-  transferred.world.flags['wealthy-story-sold-far'] = true
-  const afterSale = eligibleEvents(transferred).map(item => item.event.id)
-  assert.ok(!afterSale.includes('wealthy-rent-collect'), 'sold-far flag disables rent-collect heritage echo')
-
-  const gentryOfficial = setAge(createGame({ seed: 22, year: 775, roleId: 'gentry' }), 36)
-  gentryOfficial.character.role = 'official'
-  gentryOfficial.character.office = { status: 'serving', title: '县尉', rank: '从九品下', grade: 9, merit: 0, evaluations: 1 }
-  const gentryOfficialPool = eligibleEvents(gentryOfficial).map(item => item.event.id)
-  assert.ok(!gentryOfficialPool.includes('gentry-court-memorial'))
-  assert.ok(!gentryOfficialPool.includes('gentry-selection-review'))
-  assert.ok(!gentryOfficialPool.includes('gentry-faction-rumor'))
-  assert.ok(gentryOfficialPool.includes('gentry-literary-gathering'))
+  // Public events still reflect originRole via effectiveClassTags after role switch.
+  const wealthyTeacher = setAge(createGame({ seed: 31, year: 792, roleId: 'wealthy' }), 36)
+  wealthyTeacher.character.role = 'teacher'
+  const farmerTeacher = setAge(createGame({ seed: 31, year: 792, roleId: 'farmer' }), 36)
+  farmerTeacher.character.role = 'teacher'
+  assert.notEqual(
+    resolveEvent(getEvent('life-duanwu'), wealthyTeacher).text,
+    resolveEvent(getEvent('life-duanwu'), farmerTeacher).text,
+    'public festival text still adapts to originRole after switching to teacher',
+  )
 })
 
 test('shared festivals and life milestones present distinct texts and choices to commoners, wealthy and gentry', () => {

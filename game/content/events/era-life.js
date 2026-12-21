@@ -73,7 +73,7 @@ export const eraLifeEvents = [
     cooldownDays: 720,
     maxPerLife: 1,
     chancePerLife: 0.85,
-    requires: { flag: 'child', maxChildAge: 3, registrationStatus: 'registered' },
+    requires: { flag: 'child', maxChildAge: 3, registrationStatus: 'registered', not: { legalStatus: '僧道' } },
     title: '手实纸尾的黄口新名',
     text: {
       default: '孩子会抓你的手指了。县里正赶上造手实，纸尾留着一行空白，专等新添的黄口。你把他抱在膝上，砚里的墨刚研开。是照乡里叫惯的乳名写上去，还是请识字的邻人替孩子取一个能写进簿册的正名，笔尖在纸上停了一停。',

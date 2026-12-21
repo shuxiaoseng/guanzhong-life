@@ -1,0 +1,51 @@
+import { farmer } from '../roles/farmer.js'
+
+export const farmerTrack = {
+  id: 'farmer',
+  profile: farmer,
+  beats: [
+    'story-farmer-birth', 'story-farmer-child',
+    'story-water-child', 'story-water-sick', 'story-water-night', 'story-water-neighbor',
+    'story-water-official', 'story-water-giveup', 'story-water-ox', 'story-water-harvest',
+    'story-water-end', 'story-water-middle', 'story-water-rights', 'story-water-dry', 'story-water-old',
+    'story-ox-child', 'story-ox-teen', 'story-ox-young', 'story-ox-adult',
+    'story-ox-middle', 'story-ox-old-cow', 'story-ox-calf', 'story-ox-old',
+    'story-grain-child', 'story-grain-teen', 'story-grain-keep', 'story-grain-sold',
+    'story-grain-lent', 'story-grain-market', 'story-grain-rent-tax', 'story-grain-famine',
+    'story-grain-debt', 'story-grain-granary', 'story-grain-split', 'story-grain-old',
+    'story-study-child', 'story-study-teen', 'story-study-young', 'story-study-classics',
+    'story-study-exam', 'story-study-capital', 'story-study-result', 'story-study-office',
+    'story-study-teach', 'story-study-clerk', 'story-study-home', 'story-study-child-book',
+    'story-study-school', 'story-study-son-exam', 'story-study-old',
+    'story-war-service', 'story-war-recapture', 'story-war-aftermath',
+    'story-adult-start', 'story-adult-year', 'story-adult-crossroads', 'story-adult-end',
+  ],
+  nodes: [
+    'farmer-two-tax-register',
+    'farmer-jingyuan-rumor',
+    'farmer-locust-784',
+    'farmer-drought-790',
+    'farmer-flood-relief-792',
+    'farmer-capital-recruit',
+    'farmer-elder-handover',
+  ],
+  daily: [
+    'farmer-youth-follow', 'farmer-sow', 'farmer-tend', 'farmer-hungry-spring', 'farmer-winter-work',
+    'farmer-irrigation', 'farmer-seed-select', 'farmer-land-tax', 'farmer-ox-loan', 'farmer-storage', 'farmer-rent',
+    'farmer-water-night', 'farmer-cart-work', 'farmer-child-supper', 'farmer-child-row', 'farmer-service-field',
+    'farmer-calf-born', 'farmer-granary-leak', 'farmer-neighbor-gift', 'farmer-child-fever', 'farmer-clerk-overcount',
+    'farmer-broken-plough', 'farmer-study-vs-field', 'farmer-exam-vs-harvest', 'farmer-child-school',
+  ],
+  interrupts: [
+    'story-war-755', 'story-fall-756', 'story-recovery-757', 'story-tibetan-763',
+    'story-tax-780', 'story-jingyuan-783', 'story-locust-784', 'story-drought-790', 'story-flood-792',
+    'story-corvee-teen', 'story-family-marriage', 'story-family-child',
+    'story-famine-682', 'story-boom-725', 'story-yuanhe-816', 'story-huichang-845', 'story-huangchao-880',
+  ],
+  scheduledOnly: [
+    'farmer-harvest',
+    'farmer-ox-return',
+    'farmer-grain-return',
+    'farmer-return-from-study',
+  ],
+}

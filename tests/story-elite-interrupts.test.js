@@ -120,7 +120,9 @@ test('the six historical interrupts are registered for wealthy and gentry daily 
       assert.ok(profile.dailyEvents.includes(id), `${role} missing ${id}`)
       const event = getEvent(id)
       assert.ok(event, `${id} missing`)
-      assert.deepEqual(event.roles, ['farmer', 'potter', 'wealthy', 'gentry'], `${id} roles`)
+      for (const expectedRole of ['farmer', 'potter', 'wealthy', 'gentry']) {
+        assert.ok(event.roles.includes(expectedRole), `${id} missing role ${expectedRole}`)
+      }
       assert.deepEqual(validateEvent(event), [], `${id} invalid`)
       assert.ok(event.historyNote.includes(role === 'wealthy' ? '富室' : '官宦'), `${id} history note`)
     }

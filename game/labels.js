@@ -2,8 +2,8 @@
 export const seasonLabels = { spring: '春', summer: '夏', autumn: '秋', winter: '冬' }
 export const registrationLabels = { registered: '已登记', pending: '待附户', disputed: '有争' }
 export const custodyLabels = { free: '自由身', prison: '在狱', escape: '逃亡', bandit: '亡命' }
-export const officeStatusLabels = { none: '未入官', serving: '在任', mourning: '守制中', retired: '已致仕' }
-export const lineLabels = { water: '水线', ox: '牛线', grain: '粮线', study: '学线', adult: '成家线', potter: '陶工线', wealthy: '富室线', gentry: '官宦线' }
+export const officeStatusLabels = { none: '未入官', clerk: '流外任差', serving: '在任', mourning: '守制中', retired: '已致仕' }
+export const lineLabels = { water: '水线', ox: '牛线', grain: '粮线', study: '学线', adult: '成家线', potter: '陶工线', wealthy: '富室线', gentry: '官宦线', clerk: '胥吏线', merchant: '商贾线', aristocrat: '旧士族线', monk: '僧道线' }
 export const storyLineLabels = lineLabels
 
 export const locationLabels = {
@@ -20,6 +20,9 @@ export const personRoleLabels = {
   kin: '亲戚', soldier: '军士', comrade: '同伍', officer: '队正',
   'estate-owner': '庄主', steward: '管事', tenant: '佃户', lady: '主母', wealthy: '富室',
   'official-father': '在任官', tutor: '馆师', patron: '座主', censor: '御史', gentry: '官宦',
+  'senior-clerk': '老典吏', 'county-magistrate': '县令',
+  aristocrat: '旧士族', 'clan-elder': '族老',
+  monk: '僧道', 'monk-master': '师父', abbot: '寺主', 'lay-patron': '檀越',
 }
 
 export const studyLabels = {
@@ -35,6 +38,10 @@ export const objectLabels = {
   cart: '木车', receipt: '字据', 'water-right': '水权凭据', document: '凭据', store: '铺存',
   estate: '田庄', shop: '铺面', ledger: '总账',
   gaoshen: '告身', 'study-room': '书房', mansion: '宅第',
+  'brush-box': '刀笔公牍匣', 'register-copy': '手实副册',
+  'abacus-rods': '算筹账簿', scale: '官印铜秤', warehouse: '货栈', caravan: '商队驼马',
+  genealogy: '房支宗谱', 'old-books': '礼书旧藏', 'ancestral-hall': '宗祠祖宅',
+  robe: '法衣衲衣', 'sutra-scroll': '手抄经卷', 'ordination-cert': '官给度牒', 'temple-cell': '寺观禅房',
 }
 export const objectKindLabels = objectLabels
 

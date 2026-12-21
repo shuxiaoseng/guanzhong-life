@@ -37,20 +37,45 @@ function walkToOld(child = false) {
   assert.equal(state.pending.eventId, 'story-gentry-teen')
   state = step(state, 'story-gentry-teen', 'academy')
 
+  state = setAge(state, 19)
+  state = openNextEvent(state)
+  assert.equal(state.pending.eventId, 'story-gentry-xingjuan-night')
+  state = step(state, 'story-gentry-xingjuan-night', 'poem-patron')
+
   state = setAge(state, 24)
   state = openNextEvent(state)
   assert.equal(state.pending.eventId, 'story-gentry-adult')
   state = step(state, 'story-gentry-adult', 'exam')
+
+  state = setAge(state, 27)
+  state = openNextEvent(state)
+  assert.equal(state.pending.eventId, 'story-gentry-first-case')
+  state = step(state, 'story-gentry-first-case', 'rule-by-law')
+
+  state = setAge(state, 32)
+  state = openNextEvent(state)
+  assert.equal(state.pending.eventId, 'story-gentry-eval-storm')
+  state = step(state, 'story-gentry-eval-storm', 'trim-softly')
 
   state = setAge(state, 36)
   state = openNextEvent(state)
   assert.equal(state.pending.eventId, 'story-gentry-crisis')
   state = step(state, 'story-gentry-crisis', 'external')
 
+  state = setAge(state, 43)
+  state = openNextEvent(state)
+  assert.equal(state.pending.eventId, 'story-gentry-exile-post')
+  state = step(state, 'story-gentry-exile-post', 'ally-gentry')
+
   state = setAge(state, 48)
   state = openNextEvent(state)
   assert.equal(state.pending.eventId, 'story-gentry-mourning')
   state = step(state, 'story-gentry-mourning', 'observe')
+
+  state = setAge(state, 55)
+  state = openNextEvent(state)
+  assert.equal(state.pending.eventId, 'story-gentry-recall-court')
+  state = step(state, 'story-gentry-recall-court', 'quiet-help')
 
   state = setAge(state, 60)
   if (child) withChild(state)
@@ -104,7 +129,7 @@ test('gentry starts with its own mansion, study, appointment paper and family tu
   assert.ok(!slash.test(profile.description))
 })
 
-test('the seven gentry scenes run from birth to the old handover without a child', () => {
+test('the twelve gentry scenes run from birth to the old handover without a child', () => {
   let state = walkToOld(false)
   const options = availableOptions(getEvent('story-gentry-old'), state).map(option => option.id)
   assert.ok(options.includes('to-kin'))
@@ -114,10 +139,12 @@ test('the seven gentry scenes run from birth to the old handover without a child
   assert.equal(state.story.done, true)
   assert.equal(state.story.scene, null)
   assert.equal(state.world.flags['gentry-story-given-kin'], true)
-  assert.equal(state.story.history.length, 7)
+  assert.equal(state.story.history.length, 12)
   assert.deepEqual(state.story.history.map(entry => entry.scene), [
-    'story-gentry-birth', 'story-gentry-child', 'story-gentry-teen', 'story-gentry-adult',
-    'story-gentry-crisis', 'story-gentry-mourning', 'story-gentry-old',
+    'story-gentry-birth', 'story-gentry-child', 'story-gentry-teen', 'story-gentry-xingjuan-night',
+    'story-gentry-adult', 'story-gentry-first-case', 'story-gentry-eval-storm',
+    'story-gentry-crisis', 'story-gentry-exile-post', 'story-gentry-mourning',
+    'story-gentry-recall-court', 'story-gentry-old',
   ])
 
   const ending = deadEnding(state)
@@ -150,7 +177,7 @@ test('a 16-year-old gentry start enters the teen scene and not the random pool',
   assert.equal(opened.story.line, 'gentry')
 
   const next = step(opened, 'story-gentry-teen', 'exam')
-  assert.equal(next.story.scene, 'story-gentry-adult')
+  assert.equal(next.story.scene, 'story-gentry-xingjuan-night')
   assert.equal(next.world.flags['gentry-teen-exam'], true)
 })
 
@@ -193,7 +220,7 @@ test('the gentry line carries sources, history notes and no slash in visible tex
   const withAChild = withChild(structuredClone(state))
 
   const scenes = storyEvents.filter(event => event.id.startsWith('story-gentry-'))
-  assert.equal(scenes.length, 7)
+  assert.equal(scenes.length, 12)
   for (const event of scenes) {
     assert.ok(['historical', 'inference', 'fiction'].includes(event.basis), `${event.id} basis`)
     assert.equal(typeof event.historyNote, 'string', `${event.id} historyNote`)
@@ -292,7 +319,7 @@ test('the mourning scene handles living parents and parents already dead', () =>
   assert.equal(living.world.flags['gentry-mourning-observed'], true)
   assert.equal(living.world.flags['mourning-count'], 1)
   assert.ok(['father', 'mother'].some(id => living.people[id].dead === true))
-  assert.equal(living.story.scene, 'story-gentry-old')
+  assert.equal(living.story.scene, 'story-gentry-recall-court')
 
   let motherOnly = setAge(createGame({ seed: 921, year: 739, roleId: 'gentry', story: 'gentry' }), 48)
   motherOnly.people.father = { ...motherOnly.people.father, dead: true, deathYear: 800 }
@@ -321,7 +348,7 @@ test('the mourning scene handles living parents and parents already dead', () =>
   assert.equal(orphan.world.flags['gentry-mourning-old-grief'], true)
   assert.equal(orphan.world.flags['gentry-mourning-observed'], true)
   assert.match(orphan.story.history.at(-1).outcome, /旧丧已过/)
-  assert.equal(orphan.story.scene, 'story-gentry-old')
+  assert.equal(orphan.story.scene, 'story-gentry-recall-court')
 })
 
 test('a full gentry life can reach old age and an in-range closing', () => {
@@ -347,5 +374,46 @@ test('a full gentry life can reach old age and an in-range closing', () => {
     const length = Array.from(ending.text).length
     assert.ok(length >= 90 && length <= 160, `seed ${seed} closing has ${length} characters`)
     assert.doesNotMatch(ending.text, slash)
+  }
+})
+
+test('all three gentry three-act causal mini-arcs schedule and resolve cleanly without anachronisms', () => {
+  const banned = /算盘|银子|八股|知府|知县|衙役/
+  const arcs = [
+    ['gentry-arc-exam-1', 'recommend-openly', 'gentry-arc-exam-2', 'defend-openly', 'gentry-arc-exam-3', 'welcome-disciple', 'gentry-arc-exam-cleared'],
+    ['gentry-arc-granary-1', 'seal-and-report', 'gentry-arc-granary-2', 'refuse-bribe', 'gentry-arc-granary-3', 'recover-fame', 'gentry-arc-granary-recovered'],
+    ['gentry-arc-clan-1', 'grant-yin', 'gentry-arc-clan-2', 'detain-clan', 'gentry-arc-clan-3', 'impeach-clean', 'gentry-arc-clan-impeached'],
+  ]
+
+  const base = setAge(createGame({ seed: 925, year: 760, roleId: 'gentry' }), 35)
+  const randomPool = new Set(eligibleEvents(base).map(item => item.event.id))
+
+  for (const [id1, opt1, id2, opt2, id3, opt3, flag3] of arcs) {
+    assert.ok(randomPool.has(id1), `${id1} should be eligible in random pool`)
+    assert.ok(!randomPool.has(id2), `${id2} must not leak into random pool`)
+    assert.ok(!randomPool.has(id3), `${id3} must not leak into random pool`)
+
+    for (const id of [id1, id2, id3]) {
+      const event = getEvent(id)
+      assert.ok(event, `missing ${id}`)
+      assert.deepEqual(event.roles, ['gentry'], `${id} roles`)
+      for (const text of visibleStrings(event, base)) {
+        assert.doesNotMatch(text, slash, `${id} has slash`)
+        assert.doesNotMatch(text, banned, `${id} has banned anachronism`)
+      }
+    }
+
+    let state = step(structuredClone(base), id1, opt1)
+    assert.ok(state.scheduled.some(item => item.eventId === id2), `${id1} should schedule ${id2}`)
+    state = step(state, id2, opt2)
+    assert.ok(state.scheduled.some(item => item.eventId === id3), `${id2} should schedule ${id3}`)
+    state = step(state, id3, opt3)
+    assert.equal(state.world.flags[flag3], true, `${id3} should set ${flag3}`)
+  }
+
+  for (const event of storyEvents.filter(item => item.id.startsWith('story-gentry-'))) {
+    for (const text of visibleStrings(event, base)) {
+      assert.doesNotMatch(text, banned, `${event.id} has banned anachronism`)
+    }
   }
 })

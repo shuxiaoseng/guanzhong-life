@@ -16,6 +16,7 @@ function randomFor(seed, key) {
 const roleIncome = {
   farmer: { food: 3, money: 1 },
   potter: { food: 0, money: 4 },
+  clerk: { food: 3, money: 5 },
   teacher: { food: 1, money: 3 },
   official: { food: 2, money: 3 },
   soldier: { food: 2, money: 2 },
@@ -35,9 +36,19 @@ function assetScaleFor(state, originRole) {
     const shop = factor(state.objects?.shop?.condition)
     return 0.6 * estate + 0.4 * shop
   }
+  if (originRole === 'merchant') {
+    const shop = factor(state.objects?.shop?.condition)
+    const warehouse = state.objects?.warehouse ? factor(state.objects.warehouse.condition) : shop
+    const caravan = state.objects?.caravan ? factor(state.objects.caravan.condition) : shop
+    return Math.round((0.5 * shop + 0.25 * warehouse + 0.25 * caravan) * 100) / 100
+  }
   if (originRole === 'gentry') {
     const mansion = state.objects?.mansion?.condition
     return mansion === 'sold' ? 0.5 : mansion === 'mortgaged' ? 0.75 : 1
+  }
+  if (originRole === 'aristocrat') {
+    const hall = state.objects?.['ancestral-hall']?.condition
+    return hall === 'sold' ? 0.65 : hall === 'mortgaged' ? 0.8 : 1
   }
   if (originRole === 'farmer') {
     const field = state.objects?.field?.condition
@@ -95,23 +106,28 @@ export function settleYear(state, year) {
       ? raw
       : { food: Math.round(raw.food * assetScale), money: Math.round(raw.money * assetScale) }
   }
-  // 陶工与富室的现钱收益随当年商路、市面一起涨落。
-  const tradeSensitive = ['potter', 'wealthy'].includes(role) || ['potter', 'wealthy'].includes(originRole)
+  // 陶工、富室与商贾的现钱收益随当年商路、市面一起涨落。
+  const tradeSensitive = ['potter', 'wealthy', 'merchant'].includes(role) || ['potter', 'wealthy', 'merchant'].includes(originRole)
   if (yearImpact.tradeScale !== 1 && tradeSensitive) {
     income = { ...income, money: Math.round(income.money * yearImpact.tradeScale) }
   }
 
-  const children = state.household.children?.length ?? 0
+  const isClergy = state.household?.legalStatus === '僧道' && !worldFlags?.['monk-laicized']
+  const children = isClergy ? 0 : (state.household.children?.length ?? 0)
   const baseNeed = householdProfile?.annualNeed ?? 2
   const need = baseNeed + Math.floor(children / 2)
   const taxRelief = (worldFlags?.['tax-paid'] ? 2 : 0) + (worldFlags?.['tax-reported'] ? 1 : 0)
   const officialPrivilege = role === 'official' || state.character.office?.status === 'serving'
-  const rawTaxExtra = householdProfile?.taxExtra ?? 0
+  const isMerchant = role === 'merchant' || (originRole === 'merchant' && !worldFlags?.['merchant-deregistered'])
+  const merchantTax780 = isMerchant && year >= 780
+    ? (worldFlags?.['merchant-tax-settled-780'] ? 1 : (worldFlags?.['merchant-mode-caravan'] ? 2 : 1))
+    : 0
+  const rawTaxExtra = (householdProfile?.taxExtra ?? 0) + merchantTax780
   const taxExtra = officialPrivilege ? Math.floor(rawTaxExtra * 0.5) : rawTaxExtra
-  const baseTax = inCamp ? 0 : Math.max(0, need + taxExtra - taxRelief)
-  const tax = Math.max(0, baseTax + yearImpact.taxDelta)
-  const rawUpkeep = (householdProfile?.annualUpkeep ?? 0) + Math.floor(children / 2) * (householdProfile?.upkeepPerChild ?? 0)
-  const upkeep = inCamp ? 0 : (eliteOrigin && role !== originRole ? Math.round(rawUpkeep * 0.45) : rawUpkeep)
+  const baseTax = (inCamp || isClergy) ? 0 : Math.max(0, need + taxExtra - taxRelief)
+  const tax = (inCamp || isClergy) ? 0 : Math.max(0, baseTax + yearImpact.taxDelta)
+  const rawUpkeep = isClergy ? 0 : ((householdProfile?.annualUpkeep ?? 0) + Math.floor(children / 2) * (householdProfile?.upkeepPerChild ?? 0))
+  const upkeep = (inCamp || isClergy) ? 0 : (eliteOrigin && role !== originRole ? Math.round(rawUpkeep * 0.45) : rawUpkeep)
   const flags = []
   const priorDebt = state.household.resources.debt ?? 0
 

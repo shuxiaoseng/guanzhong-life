@@ -1,7 +1,6 @@
 import { advanceClock, clone, createInitialState, MAX_AGE, seasonForMonth, stageForAge } from './model.js'
 import { applyEffects, availableOptions, matches, resolveEvent } from './events.js'
-import { heritageEventActive, heritageShareFor } from './class-tags.js'
-import { events, getEvent, roleProfile, roleProfiles, storyEvents } from './content/index.js'
+import { events, getEvent, publicRegistry, roleProfile, roleProfiles, roleTracks, storyEvents } from './content/index.js'
 import { dailyHash, formatYearHouseholdLine, pickDailyVignette } from './content/daily-life.js'
 import { publicEvents } from './content/world/index.js'
 import { resetAnnualPayments, settleYear } from './survival.js'
@@ -79,9 +78,9 @@ function eventAllowed(event, state) {
   const originRole = state.character?.originRole ?? state.character?.birthRole
   const retainedRoles = new Set([state.character.role])
   // 历史打断按出身判定：寒门农户、陶工入仕后仍要能撞上 880 等大事，
-  // 正文与选项再由 effectiveClassTags 自动走 status:official 的官署视角。
-  if (event.interrupt === true) retainedRoles.add(originRole)
-  else if (originRole === 'wealthy' || originRole === 'gentry') retainedRoles.add(originRole)
+  // 正文与选项再由 effectiveClassTags 自动走 status:official 的官署视角；
+  // 非历史打断的日常/节点事件严格按当前身份隔离，转职即切线。
+  if (event.interrupt === true && originRole) retainedRoles.add(originRole)
   if (event.roles && !event.roles.some(role => retainedRoles.has(role))) return false
   if (event.roleTags && !event.roleTags.some(tag => (state.character.roleTags ?? []).includes(tag))) return false
   if (!matches(event.requires, state)) return false
@@ -93,63 +92,45 @@ function eventAllowed(event, state) {
   return true
 }
 
-const NODE_EVENT_IDS = new Set([
-  'common-life-crossroads', 'common-marriage', 'life-wedding-feast',
-  'common-child', 'common-second-child', 'common-child-loss', 'life-birth-register',
-  'life-parent-illness', 'common-mourning', 'official-mourning', 'gentry-mourning-leave',
-  'life-spouse-companion', 'life-spouse-loss',
-  'wealthy-household-split', 'wealthy-funeral-plot',
-  'infant-recovered', 'infant-lingering',
-  'common-exam-notice', 'common-exam-capital', 'common-exam-waiting', 'study-capital', 'common-scholar-gathering',
-  'common-war-shortage', 'common-tax-register', 'common-jingyuan',
-  'common-drought-relief', 'common-locust-relief', 'common-flood-relief', 'common-settle-old-debt',
-  'crisis-quake-shock', 'crisis-amnesty-decree', 'crisis-prosperity-feast',
-  'crisis-war-requisition', 'crisis-era-famine',
-  'farmer-two-tax-register', 'farmer-jingyuan-rumor', 'farmer-locust-784',
-  'farmer-drought-790', 'farmer-flood-relief-792', 'farmer-capital-recruit',
-  'official-retire', 'soldier-retire', 'soldier-retired-land',
-  'potter-elder-legacy', 'farmer-elder-handover', 'teacher-successor', 'gentry-elder-gaoshen',
-  'elder-child-marriage', 'elder-grandchild', 'elder-old-friend', 'elder-will-ledger',
-  'elder-winter-hearth', 'elder-spring-eaves', 'elder-frail-winter',
-  'elder-seventy-banquet', 'elder-eighty-sun',
-  'common-rest',
-])
+const defaultLibrary = { events, roleProfiles, publicRegistry, roleTracks, getEvent }
 
-const SEASONAL_SHARED_IDS = new Set([
-  'life-zhonghe', 'life-duanwu', 'life-new-year', 'life-chongyang',
-  'life-cold-food-grave', 'life-village-she',
-  'life-temple-fair', 'life-temple-porridge',
-  'life-epidemic', 'life-night-theft',
-  'life-corvee', 'life-boundary-dispute', 'life-boundary-harvest',
-  'life-harmonious-purchase', 'life-fled-neighbor-bao', 'life-two-tax-commute',
-])
-
-export function eligibleEvents(state, content = { library: { events, roleProfiles } }) {
+export function eligibleEvents(state, content) {
   if (state.character?.alive === false) return []
-  const library = content.library ?? content
+  const library = content ? (content.library ?? content) : defaultLibrary
   const profiles = library.roleProfiles ?? roleProfiles
   const profile = profiles[state.character.role] ?? null
-  const originRole = state.character?.originRole ?? state.character?.birthRole
-  const originProfile = (originRole === 'wealthy' || originRole === 'gentry')
-    ? (profiles[originRole] ?? null)
-    : null
   const candidates = []
   for (const item of state.scheduled ?? []) {
     if (item.dueDay > state.clock.day) continue
     const event = (library.getEvent ?? getEvent)(item.eventId)
     if (eventAllowed(event, state)) candidates.push({ event, scheduled: item, priority: 100 })
   }
-  const originAllowedIds = (originProfile && originRole !== state.character.role)
-    ? (originProfile.heritagePool ?? originProfile.dailyEvents ?? []).filter(id => heritageEventActive(id, state))
-    : (originProfile?.dailyEvents ?? [])
-  const ids = new Set([...(profile?.dailyEvents ?? []), ...originAllowedIds])
-  for (const event of library.events ?? events) {
-    if (event.story) continue
-    if (event.roles?.length) {
-      if (!ids.has(event.id)) continue
-    } else if (event.common === false) continue
-    if (!eventAllowed(event, state)) continue
-    candidates.push({ event, priority: event.priority ?? 10 })
+  const useExplicitRegistry = Boolean(library.publicRegistry || library.roleTracks)
+  if (useExplicitRegistry) {
+    const pub = library.publicRegistry ?? null
+    const tracks = library.roleTracks ?? null
+    const track = tracks?.[state.character.role] ?? null
+    const allowedIds = new Set([
+      ...(pub?.randomIds ?? []),
+      ...(track?.nodes ?? []),
+      ...(track?.daily ?? []),
+    ])
+    for (const event of library.events ?? events) {
+      if (event.story) continue
+      if (!allowedIds.has(event.id)) continue
+      if (!eventAllowed(event, state)) continue
+      candidates.push({ event, priority: event.priority ?? 10 })
+    }
+  } else {
+    const ids = new Set(profile?.dailyEvents ?? [])
+    for (const event of library.events ?? events) {
+      if (event.story) continue
+      if (event.roles?.length) {
+        if (!ids.has(event.id)) continue
+      } else if (event.common === false) continue
+      if (!eventAllowed(event, state)) continue
+      candidates.push({ event, priority: event.priority ?? 10 })
+    }
   }
   const seen = new Set()
   let pool = candidates
@@ -165,22 +146,25 @@ export function eligibleEvents(state, content = { library: { events, roleProfile
   })
 }
 
-export function pickEvent(state, content = { library: { events, roleProfiles } }) {
+// 3 级事件调度器：
+// T0 因果与打断层（scheduled / interrupt / urgent / causal / priority >= 62）
+// T1 关键节点层（publicRegistry.nodeIds / roleTrack.nodes / tier==='node'）
+// T2 角色专线日常 + 公共节令层（primaryIds / publicRegistry.festivalIds / tier==='identity'）
+// 兜底：若 T0-T2 均空，再落入剩余可用公共日常（ambient）
+export function pickEvent(state, content) {
   const candidates = eligibleEvents(state, content)
   if (!candidates.length) return null
-  const library = content?.library ?? content ?? { events, roleProfiles }
+  const library = content ? (content.library ?? content) : defaultLibrary
   const profiles = library.roleProfiles ?? roleProfiles
   const profile = profiles?.[state.character?.role] ?? null
-  const originRole = state.character?.originRole ?? state.character?.birthRole
-  const originProfile = (originRole === 'wealthy' || originRole === 'gentry') && originRole !== state.character?.role
-    ? (profiles?.[originRole] ?? null)
-    : null
+  const pub = library.publicRegistry ?? (library === defaultLibrary ? publicRegistry : null)
+  const tracks = library.roleTracks ?? (library === defaultLibrary ? roleTracks : null)
+  const track = tracks?.[state.character?.role] ?? null
 
-  const primaryIds = new Set(profile?.identityPool ?? [])
-  const heritageIds = new Set(
-    (originProfile?.heritagePool ?? [])
-      .filter(id => !primaryIds.has(id) && heritageEventActive(id, state)),
-  )
+  const primaryIds = new Set(profile?.identityPool ?? track?.daily ?? [])
+  const publicNodeIds = pub?.nodeIds ?? new Set()
+  const trackNodeIds = new Set(track?.nodes ?? [])
+  const festivalIds = pub?.festivalIds ?? new Set()
 
   const journal = state.journal ?? []
   const recentIds = new Set(journal.slice(-8).map(entry => entry.eventId))
@@ -197,22 +181,24 @@ export function pickEvent(state, content = { library: { events, roleProfiles } }
     || candidate.event.interrupt === true
     || candidate.event.urgent === true
     || candidate.event.tier === 'causal'
+    || candidate.event.kind === 'interrupt'
     || (candidate.priority ?? candidate.event.priority ?? 10) >= 62,
   )
   const isNode = candidate => Boolean(
     candidate.event.tier === 'node'
-    || NODE_EVENT_IDS.has(candidate.event.id),
+    || candidate.event.kind === 'node'
+    || publicNodeIds.has(candidate.event.id)
+    || trackNodeIds.has(candidate.event.id),
   )
-  const isIdentity = candidate => Boolean(
+  const isDaily = candidate => Boolean(
     candidate.event.tier === 'identity'
     || primaryIds.has(candidate.event.id)
-    || heritageIds.has(candidate.event.id)
-    || SEASONAL_SHARED_IDS.has(candidate.event.id),
+    || festivalIds.has(candidate.event.id),
   )
 
   const causalPool = exactPool.filter(isCausal)
   const nodePool = causalPool.length ? [] : exactPool.filter(isNode)
-  const identityPool = (causalPool.length || nodePool.length) ? [] : exactPool.filter(isIdentity)
+  const dailyPool = (causalPool.length || nodePool.length) ? [] : exactPool.filter(isDaily)
 
   let tierKey = 'ambient'
   let tierPool = exactPool
@@ -222,47 +208,29 @@ export function pickEvent(state, content = { library: { events, roleProfiles } }
   } else if (nodePool.length) {
     tierKey = 'node'
     tierPool = nodePool
-  } else if (identityPool.length) {
-    tierKey = 'identity'
-    tierPool = identityPool
+  } else if (dailyPool.length) {
+    tierKey = 'daily'
+    tierPool = dailyPool
   }
 
   const varied = tierPool.filter(candidate => candidate.scheduled || !candidate.event.family || !recentFamilies.has(candidate.event.family))
   const pool = varied.length ? varied : tierPool
 
-  // 在因果层(T0)与环境兜底层(T3，如自定义微库测试)保留同最高优先组抽取；
-  // 在节点层(T1)与身份专属池层(T2)彻底取消 1~2 点 priority 互相碾压，整池按权重抽取。
+  // T0 因果层与自定义微库兜底层保留同最高优先组抽取；
+  // T1 节点层与 T2 专线日常/公共节令层整池按权重抽取，避免微小 priority 差互相碾压。
   let active = pool
   if (tierKey === 'causal' || (tierKey === 'ambient' && !profile?.identityPool)) {
     const maxPriority = Math.max(...pool.map(candidate => candidate.priority))
     active = pool.filter(candidate => candidate.priority === maxPriority)
   }
 
-  const baseWeights = active.map(candidate => {
+  const weighted = active.map(candidate => {
     const count = state.eventState?.counts?.[candidate.event.id] ?? 0
-    const raw = Math.max(0.5, (candidate.event.weight ?? 1) / (1 + count * 0.05))
-    const source = primaryIds.has(candidate.event.id)
-      ? 'primary'
-      : heritageIds.has(candidate.event.id)
-        ? 'heritage'
-        : 'other'
-    return { candidate, raw, source }
-  })
-
-  let heritageScale = 1
-  if (tierKey === 'identity') {
-    const share = heritageShareFor(state)
-    const primarySum = baseWeights.filter(item => item.source === 'primary').reduce((s, item) => s + item.raw, 0)
-    const heritageSum = baseWeights.filter(item => item.source === 'heritage').reduce((s, item) => s + item.raw, 0)
-    if (share > 0 && share < 1 && primarySum > 0 && heritageSum > 0) {
-      heritageScale = (primarySum / heritageSum) * (share / (1 - share))
+    return {
+      candidate,
+      weight: Math.max(0.5, (candidate.event.weight ?? 1) / (1 + count * 0.05)),
     }
-  }
-
-  const weighted = baseWeights.map(item => ({
-    candidate: item.candidate,
-    weight: item.source === 'heritage' ? item.raw * heritageScale : item.raw,
-  }))
+  })
   const total = weighted.reduce((sum, item) => sum + item.weight, 0)
   let draw = randomFor(state.seed + state.clock.day, `event:${state.clock.day}:${active.map(candidate => candidate.event.id).join(',')}`) * total
   for (const item of weighted) {
@@ -276,7 +244,7 @@ export function storyGapSummary(state, event) {
   if (!event?.story || event.interrupt) return ''
   const history = state.story?.history ?? []
   const prev = [...history].reverse().find(entry => !entry.interrupt) ?? history[history.length - 1]
-  if (!prev || ['story-farmer-birth', 'story-potter-birth', 'story-wealthy-birth', 'story-gentry-birth'].includes(prev.scene)) return ''
+  if (!prev || ['story-farmer-birth', 'story-potter-birth', 'story-wealthy-birth', 'story-gentry-birth', 'story-clerk-birth', 'story-merchant-birth', 'story-aristocrat-birth', 'story-monk-birth'].includes(prev.scene)) return ''
   const journal = state.journal ?? []
   const prevYear = Number.isInteger(prev.year)
     ? prev.year
@@ -342,8 +310,7 @@ function nextStoryInterruptYear(state, targetYear) {
     if (event.roles) {
       const originRole = state.character?.originRole ?? state.character?.birthRole
       const retainedRoles = new Set([state.character.role])
-      if (event.interrupt === true) retainedRoles.add(originRole)
-      else if (originRole === 'wealthy' || originRole === 'gentry') retainedRoles.add(originRole)
+      if (event.interrupt === true && originRole) retainedRoles.add(originRole)
       if (!event.roles.some(role => retainedRoles.has(role))) continue
     }
     if (event.chancePerLife != null && randomFor(state.seed, event.id) >= event.chancePerLife) continue
@@ -630,6 +597,7 @@ export function createGame(options = {}) {
     state.people.father.role = profile.id
     if (profile.initial) {
       const init = profile.initial
+      if (init.legalStatus != null && options.legalStatus == null) state.household.legalStatus = init.legalStatus
       if (init.grade != null) state.household.grade = init.grade
       if (init.resources) state.household.resources = { ...state.household.resources, ...init.resources }
       if (init.stats) state.character.stats = { ...state.character.stats, ...init.stats }

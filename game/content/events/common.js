@@ -216,7 +216,7 @@ export const commonEvents = [
     basis: 'inference',
     source: { title: '《唐律疏议》户婚第191、192条', quote: '奴娶良人女、杂户不得娶良人，各还正之。', url: 'https://zh.wikisource.org/zh-hans/唐律疏議/卷第十四#192_雜戶不得娶良人' },
     historyNote: '婚配禁令与良贱界限为律文；《唐会要》卷八十三载卖婚清议，富室厚聘、官宦论族望皆为当时风气。具体议亲场景、各户选择为游戏推演。', stages: ['young', 'middle'], priority: 35, weight: 5,
-    cooldownDays: 120, maxPerLife: 3, requires: { ageMin: 18, ageMax: 36, married: false, notFlag: 'married' },
+    cooldownDays: 120, maxPerLife: 3, requires: { ageMin: 18, ageMax: 36, married: false, notFlag: 'married', not: { legalStatus: '僧道' } },
     title: '有人来议亲',
     text: {
       default: '媒人说起两家子女。你手里没有成家的定论，先要看清对方是什么身份，也要看自家能不能办得起。',
@@ -241,7 +241,7 @@ export const commonEvents = [
     id: 'common-child',
     basis: 'inference',
     historyNote: '婚内添子在唐代家庭中常见；具体生育事件、照护选项为游戏虚构；孩子法律身份尚未细分。', stages: ['young', 'middle'], priority: 35, weight: 4,
-    cooldownDays: 180, maxPerLife: 1, requires: { ageMin: 19, ageMax: 40, flag: 'married', notFlag: 'child' },
+    cooldownDays: 180, maxPerLife: 1, requires: { ageMin: 19, ageMax: 40, flag: 'married', notFlag: 'child', not: { legalStatus: '僧道' } },
     title: '家中添了一口人',
     text: {
       default: '孩子出生了。照料要占去人手，家里的用度也要重新算。',
@@ -264,7 +264,7 @@ export const commonEvents = [
     historyNote: '唐代平民家庭多育常见（敦煌、吐鲁番手实常见多口子女）；具体生育间隔、照护与用度为游戏虚构。',
     stages: ['young', 'middle'], priority: 30, weight: 4,
     cooldownDays: 900, maxPerLife: 2, chancePerLife: 0.6,
-    requires: { ageMin: 23, ageMax: 44, all: [{ flag: 'married' }, { flag: 'child' }], not: { any: [{ flag: 'widowed' }, { flag: 'mourning' }] } },
+    requires: { ageMin: 23, ageMax: 44, all: [{ flag: 'married' }, { flag: 'child' }], not: { any: [{ flag: 'widowed' }, { flag: 'mourning' }, { legalStatus: '僧道' }] } },
     title: '家中又添了一口人',
     text: {
       default: '家里又添了一个孩子。屋里多了一张嘴，衣裳和口粮都要重新盘算，先前那个倒先趴在炕沿上看个不停。',
